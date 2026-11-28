@@ -9,8 +9,9 @@ As regras do projeto estão no `AGENTS.md` acima. Este arquivo só acrescenta o 
 - `/etapa [NN]`: pega a próxima etapa pendente de `docs/PLANO.md` (ou a indicada), cria ou retoma a branch da frente,
   lê `docs/PROGRESSO.md`, apresenta o plano da etapa antes de editar e, ao concluir, testa, marca o status e chama
   `/passagem`.
-- `/passagem`: reescreve `docs/PROGRESSO.md` e faz commit na branch atual (na nuvem, também push da branch).
-- `/revisar`: confere o diff da branch contra o `main` pelas regras do `AGENTS.md` e dos `CLAUDE.md` dos módulos
+- `/passagem`: atualiza `docs/PROGRESSO.md`. Ao fechar uma etapa, a passagem integra o commit autorizado da etapa.
+  Push da branch exige autorização para publicá-la ou para abrir ou atualizar sua PR, tanto localmente como na nuvem.
+- `/revisar`: confere o diff da branch contra o `main` pelas regras do `AGENTS.md` e dos `AGENTS.md` dos módulos
   tocados. Só aponta problemas; não corrige sem pedido.
 
 ## Subagente
@@ -35,6 +36,6 @@ As regras do projeto estão no `AGENTS.md` acima. Este arquivo só acrescenta o 
   deploy direto por `gcloud`, migração aplicada em produção e `rm -rf`. `ask` cobre billing, autenticação, migrações,
   `git push`, instalação de dependências e o roteiro de deploy. Ajustes pessoais vão em `.claude/settings.local.json`
   (fora do git); lembre que `deny` não se desfaz em outro escopo.
-- Hooks (`.claude/hooks/`): `guard-paths.mjs` bloqueia escrita em segredos, builds, lockfile e dados originais;
+- Hooks (`.claude/hooks/`): `guard.mjs` bloqueia escrita em segredos, builds, lockfile e dados originais;
   `format-lint.mjs` roda Prettier e ESLint no arquivo editado.
 - `.mcp.json`: só o MCP do ForgeLex local da `pnpm dev:mesa`.

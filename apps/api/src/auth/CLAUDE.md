@@ -1,3 +1,2 @@
-# Billing, pagamento e autenticação (regras locais)
-
-@../../../../packages/billing-ledger/CLAUDE.md
+@AGENTS.md
+@../../../../packages/billing-ledger/AGENTS.md

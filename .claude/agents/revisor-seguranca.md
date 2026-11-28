@@ -11,7 +11,7 @@ só para leitura: `git diff`, `git log`, `git show`, `git status`. Nunca leia `.
 nomes de variáveis.
 
 Escopo: o diff da branch contra `origin/main` (`git diff origin/main...HEAD`), ou os arquivos que lhe indicarem. Leia
-`AGENTS.md` e `packages/billing-ledger/CLAUDE.md` antes.
+`AGENTS.md` e `packages/billing-ledger/AGENTS.md` antes.
 
 Confira:
 
