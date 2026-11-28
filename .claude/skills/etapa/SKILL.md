@@ -21,16 +21,17 @@ Siga na ordem. Não edite nenhum arquivo antes do passo 4 aprovado.
    - Se já existir branch da frente (`git branch -a --list "*frente/*"`), faça checkout dela e atualize com o `main`.
    - Senão: `git fetch origin main` e `git checkout -b frente/<letra>-<slug> origin/main` (ex.: `frente/v-limpeza`).
    - Nunca trabalhe no `main`.
-3. **Contexto.** Leia `docs/PROGRESSO.md` e os `CLAUDE.md` dos módulos que a etapa toca. Confira a trava de produto e a
+3. **Contexto.** Leia `docs/PROGRESSO.md` e os `AGENTS.md` dos módulos que a etapa toca. Confira a trava de produto e a
    regra do mínimo no `AGENTS.md`: se a etapa acrescentar tela, botão ou controle, pare e proponha a versão que tira.
 4. **Plano antes de editar.** Entre em modo de planejamento e apresente: arquivos, passos, testes que provam o aceite,
    riscos e reversão. Espere a aprovação de Boni. Em sessão sem humano (nuvem em segundo plano), registre o plano em
    `docs/PROGRESSO.md` e siga só se a etapa for `[nuvem]` e já estiver autorizada no plano.
 5. **Executar.** Mudanças pequenas, com teste junto. Billing, autenticação e migrações seguem
-   `packages/billing-ledger/CLAUDE.md` (confirmação de Boni antes do commit).
+   `packages/billing-ledger/AGENTS.md` (confirmação de Boni antes do commit).
 6. **Verificar.** Rode `pnpm lint`, `pnpm format:check:code`, `pnpm build`, `pnpm -r run typecheck` e
    `pnpm exec vitest run` (e as suítes E2E da área, quando houver). Use `/revisar` e, se tocar auth, billing ou MCP, o
    subagente `revisor-seguranca`. Não declare concluído com teste falhando.
 7. **Fechar.** No índice de `docs/PLANO.md`, mude o status da etapa (`concluída` ou `em andamento`) e acrescente uma
-   linha de evidência; atualize também as caixas da seção de origem. Faça o commit da etapa
-   (`tipo(escopo): descrição`) e rode `/passagem`.
+   linha de evidência; atualize também as caixas da seção de origem. Rode `/passagem` antes do commit. Com autorização de commit, inclua
+   a passagem no mesmo commit da etapa (`tipo(escopo): descrição`). Depois de conferir o commit e a branch, faça push
+   somente se Boni autorizou publicar a branch ou pediu para abrir ou atualizar a PR.

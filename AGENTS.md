@@ -1,7 +1,7 @@
 # ForgeLex: regras do projeto (fonte canônica)
 
-Este arquivo é a única fonte de regras para Codex e Claude Code. `CLAUDE.md` o importa e só acrescenta o que é do
-Claude Code. Plano: [`docs/PLANO.md`](docs/PLANO.md). Bastão entre sessões: [`docs/PROGRESSO.md`](docs/PROGRESSO.md).
+Este arquivo reúne as regras gerais para Codex e Claude Code. `CLAUDE.md` importa estas regras.
+Os módulos sensíveis têm regras locais no índice abaixo. Plano: [`docs/PLANO.md`](docs/PLANO.md). Bastão entre sessões: [`docs/PROGRESSO.md`](docs/PROGRESSO.md).
 
 ## Produto
 
@@ -109,9 +109,12 @@ build, typecheck, Vitest (inclui a fronteira), PostgreSQL, E2E e auditoria de de
   partir do `main` atualizado; cada etapa fecha com um commit; a PR abre quando a frente está concluída e verificada.
 - **`main` protegido**: só entra por PR com CI verde. Nunca push direto para `main`, nunca `push --force`.
 - Antes de começar: ler `docs/PROGRESSO.md` e a etapa em `docs/PLANO.md`. Ao parar: reescrever `docs/PROGRESSO.md`.
-- Regras locais de módulo sensível (valem para Codex também): `apps/web/CLAUDE.md` (Mesa),
-  `packages/analise-juridica/CLAUDE.md` (agentes comerciais) e `packages/billing-ledger/CLAUDE.md` (billing,
-  pagamento e autenticação: toda alteração exige testes e confirmação de Boni).
+- Antes de editar ou revisar um módulo sensível, leia suas regras, inclusive quando iniciar a sessão na raiz.
+  - [Mesa e site](apps/web/AGENTS.md)
+  - [Agentes jurídicos comerciais](packages/analise-juridica/AGENTS.md)
+  - [Ledger e regras compartilhadas de billing](packages/billing-ledger/AGENTS.md)
+  - [Rotas de pagamento](apps/api/src/billing/AGENTS.md)
+  - [Autenticação e escopos MCP](apps/api/src/auth/AGENTS.md)
 - Etapa `[nuvem]` não depende de credencial real nem de verificação visual (refatoração, código morto, testes,
   documentação, dados em lote). Etapa `[local]` envolve deploy, pagamento real, migração aplicada, domínio, DNS,
   variáveis do GCP ou validação visual.

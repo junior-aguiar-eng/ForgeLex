@@ -1,6 +1,6 @@
 ---
 name: revisar
-description: Revisa o diff da branch atual contra o main pelas regras do ForgeLex (AGENTS.md e CLAUDE.md dos módulos tocados), teste de fronteira e cobertura das áreas sensíveis. Só aponta problemas, não corrige. Use quando Boni pedir revisão da branch ou digitar /revisar.
+description: Revisa o diff da branch atual contra o main pelas regras do ForgeLex (AGENTS.md e AGENTS.md dos módulos tocados), teste de fronteira e cobertura das áreas sensíveis. Só aponta problemas, não corrige. Use quando Boni pedir revisão da branch ou digitar /revisar.
 allowed-tools: Read, Grep, Glob, Bash(git diff *), Bash(git log *), Bash(git status *), Bash(git fetch *), Bash(pnpm exec vitest run *)
 ---
 
@@ -10,7 +10,7 @@ Não edite nada. A saída é uma lista de problemas; correções só se Boni ped
 
 1. `git fetch origin main` e `git diff --stat origin/main...HEAD`; depois leia o diff completo
    (`git diff origin/main...HEAD`) e os arquivos alterados quando o diff não bastar.
-2. Leia `AGENTS.md` e o `CLAUDE.md` de cada módulo tocado (`apps/web`, `packages/analise-juridica`,
+2. Leia `AGENTS.md` e o `AGENTS.md` de cada módulo tocado (`apps/web`, `packages/analise-juridica`,
    `packages/billing-ledger`, `apps/api/src/billing`, `apps/api/src/auth`).
 3. Confira, item por item:
    - **Trava de produto e regra do mínimo:** tela, aba, botão, menu ou formulário novo; ferramenta antiga realocada.
