@@ -2,7 +2,25 @@
 
 <a id="estado-publicado-atual"></a>
 
-## Estado publicado atual — 28/11/2026: SHA `2f4cc7e` (tema gelo e site novo ligados)
+## Estado publicado atual — 28/11/2026: SHA `ccf866a`
+
+**Aprovação.** Boni autorizou a publicação em 28/11/2026, depois de ler o resultado do `deploy-from-main.ps1 -DryRun
+-Theme gelo -PublicModelEnabled true` (sem impedimentos; CI de `main` verde em `ccf866a`; sem migration entre `2f4cc7e`
+e `ccf866a`). Publicado pelo roteiro oficial às 19:02 UTC de 28/11: build `a6d39891-85fc-4e5a-add8-cb020ac9ff1b`,
+digest `sha256:a5a93d7e…`. As revisões `forgelex-api-prod-ccf866a-a6d39891` e
+`forgelex-closure-hml-private-ccf866a-a6d39891` recebem 100% do tráfego. Flags de build iguais às de `2f4cc7e` (tema
+`gelo`, modelo público ligado, sem `-PublicOrigin`: o domínio do site não mudou). Recibo e comandos de reversão:
+[recibo](docs/operations/deploy-receipts/2026-11-28-1902Z-ccf866a-publicado.md). Inclui #222 (redirecionamento do
+domínio antigo, inerte enquanto `FORGELEX_LEGACY_HOSTS` não for definida), #223 (estrutura do caso só nos bastidores),
+#224 (encerramento da Frente A) e #225 (estrutura Claude Code/Codex).
+
+**Verificação feita.** A verificação do script passou em `https://nexojuris.ia.br` depois da troca de tráfego.
+**Não verificado:** a seção 8 do checklist (uso do site autenticado por Boni).
+
+**Regra da seção 0, item 6:** a virada de domínio (item 14, D2) não sai na mesma semana do tema gelo; não antes de
+04/12/2026.
+
+## Publicação anterior — 28/11/2026, 01:34 UTC: SHA `2f4cc7e` (tema gelo e site novo ligados)
 
 **Aprovação.** Boni autorizou a publicação em 27/11/2026, depois de ler o resultado do `deploy-from-main.ps1 -DryRun
 -Theme gelo -PublicModelEnabled true` (sem impedimentos; CI de `main` verde em `2f4cc7e`; sem migration entre `81d0557`
@@ -16,9 +34,6 @@ digest `sha256:06869725…`. As revisões `forgelex-api-prod-2f4cc7e-78d162ae` e
 
 **Verificação feita.** Página inicial de `https://nexojuris.ia.br` aberta depois da troca, com o logo novo e o título do
 modelo novo. **Não verificado:** a seção 8 do checklist (uso do site autenticado por Boni).
-
-**Regra da seção 0, item 6:** a virada de domínio (item 14, D2) não sai na mesma semana do tema gelo; não antes de
-04/12/2026.
 
 ## Publicação anterior — 25/11/2026: SHA `9ccb9e7`
 
