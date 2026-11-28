@@ -1,4 +1,13 @@
-# Governança do ForgeLex
+# ForgeLex: regras do projeto (fonte canônica)
+
+Este arquivo é a única fonte de regras para Codex e Claude Code. `CLAUDE.md` o importa e só acrescenta o que é do
+Claude Code. Plano: [`docs/PLANO.md`](docs/PLANO.md). Bastão entre sessões: [`docs/PROGRESSO.md`](docs/PROGRESSO.md).
+
+## Produto
+
+Peças jurídicas e pesquisa de jurisprudência do STJ com fonte e verificação. O usuário conversa na Mesa (`apps/web`) ou
+conecta a própria IA (ChatGPT, Claude) ao ForgeLex por MCP. Cobrança pré-paga por uso. Produção no GCP (Cloud Run),
+banco PostgreSQL e autenticação Supabase.
 
 ## TRAVA DE PRODUTO: simplicidade e fluxo agêntico (inegociável)
 
@@ -34,34 +43,77 @@ nem por recomendação de IA, nem por herança do projeto.
 - **Proibido realocar.** Esconder um formulário ou ferramenta antiga dentro da Mesa não é remover. Na dúvida, remover.
 - **Proibido propor mecanismo.** Diante de um problema, propor primeiro a opção que tira algo, numa frase.
 
+## Regras invioláveis
+
+1. **Módulo de agentes jurídicos comerciais (`packages/analise-juridica`, tools `analise_*`) é independente do produto
+   atual.** Não importa nem reutiliza `research_*`, `case_*`, `draft_*`, `workflow_*`, a base jurisprudencial atual ou
+   a lógica do produto (`legal-tools`, `legal-data`, `source-*`, `mcp-server`). Compartilha só infraestrutura: site,
+   hospedagem, domínio, GCP, billing (`LedgerService`) e autenticação. Testes de fronteira:
+   `packages/analise-juridica/src/independencia.test.ts` e `tests/fronteira-analise-juridica.test.ts`.
+2. **Um único plano**: `docs/PLANO.md`. Não criar plano, checklist ou registro paralelo.
+3. **Etapas cuidadosas.** Nada que quebre o código existente. Fluxo novo, tema novo ou domínio novo entram atrás de flag.
+4. **Segredos.** Nunca ler, copiar nem registrar `.env*`, chaves ou credenciais; citar só o nome da variável
+   (lista em `.env.example`).
+5. **Publicação.** Deploy, migração em produção, DNS e operações financeiras só com autorização expressa de Boni, no
+   escopo que ele conceder. Deploy pelo roteiro `ops/gcp/production/deploy-from-main.ps1` (sempre `-DryRun` antes).
+
 ## Autoridade exclusiva de avaliação e aprovação
 
-Decisão expressa de Boni em 10/10/2026: nada no projeto deve depender de
-avaliação de outra pessoa que não seja ele.
+Decisão expressa de Boni em 10/10/2026: Boni é o único avaliador e aprovador humano do projeto (desenvolvimento,
+revisão, segurança, suporte, privacidade, decisões jurídicas e fiscais, contratos, retenção, operação e publicação).
 
-Boni é o único avaliador e aprovador humano do projeto. A regra abrange
-desenvolvimento, revisão de código, segurança, suporte, privacidade, decisões
-jurídicas e fiscais, contratos, retenção, operação e publicação.
+- Não exigir segundo revisor, comitê, consultor, contador, advogado ou parecer de terceiro. Boni pode executar, conferir
+  e aprovar a mesma atividade; registrar decisão, fundamento, data e evidência quando pertinentes.
+- Ferramentas, testes e IA apoiam Boni; não são outro aprovador. Revisões externas só quando Boni pedir.
+- Esta decisão substitui exigências anteriores de avaliação por outra pessoa em planos, specs e runbooks históricos.
+  Não registrar ausência de segundo revisor como pendência; avaliações não feitas são atribuídas a Boni.
+- A decisão não fabrica resultados: identidade, autorização, evidência técnica, contratos e fatos comerciais continuam
+  demonstrados. Autorizações para commit, push, integração, finanças, retenção e deploy valem só no escopo concedido.
 
-- Não exigir segundo revisor, executor e revisor distintos, comitê, consultor,
-  contador, advogado ou parecer de terceiro como condição para prosseguir.
-- Boni pode executar, conferir e aprovar a mesma atividade. Registrar sua
-  decisão, fundamento, data e evidência proporcional quando pertinentes.
-- Ferramentas, testes e análises de IA podem apoiar Boni; não constituem outro
-  aprovador humano nem criam aprovação obrigatória de terceiro. Consultas ou
-  revisões externas só são facultativas quando Boni as solicitar.
-- Esta decisão substitui toda exigência interna anterior de avaliação por
-  outra pessoa, inclusive em planos, specs, checklists e runbooks históricos.
-  Registros de revisões já realizadas continuam como evidência histórica;
-  não devem ser importados como gates para novas tarefas.
-- Não registrar ausência de segundo revisor ou parecer externo como pendência
-  ou bloqueio. Avaliações ainda não realizadas devem ser atribuídas a Boni.
+## Stack e comandos
 
-A decisão não fabrica resultados ou documentos: identidade verificada,
-autorização de acesso, evidência técnica, contratos efetivos e fatos comerciais
-devem continuar demonstrados. Obrigações legais e condições externas efetivas
-devem ser descritas com precisão; não inventar exigência de avaliação externa.
+Monorepo pnpm 11.19.0, Node 22, TypeScript 5.7 estrito, ESM. `apps/api` (Fastify, API REST e `/mcp`), `apps/web`
+(React 18, Vite, Tailwind: site e Mesa) e `packages/*` (domínio, ferramentas, persistência Drizzle sobre SQLite/libSQL e
+PostgreSQL, billing, MCP). Testes: Vitest (`**/*.test.ts`) e Playwright (`playwright.*.config.ts`, `tests/e2e`).
 
-As autorizações de Boni para commit, push, integração, operações financeiras,
-retenção e deploy mantêm o escopo que ele efetivamente conceder. A presente
-regra de governança não equivale à execução automática dessas operações.
+| Tarefa              | Comando                                                                                                             |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Instalar            | `pnpm install --frozen-lockfile`                                                                                    |
+| Compilar            | `pnpm build`                                                                                                        |
+| Lint                | `pnpm lint`                                                                                                         |
+| Formatação          | `pnpm format:check:code` (corrigir: `pnpm exec prettier --write <arquivo>`)                                         |
+| Typecheck           | `pnpm -r run typecheck` (exige `pnpm build` antes)                                                                  |
+| Testes unitários    | `pnpm exec vitest run` (ou `pnpm exec vitest run <caminho>`; `pnpm test` compila)                                   |
+| Fronteira do módulo | `pnpm exec vitest run tests/fronteira-analise-juridica.test.ts packages/analise-juridica/src/independencia.test.ts` |
+| Mesa local          | `pnpm dev:mesa` (SQLite descartável, auth e respostas sintéticas, porta 3400)                                       |
+| PostgreSQL local    | `docker compose up -d postgres`, `pnpm db:migrate`, `pnpm test:postgres`                                            |
+| E2E                 | `pnpm exec playwright install chromium`, depois `pnpm test:e2e:<suíte>`                                             |
+
+Em Linux, rode os E2E com `LANG=C.UTF-8 LC_ALL=C.UTF-8`. A CI (`.github/workflows/ci.yml`) roda lint, formatação,
+build, typecheck, Vitest (inclui a fronteira), PostgreSQL, E2E e auditoria de dependências.
+
+## Convenções
+
+- Código em inglês ou português conforme o pacote; textos de produto e documentação em português do Brasil.
+- Prettier: aspas simples, ponto e vírgula, vírgula final, 120 colunas, LF. ESLint flat (`eslint.config.mjs`).
+- Teste junto do código (`arquivo.test.ts`). Toda mudança de comportamento vem com teste.
+- Commits convencionais em português: `feat(web):`, `fix(api):`, `refactor:`, `docs:`, `test:`, `chore:`, `ci:`.
+  Mensagem diz o que mudou e por quê. Nada de `--no-verify`.
+- Não editar artefatos de build (`dist/`, `build/`), `node_modules/`, `pnpm-lock.yaml` à mão, evidências e fixtures
+  originais (`docs/architecture/evidence/`, `tests/fixtures/`, `tests/e2e/fixtures/`).
+
+## Fluxo de trabalho
+
+- **Uma PR por frente, um commit por etapa** (decisão de Boni de 11/11/2026). Branch `frente/<letra>-<slug>` criada a
+  partir do `main` atualizado; cada etapa fecha com um commit; a PR abre quando a frente está concluída e verificada.
+- **`main` protegido**: só entra por PR com CI verde. Nunca push direto para `main`, nunca `push --force`.
+- Antes de começar: ler `docs/PROGRESSO.md` e a etapa em `docs/PLANO.md`. Ao parar: reescrever `docs/PROGRESSO.md`.
+- Regras locais de módulo sensível (valem para Codex também): `apps/web/CLAUDE.md` (Mesa),
+  `packages/analise-juridica/CLAUDE.md` (agentes comerciais) e `packages/billing-ledger/CLAUDE.md` (billing,
+  pagamento e autenticação: toda alteração exige testes e confirmação de Boni).
+- Etapa `[nuvem]` não depende de credencial real nem de verificação visual (refatoração, código morto, testes,
+  documentação, dados em lote). Etapa `[local]` envolve deploy, pagamento real, migração aplicada, domínio, DNS,
+  variáveis do GCP ou validação visual.
+- Estado publicado: `PENDENCIAS.md` ("Estado publicado atual"). Registro detalhado de execução:
+  `docs/architecture/2026-11-10-mesa-guiada-execucao.md`. Históricos: `CONTINUIDADE.md`, `STATUS_VALIDACAO.md`,
+  `docs/historico/`.
