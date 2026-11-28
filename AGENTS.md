@@ -99,8 +99,9 @@ build, typecheck, Vitest (inclui a fronteira), PostgreSQL, E2E e auditoria de de
 - Teste junto do código (`arquivo.test.ts`). Toda mudança de comportamento vem com teste.
 - Commits convencionais em português: `feat(web):`, `fix(api):`, `refactor:`, `docs:`, `test:`, `chore:`, `ci:`.
   Mensagem diz o que mudou e por quê. Nada de `--no-verify`.
-- Não editar artefatos de build (`dist/`, `build/`), `node_modules/`, `pnpm-lock.yaml` à mão, evidências e fixtures
-  originais (`docs/architecture/evidence/`, `tests/fixtures/`, `tests/e2e/fixtures/`).
+- Não editar à mão artefatos de build (`dist/`, `build/`), `node_modules/`, `pnpm-lock.yaml`, `patches/`, nem dados
+  originais (`docs/architecture/evidence/`, `docs/architecture/fixtures/`, `tests/fixtures/catalog-lot1/`). O hook
+  `.claude/hooks/guard.mjs` bloqueia esses caminhos e os `.env*`.
 
 ## Fluxo de trabalho
 
