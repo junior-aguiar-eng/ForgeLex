@@ -1,5 +1,8 @@
 # Plano de conclusão progressiva do ForgeLex
 
+> **Substituído (28/11/2026):** histórico. O plano vigente é [`docs/PLANO.md`](docs/PLANO.md); este arquivo só será
+> apagado com autorização de Boni.
+
 **Governança vigente — 10/10/2026:** Boni é o único avaliador e aprovador
 humano de todas as frentes. Nenhuma etapa depende de segundo revisor ou parecer
 de outra pessoa. Esta decisão substitui exigências internas anteriores de

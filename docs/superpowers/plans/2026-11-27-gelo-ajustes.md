@@ -1,5 +1,8 @@
 # Ajustes do gelo antes do aceite — plano de implementação
 
+> **Substituído (28/11/2026):** plano executado em 27/11. O plano vigente é [`docs/PLANO.md`](../../PLANO.md); este
+> arquivo fica só como histórico e só será apagado com autorização de Boni.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Deixar o gelo e o site no modelo novo prontos para o aceite de Boni: lateral A, Mesa centralizada, Conta e Conectar IA sem ferramentas antigas, site centrado na Mesa, textos legais atualizados e capturas corretas.

@@ -1,6 +1,6 @@
 # Roteiro do ensaio em homologação — E3, chave inválida do provedor (24/11/2026)
 
-Pendência 3 da seção 1A do [plano unificado](../../superpowers/plans/2026-11-11-forgelex-plano-unificado.md) e item aberto de E3:
+Pendência 3 da seção 1A do [plano unificado](../../PLANO.md) e item aberto de E3:
 "Ensaio em homologação com chave inválida, confirmando o log e o e-mail do alerta".
 Executor, conferente e aprovador: Boni. Este roteiro **não autoriza** nenhuma operação remota; cada passo com `gcloud` que
 altera estado depende da autorização dele (seção 0 do plano).

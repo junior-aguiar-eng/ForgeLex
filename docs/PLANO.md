@@ -4,9 +4,116 @@
 
 > Este é o único plano vigente do ForgeLex. Ele substitui o plano v2 da Mesa guiada (10/11/2026), cujo conteúdo foi
 > incorporado aqui, e o plano de reestruturação visual e integração com o Ratione elaborado em 09/11/2026 fora do
-> repositório. Os planos anteriores foram arquivados em [docs/historico/planos](../../historico/planos/).
-> Boni é o único avaliador e aprovador humano ([AGENTS.md](../../../AGENTS.md)). Cada etapa só começa com a
+> repositório. Os planos anteriores foram arquivados em [docs/historico/planos](historico/planos/).
+> Boni é o único avaliador e aprovador humano ([AGENTS.md](../AGENTS.md)). Cada etapa só começa com a
 > autorização dele, e commit, push, migração e deploy seguem o escopo que ele conceder.
+>
+> **28/11/2026:** movido de `docs/superpowers/plans/2026-11-11-forgelex-plano-unificado.md` para `docs/PLANO.md`, sem
+> alterar o conteúdo abaixo do índice. O índice de etapas é a porta de entrada da skill `/etapa`; o detalhe de cada
+> etapa continua nas seções originais. O bastão entre sessões fica em [`PROGRESSO.md`](PROGRESSO.md).
+
+## Índice de etapas abertas
+
+Formato: número, título, `[nuvem]` (sem credencial real nem verificação visual) ou `[local]` (deploy, pagamento real,
+migração aplicada, domínio, DNS, GCP ou validação visual) e status (`pendente`, `em andamento`, `concluída`). A ordem
+é a de retomada; uma etapa só começa com a autorização de Boni (seção 0). Ao concluir, trocar o status, acrescentar a
+evidência e atualizar a seção de origem.
+
+### 01 · Aceite visual do gelo `[local]`
+
+- **Status:** pendente (aguarda Boni)
+- **Origem:** 1A, itens 12 e 13; V6, primeira caixa.
+- **Objetivo:** Boni aceitar o tema gelo e o site no modelo novo pelas capturas atuais.
+- **Escopo:** capturas em 360, 768 e 1440 px; título do site; leitor de tela nos eventos da Mesa.
+- **Aceite:** veredito de Boni registrado em `docs/architecture/2026-11-10-mesa-guiada-execucao.md`; axe sem violação.
+
+### 02 · Ligar o gelo (V6) em publicação isolada `[local]`
+
+- **Status:** pendente (depende da 01)
+- **Origem:** seção 7, V6; seção 0, item 6.
+- **Objetivo:** `VITE_FORGELEX_THEME=gelo` em homologação e depois em produção.
+- **Escopo:** `deploy-from-main.ps1 -Theme` com `-DryRun` antes; nunca na mesma semana de D3/D4.
+- **Aceite:** recibo de deploy em `docs/operations/deploy-receipts/`, `PENDENCIAS.md` atualizado e reversão testada.
+
+### 03 · Limpeza do tema clássico (V7) `[nuvem]`
+
+- **Status:** pendente (só depois de duas semanas da 02 sem reversão)
+- **Origem:** seção 7, V7.
+- **Objetivo:** remover o tema `classico`, a flag e as telas que só ele alcança (inclusive `MatterWorkspaceScreen`).
+- **Escopo:** migrar `ivory`, `cognac`, `champagne` e `stone` para nomes semânticos; regra que impeça cor literal nova.
+- **Aceite:** lint, typecheck, Vitest e E2E verdes na CI; comparação de capturas fica como verificação `[local]` de Boni.
+
+### 04 · Estrutura do caso com o modelo real `[local]`
+
+- **Status:** pendente (aguarda Boni)
+- **Origem:** 1A, item 16.
+- **Objetivo:** ensaio curto no gelo, dois pedidos pagos na conta de Boni.
+- **Escopo:** [roteiro](operations/stabilization/2026-11-26-estrutura-modelo-real-roteiro.md).
+- **Aceite:** resultado registrado no registro de execução, com custo e veredito de Boni.
+
+### 05 · Frente A: avaliação paga e adoção do perfil `1.17.0` `[local]`
+
+- **Status:** pendente (aguarda Boni)
+- **Origem:** 1A, item 17; seção 9A, A3.
+- **Objetivo:** avaliação jurídica das fases pagas, cache e schemas; decidir `workflowVersion: 16`.
+- **Escopo:** execuções pagas autorizadas por Boni; ativação por configuração.
+- **Aceite:** decisão de Boni registrada na seção 2.
+
+### 06 · Supabase sem pausa por inatividade `[local]`
+
+- **Status:** pendente (decisão de Boni)
+- **Origem:** 1A, item 19.
+- **Objetivo:** impedir que nova pausa derrube login e conector.
+- **Escopo:** escolher plano pago ou rotina de atividade; nenhuma mudança de código prevista.
+- **Aceite:** decisão registrada e `forgelex.connection_status` autenticado após a mudança.
+
+### 07 · Observar as falhas intermitentes da CI `[nuvem]`
+
+- **Status:** em andamento (observação)
+- **Origem:** 1A, item 9.
+- **Objetivo:** confirmar que `database is locked`, `matter-lifecycle.spec.ts:48` e a porta 55432 não voltam.
+- **Escopo:** ler as execuções da CI; corrigir só com causa provada.
+- **Aceite:** duas semanas sem reaparecer, ou causa provada e corrigida com teste.
+
+### 08 · Mudança de domínio: inventário e código configurável (D0 e D1) `[nuvem]`
+
+- **Status:** pendente (o registro de `forgelex.com.br` é ação de Boni)
+- **Origem:** seção 8, D0 e D1.
+- **Objetivo:** inventário de `nexojuris` no repositório e domínio configurável e duplo no código.
+- **Escopo:** só código e documentação; nenhum DNS, OAuth ou Supabase alterado.
+- **Aceite:** inventário registrado; testes cobrindo os dois domínios; nada muda sem configuração.
+
+### 09 · Mudança de domínio: homologação, produção e redirecionamento (D2 a D5) `[local]`
+
+- **Status:** pendente (depende da 08 e do registro do domínio)
+- **Origem:** seção 8, D2 a D5.
+- **Objetivo:** levar site, API, MCP e OAuth ao domínio novo sem quebrar conectores, pagamentos, login nem SEO.
+- **Escopo:** cada virada é uma publicação autorizada; domínio antigo renovado indefinidamente.
+- **Aceite:** critérios de D2 a D5 da seção 8.
+
+### 10 · Busca ancorada e selo de terceira origem (M4 e M5) `[nuvem]`
+
+- **Status:** pendente (sem seção própria; Boni decide se a DEC-16 as superou)
+- **Origem:** seção 4, diagrama e tabela de PRs (PR-M2).
+- **Objetivo:** definir ou encerrar M4 e M5 à luz da regra do mínimo.
+- **Escopo:** decisão primeiro; código só depois da decisão registrada na seção 2.
+- **Aceite:** decisão registrada; se mantidas, seção própria com objetivo, escopo e aceite.
+
+### 11 · Pendências fiscais e comerciais `[local]`
+
+- **Status:** pendente (Boni)
+- **Origem:** 1A, item 1; `PENDENCIAS.md`, "Pendências humanas e externas".
+- **Objetivo:** situação municipal, conciliação dos R$ 25, contratos efetivos e prova de venda real.
+- **Escopo:** fora do código.
+- **Aceite:** registro em `PENDENCIAS.md`.
+
+### 12 · Integração com o Ratione (Frente R) `[nuvem]`
+
+- **Status:** pendente (posterior: depende da 02 estável e da 10)
+- **Origem:** seção 9.
+- **Objetivo:** integração por contrato entre serviços, separada de `research_*` e do módulo de agentes comerciais.
+- **Escopo:** R-a a R-f da seção 9; R-f só com decisão de produto.
+- **Aceite:** critérios da tabela da seção 9.
 
 ## 0. Como usar este plano
 
@@ -19,7 +126,7 @@
 2. **Nada muda para o cliente sem flag.** Fluxo novo, tema novo e domínio novo entram desligados ou em paralelo ao
    atual, e são ligados por configuração, com reversão pela mesma configuração.
 3. **Registro único de execução.** Toda etapa concluída registra HEAD, arquivos, comandos, resultados e riscos
-   residuais em [`docs/architecture/2026-11-10-mesa-guiada-execucao.md`](../../architecture/2026-11-10-mesa-guiada-execucao.md),
+   residuais em [`docs/architecture/2026-11-10-mesa-guiada-execucao.md`](architecture/2026-11-10-mesa-guiada-execucao.md),
    numa seção com o código da etapa (E1, V0, D1…). Não criar novo arquivo de registro, plano ou checklist.
 4. **Estado publicado** continua em `PENDENCIAS.md` (seção “Estado publicado atual”), atualizado a cada deploy.
 5. **Marcar o progresso aqui.** Ao concluir uma etapa, marcar os itens `[x]` e acrescentar uma linha de evidência com
@@ -32,7 +139,7 @@
 | Item                   | Situação em 25/11/2026 |
 | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Base Git               | `main` em `809012a` (#214). Desde 18/11 entraram U1, U3, U7 partes 2 a 4, a trava de produto (19/11), a Estrutura do caso E1 a E4 (#202–#204, #208–#210), a Frente A versionada (#205), as correções #206 e #207, a correção do conector (#213) e o recibo da publicação (#214). |
-| Publicação             | `9ccb9e7` em produção desde 25/11 (23:45 UTC, [recibo](../../operations/deploy-receipts/2026-11-25-2345Z-9ccb9e7-publicado.md)): todo o código de 17/11 a 25/11 e a correção do conector MCP (#213), sem migration de esquema nova e sem flag nova ligada. A publicação anterior foi `6fe4f75`, de 16/11 (Daybreak S1–S7, migrations 0042, 0043 e `billing-ledger-0011`, busca STJ #168/#169). |
+| Publicação             | `9ccb9e7` em produção desde 25/11 (23:45 UTC, [recibo](operations/deploy-receipts/2026-11-25-2345Z-9ccb9e7-publicado.md)): todo o código de 17/11 a 25/11 e a correção do conector MCP (#213), sem migration de esquema nova e sem flag nova ligada. A publicação anterior foi `6fe4f75`, de 16/11 (Daybreak S1–S7, migrations 0042, 0043 e `billing-ledger-0011`, busca STJ #168/#169). |
 | Mesa em produção       | Casca, anexos PDF/TXT/MD e chips de matéria ligados no build. Orientação guiada, `mesa-v3` e salvamento recuperável (migração `0041`, 14/11) ligados no serviço.                          |
 | Salvamento recuperável | Ligado em produção desde 14/11 (`forgelex-api-prod-draftsave-cd94c2c`). Falta o ensaio autenticado do passo 5 em produção.                                                               |
 | Política comercial     | Reserva de R$ 11,50, teto diário de R$ 20,00 e mensal de R$ 100,00.                                                                                                                     |
@@ -41,7 +148,7 @@
 | U7                     | Partes 1 a 4 integradas. A trava de produto de 19/11 substituiu a decisão de 18/11: no gelo não há “Dados do caso”; `/app/casos` abre a Mesa e a exclusão definitiva vive nela. A `MatterWorkspaceScreen` só sobrevive no clássico, até a V7. |
 | Domínio em uso         | `nexojuris.ia.br` em produção. D0 a D5 não iniciadas; `hml.nexojuris.ia.br` deu timeout na conferência de 12/11.                                                                         |
 
-Revisões, flags e validação da reserva constam em [PENDENCIAS.md](../../../PENDENCIAS.md#estado-publicado-atual) e no [registro da reconciliação](../../architecture/2026-11-10-mesa-guiada-execucao.md#reconciliação-pós-deploy--12-de-novembro-de-2026).
+Revisões, flags e validação da reserva constam em [PENDENCIAS.md](../PENDENCIAS.md#estado-publicado-atual) e no [registro da reconciliação](architecture/2026-11-10-mesa-guiada-execucao.md#reconciliação-pós-deploy--12-de-novembro-de-2026).
 
 ### 1A. Pendências abertas, da mais antiga para a mais recente (25/11/2026)
 
@@ -61,15 +168,15 @@ ou decisão dele (nada abaixo se publica sem a autorização dele, seção 0).
 | 9   | CI, 15–18/11    | Três falhas intermitentes do `e2e-product`: **diagnosticadas em 19/11** — `database is locked` corrigida (causa provada); `matter-lifecycle.spec.ts:48` com mecanismo provado e teste corrigido (gatilho no CI não provado); porta 55432 sem causa provada, com mitigação aplicada em `e2e-product` (porta aleatória; decisão de Boni de 19/11). Resta só observar se reaparecem | Boni  |
 | 10  | Daybreak, 16/11 | ~~Seção 8 do checklist e primeiro uso real da ferramenta de migrations~~ — **fechada em 27/11**: primeiro uso real do `migrate-production.ps1 -Mode inspect` (journal com 57 entradas, nenhuma faltante nem desconhecida, Job temporário apagado). Da seção 8, a verificação automática pelos logs (nenhum 5xx nem `ERROR` em `forgelex-api-prod` desde a publicação de 25/11; conector MCP autenticado; `research.search_case_law` e `research.present_decisions` com `ok=true` em produção) foi feita; os itens manuais restantes foram encerrados por decisão de Boni (regra do mínimo) | Boni  |
 | 11  | U5, U6          | ~~Identificação pela leitura do PDF (hipótese de U3); qualidade do OCR em documentos autorizados~~ — **superada em 27/11 pela DEC-16** (a análise automática do anexo saiu na MIN; o usuário anexa e pede na conversa) | Código e Boni |
-| 12  | U7, 18/11       | ~~Documentos do caso, PDF como anexo, “Dados do caso”, redirecionamento~~ — **feitos em 19/11, no gelo**; “Dados do caso” eliminado pela trava de produto no mesmo dia. Aceite visual refeito sem “Dados do caso” (20/11); aguarda o veredito de Boni. O clássico some na V7 **27/11:** os ajustes do gelo pedidos por Boni (lateral, Mesa centralizada, Conta, Conectar IA, site e textos legais) foram feitos ([registro](../../architecture/2026-11-10-mesa-guiada-execucao.md#ajustes-do-gelo-antes-do-aceite-27112026)); o aceite visual passa às capturas novas | Boni |
-| 13  | V5A, V6, V7     | Textos legais, `tests/public-*`, passada final e aceite, ligar o gelo, limpeza — **26/11:** a regra do mínimo (DEC-16) tirou do gelo tudo o que não é conversa ([MIN](../../architecture/2026-11-10-mesa-guiada-execucao.md#min--mesa-mínima-no-gelo-e-pasta-de-casos-26112026)); o painel de acesso da IA por caso não foi levado. Falta: decisão de Boni sobre esse acesso, aceite visual e publicação isolada da V6 **27/11:** textos legais aplicados (`2026-11-27.v1`), site no modelo novo recentrado na Mesa e acesso da IA já decidido em 26/11 (automático, sem painel). Falta: aceite visual das capturas novas, título do site, leitor de tela e publicação isolada da V6 | Código e Boni |
+| 12  | U7, 18/11       | ~~Documentos do caso, PDF como anexo, “Dados do caso”, redirecionamento~~ — **feitos em 19/11, no gelo**; “Dados do caso” eliminado pela trava de produto no mesmo dia. Aceite visual refeito sem “Dados do caso” (20/11); aguarda o veredito de Boni. O clássico some na V7 **27/11:** os ajustes do gelo pedidos por Boni (lateral, Mesa centralizada, Conta, Conectar IA, site e textos legais) foram feitos ([registro](architecture/2026-11-10-mesa-guiada-execucao.md#ajustes-do-gelo-antes-do-aceite-27112026)); o aceite visual passa às capturas novas | Boni |
+| 13  | V5A, V6, V7     | Textos legais, `tests/public-*`, passada final e aceite, ligar o gelo, limpeza — **26/11:** a regra do mínimo (DEC-16) tirou do gelo tudo o que não é conversa ([MIN](architecture/2026-11-10-mesa-guiada-execucao.md#min--mesa-mínima-no-gelo-e-pasta-de-casos-26112026)); o painel de acesso da IA por caso não foi levado. Falta: decisão de Boni sobre esse acesso, aceite visual e publicação isolada da V6 **27/11:** textos legais aplicados (`2026-11-27.v1`), site no modelo novo recentrado na Mesa e acesso da IA já decidido em 26/11 (automático, sem painel). Falta: aceite visual das capturas novas, título do site, leitor de tela e publicação isolada da V6 | Código e Boni |
 | 14  | D0–D5           | Mudança de domínio (começa por registrar `forgelex.com.br`)                                                                                       | Boni, depois código |
 | 15  | CI, 19/11       | ~~`shell-gelo.spec.ts:278` intermitente~~ — **causa provada e corrigida em 19/11**: a Visão mostrava os passos antes de os dados chegarem e o botão “Abrir a jurisprudência” trocava de estilo (com `transition` de 160 ms) quando chegavam; o axe lia a cor no meio da troca. Agora a tela mostra um esqueleto até saber o resultado | Código |
-| 16  | Estrutura, 20–24/11 | ~~Exercitar E1 a E4 com o modelo real e decidir os limites do desenho~~ — **reduzida em 28/11 por decisão de Boni de 27/11** (regra do mínimo): o ajuste da estrutura pela conversa (E2, contrato v13), a aba Estrutura e as abas da peça saíram do código, e os limites que dependiam deles deixaram de existir ([registro](../../architecture/2026-11-10-mesa-guiada-execucao.md#item-16--estrutura-do-caso-só-nos-bastidores-28112026)). Resta o ensaio curto no gelo, dois pedidos pagos na conta de Boni ([roteiro](../../operations/stabilization/2026-11-26-estrutura-modelo-real-roteiro.md)) | Boni |
+| 16  | Estrutura, 20–24/11 | ~~Exercitar E1 a E4 com o modelo real e decidir os limites do desenho~~ — **reduzida em 28/11 por decisão de Boni de 27/11** (regra do mínimo): o ajuste da estrutura pela conversa (E2, contrato v13), a aba Estrutura e as abas da peça saíram do código, e os limites que dependiam deles deixaram de existir ([registro](architecture/2026-11-10-mesa-guiada-execucao.md#item-16--estrutura-do-caso-só-nos-bastidores-28112026)). Resta o ensaio curto no gelo, dois pedidos pagos na conta de Boni ([roteiro](operations/stabilization/2026-11-26-estrutura-modelo-real-roteiro.md)) | Boni |
 | 17  | A3, 24/11       | Frente A: avaliação jurídica das fases pagas, execuções pagas de cache e schemas e decisão de adoção do perfil `1.17.0` (`workflowVersion: 16`) | Boni  |
 | 18  | Publicação, 25/11 | ~~Publicar o acumulado de 17/11 a 25/11~~ — **publicado em 25/11** (`9ccb9e7`, com autorização de Boni após o `-DryRun`; nenhuma flag nova ligada; gelo desligado até a V6) | Boni  |
 | 19  | Supabase, 25/11 | O projeto de produção estava pausado e foi reativado; se for plano gratuito, nova pausa por inatividade derruba o login e o conector. Decidir plano ou rotina que evite a pausa | Boni  |
-| 20  | E4, 26/11       | ~~PDF em trechos não passa do 1º trecho no modo comercial~~ — **resolvida em 27/11 pela remoção da divisão** (decisão de Boni de 27/11, regra do mínimo): o anexo segue inteiro num pedido só, até 100.000 caracteres; acima disso o pedido não sai e a conversa pede as páginas que importam. Um PDF, um pedido, uma reserva ([registro](../../architecture/2026-11-10-mesa-guiada-execucao.md#item-20--fim-da-divisão-do-anexo-em-trechos-27112026)) | Código |
+| 20  | E4, 26/11       | ~~PDF em trechos não passa do 1º trecho no modo comercial~~ — **resolvida em 27/11 pela remoção da divisão** (decisão de Boni de 27/11, regra do mínimo): o anexo segue inteiro num pedido só, até 100.000 caracteres; acima disso o pedido não sai e a conversa pede as páginas que importam. Um PDF, um pedido, uma reserva ([registro](architecture/2026-11-10-mesa-guiada-execucao.md#item-20--fim-da-divisão-do-anexo-em-trechos-27112026)) | Código |
 
 Sequência de trabalho a partir de 25/11/2026 (proposta, a confirmar por Boni): com o 18 feito, seguir para 16 (Estrutura do caso com o modelo real, no HML isolado ou
 na própria conta de Boni), depois 13 (V5A/V6/V7). O 7 (manifesto e catálogo) foi fechado em 27/11; o 5 e o 11, superados pela DEC-16. Os itens “Boni” ficam à espera dele e não
@@ -98,7 +205,8 @@ A tabela preserva as decisões de 11/11/2026. A DEC-9 foi executada no PR #138. 
 | DEC-13 | Motor de OCR                                                                                            | **Decidido por Boni em 11/11/2026:** OCR no navegador (Tesseract.js, idioma português), sem enviar o arquivo ao servidor, preservando a promessa atual de que a extração ocorre no navegador. OCR no servidor só se a qualidade não bastar, com decisão própria sobre custo e retenção                                                                                           | U6                 |
 | DEC-14 | Tela “Casos” (`/app/casos`, `MatterWorkspaceScreen`)                                                    | **Decidido por Boni em 11/11/2026:** a tela é dispensável e sai, mas só depois de a Mesa absorver o que ela faz (criar e renomear caso, arquivar, restaurar e excluir caso e documento, importar PDF), porque o caso continua sendo o eixo da Mesa, da busca ancorada (M4) e das ferramentas MCP. Etapa U7. **Superada em 19/11/2026 pela DEC-15**                                                                     | U7                 |
 | DEC-15 | Trava de produto: Mesa agêntica única | **Decidido por Boni em 19/11/2026 (inegociável):** a Mesa é a única superfície; agentes nos bastidores; poucos botões. “Dados do caso” e a tela Casos saem do gelo; a exclusão definitiva fica dentro da Mesa. Texto integral em `AGENTS.md` | Toda fatia nova |
-| DEC-16 | Regra do mínimo | **Decidido por Boni em 26/11/2026 (regra de projeto):** o produto é uma conversa (anexar e pedir); Pasta de casos limitada, separada de Recentes; fora da conversa só Conectar IA e Conta. Texto em `AGENTS.md`. Execução em [MIN](../../architecture/2026-11-10-mesa-guiada-execucao.md#min--mesa-mínima-no-gelo-e-pasta-de-casos-26112026) | Toda fatia nova |
+| DEC-16 | Regra do mínimo | **Decidido por Boni em 26/11/2026 (regra de projeto):** o produto é uma conversa (anexar e pedir); Pasta de casos limitada, separada de Recentes; fora da conversa só Conectar IA e Conta. Texto em `AGENTS.md`. Execução em [MIN](architecture/2026-11-10-mesa-guiada-execucao.md#min--mesa-mínima-no-gelo-e-pasta-de-casos-26112026) | Toda fatia nova |
+| DEC-17 | Estrutura de trabalho com Claude Code e Codex | **Decidido por Boni em 28/11/2026:** `AGENTS.md` é a fonte única de regras; este arquivo passa a `docs/PLANO.md`, com índice de etapas `[nuvem]`/`[local]`; `docs/PROGRESSO.md` é o bastão curto entre sessões (sobrescrito, não é registro). Mantidas a PR por frente e o commit por etapa; o registro detalhado segue no registro único (item 3 da seção 0) | Nada |
 
 ## 3. O que já está concluído (herdado do v2)
 
@@ -214,7 +322,7 @@ mudança de produto.
 
 ### E1 — Registrar o estado publicado real
 
-[Evidência atualizada em 12/11](../../architecture/2026-11-10-mesa-guiada-execucao.md#reconciliação-pós-deploy--12-de-novembro-de-2026).
+[Evidência atualizada em 12/11](architecture/2026-11-10-mesa-guiada-execucao.md#reconciliação-pós-deploy--12-de-novembro-de-2026).
 
 - [x] Ler a revisão ativa dos serviços `forgelex-api-prod` e `forgelex-closure-hml-private` (`FORGELEX_SOURCE_SHA`).
 - [x] Atualizar a seção “Estado publicado atual” de `PENDENCIAS.md` e reescrever como “publicado” ou “integrado, não
@@ -243,7 +351,7 @@ A conferência de E3 encontrou um Uptime Check de `/readyz` a cada 300 segundos 
 
 - [x] Conferir as sondas e identificar a checagem periódica de `/readyz` no Cloud Monitoring.
 - [x] ~~Ensaio em homologação com chave inválida, confirmando o log e o e-mail do alerta~~ — encerrado como desnecessário por decisão de Boni de 27/11/2026 (regra do mínimo); resultado da Etapa 0 registrado no roteiro de 24/11:
-  [2026-11-24-e3-ensaio-chave-provedor-roteiro.md](../../operations/stabilization/2026-11-24-e3-ensaio-chave-provedor-roteiro.md).
+  [2026-11-24-e3-ensaio-chave-provedor-roteiro.md](operations/stabilization/2026-11-24-e3-ensaio-chave-provedor-roteiro.md).
 - [x] Documentar em `ops/gcp/production/README.md`, na seção do alerta já existente.
 
 **Aceite.** Uma chave inválida gera alerta em até 15 minutos sem ação de cliente. **Reversão.** Remover a checagem.
@@ -252,7 +360,7 @@ A conferência de E3 encontrou um Uptime Check de `/readyz` a cada 300 segundos 
 
 - [x] Informar os valores efetivos de `FORGELEX_DESK_GUIDANCE_ENABLED` e `FORGELEX_DRAFT_SAVE_COMMANDS_ENABLED` no script de deploy. As duas flags são de execução da API. O Cloud Build recebe as flags de interface.
 - [x] Incluir no `ops/gcp/production/README.md` a ordem obrigatória: migração `0041` (procedimento em
-      [`draft-save-recovery.md`](../../operations/draft-save-recovery.md)) antes de ligar
+      [`draft-save-recovery.md`](operations/draft-save-recovery.md)) antes de ligar
       `FORGELEX_DRAFT_SAVE_COMMANDS_ENABLED`. A API recusa subir com a flag ligada e sem a tabela; isso é intencional.
 
 **Aceite.** Deploy com valores explícitos e roteiro com a ordem. **Reversão.** Flags em `false`.
@@ -297,11 +405,11 @@ Defeito: quando o usuário escreve a área em vez de escolher uma opção, a res
 - [x] Monitorar a recusa de renovação do Claude: 1 `UPSTREAM_REJECTED` (400 do Supabase) em 7 dias, contra 33 renovações aceitas, em 14/11 às 02:50 UTC; logo depois o Claude se registrou de novo (2 chamadas a `/oauth/register`), o que cria conexão nova e zera a chave de pesquisas salvas. Coincide com a reconexão feita por Boni; causa não provada. **Medição de 27/11/2026** (`oauth.token_rejected` e `oauth.token_issued` em `forgelex-api-prod`, de 14/11 a 27/11): Claude (`python-httpx`) com 243 renovações aceitas e 2 recusas (14/11 02:50 e 17/11 16:44), nenhuma depois de 17/11, renovação aceita em 27/11; ChatGPT com 10 aceitas e 5 recusas (14/11 e 17/11); Grok com 1 recusa (20/11). Todas `UPSTREAM_REJECTED` 400, sem código de erro do Supabase reconhecido. Os 503 em `/oauth/register` de 25/11 (16:12 a 16:17 UTC) coincidem com o Supabase pausado (1A, item 19). Encerrado sem mecanismo novo: taxa baixa no Claude e sem recorrência há dez dias.
 - [x] ~~Conferir a reserva e a mensagem de saldo insuficiente numa jornada autenticada autorizada~~ — **encerrada como desnecessária por decisão de Boni de 27/11/2026** (regra do mínimo). Em 27/11/2026, os logs de produção desde 12/11 não têm `INSUFFICIENT_BALANCE`, `COMMERCIAL_DAILY_LIMIT` nem `COMMERCIAL_MONTHLY_LIMIT`: o caso nunca ocorreu em produção. Coberto só pelos testes automatizados (`commercial-runtime.test.ts`).
 
-**Evidência.** [Registro da reconciliação](../../architecture/2026-11-10-mesa-guiada-execucao.md#reconciliação-pós-deploy--12-de-novembro-de-2026). **Reversão da publicação.** Tráfego para a revisão anterior, mediante autorização de Boni.
+**Evidência.** [Registro da reconciliação](architecture/2026-11-10-mesa-guiada-execucao.md#reconciliação-pós-deploy--12-de-novembro-de-2026). **Reversão da publicação.** Tráfego para a revisão anterior, mediante autorização de Boni.
 
 ### M2 — Homologar a Mesa guiada (A18)
 
-**Situação após a correção e o reteste.** Dez cenários passaram na primeira rodada, incluindo criação, revisão e edição delimitada com IA real. Os dois defeitos encontrados nos controles do resumo foram corrigidos na PR #146 e validados em HML, com os cinco cenários remotos do resumo aprovados. As correções foram integradas pela PR #146 e publicadas em `01b46c5` em 13/11. A18 aguarda o aceite final de Boni. O consumo confirmado continua em US$ 0,192308, dentro do teto de US$ 1. Ver [correções e evidências do reteste](../../architecture/2026-11-10-mesa-guiada-execucao.md#correção-dos-controles-e-reteste-de-m2).
+**Situação após a correção e o reteste.** Dez cenários passaram na primeira rodada, incluindo criação, revisão e edição delimitada com IA real. Os dois defeitos encontrados nos controles do resumo foram corrigidos na PR #146 e validados em HML, com os cinco cenários remotos do resumo aprovados. As correções foram integradas pela PR #146 e publicadas em `01b46c5` em 13/11. A18 aguarda o aceite final de Boni. O consumo confirmado continua em US$ 0,192308, dentro do teto de US$ 1. Ver [correções e evidências do reteste](architecture/2026-11-10-mesa-guiada-execucao.md#correção-dos-controles-e-reteste-de-m2).
 
 - [x] Aplicar a migração `0041` no banco de HML isolado, com backup registrado no PR #138.
 - [x] Ligar `FORGELEX_DESK_GUIDANCE_ENABLED` e `FORGELEX_DRAFT_SAVE_COMMANDS_ENABLED` no serviço ligado ao banco isolado, com autorização de Boni.
@@ -310,13 +418,13 @@ Defeito: quando o usuário escreve a área em vez de escolher uma opção, a res
 - [x] Migração `0041` aplicada no banco de produção em 14/11/2026 (backup `1794627324194`). Flag `FORGELEX_DRAFT_SAVE_COMMANDS_ENABLED` ligada em produção no mesmo dia, em revisão própria (`forgelex-api-prod-draftsave-cd94c2c`). O ensaio autenticado do passo 5 em produção foi encerrado como desnecessário por decisão de Boni de 27/11/2026 (regra do mínimo).
 - [x] Registrar o resultado funcional e os cenários ainda pendentes. O aceite visual (A19) passa a ser feito em V3, no tema novo.
 
-**Situação.** A18 aceita por Boni em 14/11/2026 ([registro](../../architecture/2026-11-10-mesa-guiada-execucao.md#aceite-a18-em-14112026)). Ressalvas fora da A18: avaliação jurídica, aceite visual (A19, em V3), verificações do MCP e salvamento recuperável em produção. Os serviços `forgelex-api-hml` e `forgelex-closure-hml-private` compartilham a configuração de banco da produção; a jornada com escrita deve usar o banco isolado.
+**Situação.** A18 aceita por Boni em 14/11/2026 ([registro](architecture/2026-11-10-mesa-guiada-execucao.md#aceite-a18-em-14112026)). Ressalvas fora da A18: avaliação jurídica, aceite visual (A19, em V3), verificações do MCP e salvamento recuperável em produção. Os serviços `forgelex-api-hml` e `forgelex-closure-hml-private` compartilham a configuração de banco da produção; a jornada com escrita deve usar o banco isolado.
 
 **Aceite.** A18 registrado em homologação. A ativação do salvamento recuperável em produção permanece prevista para depois de V3 e depende de decisão de Boni e da confirmação da migração.
 
 ### M3 — Catálogo de habilidades: mapa, incorporação e cruzamento
 
-**Situação em 12/11.** O PR #139 integrou mapa, carregador, cruzamento e piloto técnico. O registro da M3.6 contabiliza 2.077 fichas elegíveis na montagem local. O diretório foi observado em produção. O manifesto servido, a jornada autenticada e o aceite do piloto por Boni seguem como verificações próprias. As listas abaixo registram entregas verificadas e lacunas de M3.0–M3.3. O [registro de execução](../../architecture/2026-11-10-mesa-guiada-execucao.md#m36--normas-revogadas-atualizadas-e-precedentes-verificados-12112026) detalha o resultado.
+**Situação em 12/11.** O PR #139 integrou mapa, carregador, cruzamento e piloto técnico. O registro da M3.6 contabiliza 2.077 fichas elegíveis na montagem local. O diretório foi observado em produção. O manifesto servido, a jornada autenticada e o aceite do piloto por Boni seguem como verificações próprias. As listas abaixo registram entregas verificadas e lacunas de M3.0–M3.3. O [registro de execução](architecture/2026-11-10-mesa-guiada-execucao.md#m36--normas-revogadas-atualizadas-e-precedentes-verificados-12112026) detalha o resultado.
 
 Decisão de Boni (DEC-4, 11/11/2026): as 2.077 fichas originais (303 Forma, 1.774 Matéria) são mantidas e incorporadas
 como estão. A revisão é um cruzamento de dados em massa; só os alertas chegam a Boni. O R1 já validou o ZIP, o
@@ -343,7 +451,7 @@ manifesto, as contagens e os hashes. Todas as fichas ficam no catálogo, mas o r
 
 **M3.3 — Lote 0 (piloto).** As quatro fichas do `penal-civel-r15-v1` (`resposta-acusacao`,
 `cadeia-custodia-cpp-158`, `contestacao-civel`, `adimplemento-pagamento-cc-304`) com os ajustes da
-[conferência amostral](../../architecture/2026-11-10-mesa-guiada-execucao.md#avaliação-das-quatro-fichas-capturadas).
+[conferência amostral](architecture/2026-11-10-mesa-guiada-execucao.md#avaliação-das-quatro-fichas-capturadas).
 O piloto técnico Penal e a regressão Cível (R14) foram repetidos com o catálogo incorporado. A avaliação jurídica do Lote 0 foi encerrada como desnecessária por decisão de Boni de 27/11/2026 (regra do mínimo); R15 continua suspensa e só se reabre por nova decisão dele.
 
 **Aceite.** 2.077 fichas incorporadas, mapeadas e rastreáveis, sem exposição de conteúdo, ID ou hash na interface
@@ -387,14 +495,14 @@ Depende de U0 e da confirmação das flags em produção.
       com os testes correspondentes removidos ou migrados no mesmo commit.
 - [x] Com DEC-11: manter o piloto fechado enquanto servir a testes, isolado fora da Mesa nova (`ClosedPilotPanel` e
       `closed-pilot*.ts` não entram no `DeskShell`).
-- [x] Remover exemplos e dados de demonstração mortos da interface e das fixtures não usadas (19/11/2026, ver [registro](../../architecture/2026-11-10-mesa-guiada-execucao.md#u1--fechamento-dos-itens-mortos-19112026)). Fica o `export` de tipos sem uso externo, que a U0 contou como 9 e que não pude reproduzir sem o `knip`.
+- [x] Remover exemplos e dados de demonstração mortos da interface e das fixtures não usadas (19/11/2026, ver [registro](architecture/2026-11-10-mesa-guiada-execucao.md#u1--fechamento-dos-itens-mortos-19112026)). Fica o `export` de tipos sem uso externo, que a U0 contou como 9 e que não pude reproduzir sem o `knip`.
 
 **Verificação.** Etapa E completa, mais o relatório de código sem uso de U0 sem item novo. **Aceite.** Uma só Mesa em produção e
 nenhuma rota órfã. **Reversão.** Reverter o commit da área; remoções de dados só depois de uma versão estável.
 
 ### U2 — Nova estrutura da Mesa
 
-**Situação em 16/11.** Fechada por decisão de Boni. Casca e atalhos publicados com a flag ligada; as duas telas foram divididas **em apresentação** (797 para 632 e 916 para 809 linhas), com o estado e os fluxos assíncronos ainda dentro delas. A lista de casos na coluna esquerda fica na U7 e o painel de fontes à direita na V3. Suítes da Mesa idênticas ao estado-base antes e depois. Ver [registro de fechamento](../../architecture/2026-11-10-mesa-guiada-execucao.md#fechamento-das-etapas-parciais-u2-u4-e-u5-16112026).
+**Situação em 16/11.** Fechada por decisão de Boni. Casca e atalhos publicados com a flag ligada; as duas telas foram divididas **em apresentação** (797 para 632 e 916 para 809 linhas), com o estado e os fluxos assíncronos ainda dentro delas. A lista de casos na coluna esquerda fica na U7 e o painel de fontes à direita na V3. Suítes da Mesa idênticas ao estado-base antes e depois. Ver [registro de fechamento](architecture/2026-11-10-mesa-guiada-execucao.md#fechamento-das-etapas-parciais-u2-u4-e-u5-16112026).
 
 Depende de U1. Atrás de flag (`VITE_FORGELEX_DESK_SHELL`), desligada por padrão.
 
@@ -437,7 +545,7 @@ peça em uso, e a seleção interna registra a ficha usada. **Reversão.** Flag;
 
 ### U4 — Ações: voltar, alterar, excluir, adicionar
 
-**Situação em 16/11.** Fechada por decisão de Boni, com **uma peça por pedido**: publicados o retorno na orientação, excluir e restaurar conversa e peça com Desfazer, auditoria e chips de matéria como dica. Várias peças por pedido e atalhos além do Esc ficam fora. **Herdado da U3:** o aviso "ainda não há apoio específico" foi entregue em 17/11 **para a peça** (ver o [registro do aviso](../../architecture/2026-11-10-mesa-guiada-execucao.md#aviso-ainda-não-há-apoio-específico-17112026)); para a **matéria** sem ficha elegível segue sem aviso. Ver [registro de fechamento](../../architecture/2026-11-10-mesa-guiada-execucao.md#fechamento-das-etapas-parciais-u2-u4-e-u5-16112026).
+**Situação em 16/11.** Fechada por decisão de Boni, com **uma peça por pedido**: publicados o retorno na orientação, excluir e restaurar conversa e peça com Desfazer, auditoria e chips de matéria como dica. Várias peças por pedido e atalhos além do Esc ficam fora. **Herdado da U3:** o aviso "ainda não há apoio específico" foi entregue em 17/11 **para a peça** (ver o [registro do aviso](architecture/2026-11-10-mesa-guiada-execucao.md#aviso-ainda-não-há-apoio-específico-17112026)); para a **matéria** sem ficha elegível segue sem aviso. Ver [registro de fechamento](architecture/2026-11-10-mesa-guiada-execucao.md#fechamento-das-etapas-parciais-u2-u4-e-u5-16112026).
 
 Depende de U3. Regra geral: toda ação destrutiva é reversível por padrão (arquivar com “Desfazer”); exclusão
 definitiva só na lixeira, com confirmação (`ConfirmationDialog`).
@@ -461,7 +569,7 @@ definitiva só na lixeira, com confirmação (`ConfirmationDialog`).
 
 ### U5 — Anexos
 
-**Situação em 16/11.** PDF com texto, TXT, MD e **Word (.docx)** lidos no navegador (só o texto, atrás de `VITE_FORGELEX_ATTACHMENTS_ENABLED`). Imagens aguardam a U6 (OCR). **Adiados, por decisão de Boni:** identificar a peça pela leitura do PDF (precisa de campo próprio no contrato) e salvar o anexo como documento do caso (depende da U7); por isso o item de identificação segue desmarcado. Ver [registro de fechamento](../../architecture/2026-11-10-mesa-guiada-execucao.md#fechamento-das-etapas-parciais-u2-u4-e-u5-16112026).
+**Situação em 16/11.** PDF com texto, TXT, MD e **Word (.docx)** lidos no navegador (só o texto, atrás de `VITE_FORGELEX_ATTACHMENTS_ENABLED`). Imagens aguardam a U6 (OCR). **Adiados, por decisão de Boni:** identificar a peça pela leitura do PDF (precisa de campo próprio no contrato) e salvar o anexo como documento do caso (depende da U7); por isso o item de identificação segue desmarcado. Ver [registro de fechamento](architecture/2026-11-10-mesa-guiada-execucao.md#fechamento-das-etapas-parciais-u2-u4-e-u5-16112026).
 
 Depende de U4 e DEC-12.
 
@@ -480,7 +588,7 @@ Depende de U4 e DEC-12.
 
 Depende de U5 e DEC-13.
 
-**Situação em 17/11.** Pronta no código, atrás de `VITE_FORGELEX_OCR_ENABLED` (desligada por padrão): OCR no navegador com Tesseract.js, andamento, cancelamento, limite de 20 páginas (medido: 4,6 a 5,0 s por página densa), texto editável e marcado, arquivos do motor servidos da nossa origem. **O último item segue aberto**: a qualidade só foi medida em arquivos sintéticos e limpos; a medição em documentos reais, que Boni autoriza, decide se a flag liga e se o OCR no servidor chega a ser avaliado. Ver [registro da U6](../../architecture/2026-11-10-mesa-guiada-execucao.md#u6--ocr-no-navegador-17112026).
+**Situação em 17/11.** Pronta no código, atrás de `VITE_FORGELEX_OCR_ENABLED` (desligada por padrão): OCR no navegador com Tesseract.js, andamento, cancelamento, limite de 20 páginas (medido: 4,6 a 5,0 s por página densa), texto editável e marcado, arquivos do motor servidos da nossa origem. **O último item segue aberto**: a qualidade só foi medida em arquivos sintéticos e limpos; a medição em documentos reais, que Boni autoriza, decide se a flag liga e se o OCR no servidor chega a ser avaliado. Ver [registro da U6](architecture/2026-11-10-mesa-guiada-execucao.md#u6--ocr-no-navegador-17112026).
 
 - [x] Quando o PDF ou a imagem não tem texto selecionável, oferecer “Reconhecer texto (OCR)”. Hoje o erro manda o
       cliente fazer OCR por fora.
@@ -499,7 +607,7 @@ Depende de U4, U5, U6 e de V3 (seletor de caso e “Criar caso a partir desta co
       vida de caso e documento (`matter-lifecycle`: arquivar, restaurar, excluir definitivamente) e importação de
       PDF (`PdfTextImport`, substituída pelo anexo de U5).
       **Decisão de Boni em 18/11/2026:** a tela não sai; vira “Dados do caso”, aberta a partir do caso na Mesa, com Fatos,
-      Provas, Linha do tempo, Questões e Memorando intactos (ver o [registro](../../architecture/2026-11-10-mesa-guiada-execucao.md#u7--casos-dentro-da-mesa-parte-1-gerenciar-casos-18112026)).
+      Provas, Linha do tempo, Questões e Memorando intactos (ver o [registro](architecture/2026-11-10-mesa-guiada-execucao.md#u7--casos-dentro-da-mesa-parte-1-gerenciar-casos-18112026)).
       **Parte 1 feita (gelo):** renomear (rota nova) e arquivar, lixeira e restaurar caso na Mesa; falta exclusão definitiva,
       documentos e PDF.
       **Decisões de Boni em 19/11/2026:** (1) os documentos do caso ficam numa **aba própria da peça** (Documentos); (2) salvar
@@ -520,8 +628,8 @@ volta enquanto a tela existir no histórico.
 ## 6B. Frente Estrutura do caso (E1 a E4)
 
 **Pedido de Boni em 19/11/2026**, sob a trava de produto (DEC-15). Não confundir as fatias E1 a E4 desta frente com a
-Etapa E (estabilização) da seção 5. Desenho, decisões e limites: [estrutura do caso](../../architecture/2026-11-19-estrutura-do-caso.md);
-planos de execução arquivados em [docs/historico/planos](../../historico/planos/).
+Etapa E (estabilização) da seção 5. Desenho, decisões e limites: [estrutura do caso](architecture/2026-11-19-estrutura-do-caso.md);
+planos de execução arquivados em [docs/historico/planos](historico/planos/).
 
 - [x] **E1 (20/11, #202):** aba Estrutura na peça e rota `GET /api/agentic/matters/:matterId/structure`.
 - [x] **E1b (20–23/11, #203, #204):** relato colado em Automático vira `analyze_evidence`; o mesmo relato no mesmo caso não repete a análise.
@@ -529,7 +637,7 @@ planos de execução arquivados em [docs/historico/planos](../../historico/plano
 - [x] **E3 (23/11, #209):** estrutura na redação e na orientação guiada, contrato v14.
 - [x] **E4 (24/11, #210):** PDF direto, soma das análises do caso e divisão em trechos, contrato v15. A divisão em trechos saiu em 27/11 (item 20 da 1A).
 - [ ] Verificação com o modelo real e decisões de Boni sobre os limites (1A, item 16). Roteiro de 26/11:
-  [ensaio em produção](../../operations/stabilization/2026-11-26-estrutura-modelo-real-roteiro.md).
+  [ensaio em produção](operations/stabilization/2026-11-26-estrutura-modelo-real-roteiro.md).
 - [ ] Correção do PDF em trechos no modo comercial (1A, item 20).
 
 ## 7. Frente V — refatoração visual
@@ -586,7 +694,7 @@ tema muda, sem reescrever telas. Só depois do tema estabilizado as classes migr
 
 **Situação em 17/11.** Adiada por Boni em 12/11 e retomada por ele em 17/11. Feita sem mudança visual, na branch
 `claude/v0-tokens`. Registro em
-[V0 — Tokens de cor sem mudança visual](../../architecture/2026-11-10-mesa-guiada-execucao.md#v0--tokens-de-cor-sem-mudança-visual-17112026).
+[V0 — Tokens de cor sem mudança visual](architecture/2026-11-10-mesa-guiada-execucao.md#v0--tokens-de-cor-sem-mudança-visual-17112026).
 
 - [x] Capturar screenshots de referência (desktop 1440 px e celular 390 px) de Entrar, site público, Visão, Mesa vazia,
       Mesa com peça, Jurisprudência, leitor, Casos, Conectar e Conta. Guardar fora do Git; registrar o local.
@@ -615,7 +723,7 @@ Depende de V0 e DEC-3.
 
 - [x] Preparação (17/11): ferramenta de referência visual versionada, `scripts/visual-baseline.mjs` (`pnpm visual:baseline`),
       com 26 telas em dois tamanhos, as 4 que dependem de dados incluídas. Registro em
-      [V1 · preparação](../../architecture/2026-11-10-mesa-guiada-execucao.md#v1--preparação-ferramenta-de-referência-visual-versionada-17112026).
+      [V1 · preparação](architecture/2026-11-10-mesa-guiada-execucao.md#v1--preparação-ferramenta-de-referência-visual-versionada-17112026).
       Capturar a referência no `main` antes de mexer em qualquer cor.
 - [x] Bloco `[data-theme="gelo"]` em `index.css` com os valores da 7.1 e mapeamento dos tons legados para os tons gelo
       equivalentes (tabela no registro de execução). _Mapeamento dos tons legados é proposta minha; Boni pode trocar._
@@ -635,7 +743,7 @@ Depende de V0 e DEC-3.
 **Reversão.** `VITE_FORGELEX_THEME=classico`.
 **Evidência (17/11).** Clássico: estilo de todos os elementos e as 52 imagens idênticos antes e depois. Gelo: axe sem
 violação em 52 telas. Registro em
-[V1 — Tema gelo, fontes e primitivos](../../architecture/2026-11-10-mesa-guiada-execucao.md#v1--tema-gelo-fontes-e-primitivos-17112026).
+[V1 — Tema gelo, fontes e primitivos](architecture/2026-11-10-mesa-guiada-execucao.md#v1--tema-gelo-fontes-e-primitivos-17112026).
 
 ### V2 — Casca e site público
 
@@ -658,7 +766,7 @@ Conectar IA. Decisões de Boni: trilho de ícones na Mesa; "Andamento processual
 mantido até a V5A; "Primeiros passos" guardado no navegador, por usuário. Evidência: axe sem violação em 52 telas,
 `shell-gelo.spec.ts` (12 cenários), suíte da Mesa com o gelo ligado e suíte pública nos dois temas. A Mesa fica com o
 trilho provisório até a V3. Registro em
-[V2 — Casca e site público](../../architecture/2026-11-10-mesa-guiada-execucao.md#v2--casca-e-site-público-17112026).
+[V2 — Casca e site público](architecture/2026-11-10-mesa-guiada-execucao.md#v2--casca-e-site-público-17112026).
 
 ### V3 — Mesa
 
@@ -675,12 +783,12 @@ Depende de V2, M2 e U4. É a maior etapa; entregar em duas PRs (composição e a
 | Estado vazio com exemplos e os dois selos                                | `Composer.tsx`                                                                | Primeiro uso sem documentação                                        |
 
 **Situação em 17/11 (só no gelo).** Parte 1 (#186): lateral com as conversas recentes (decisão de Boni: como no protótipo) e abas Texto, Fontes e Revisão da peça, com o texto preservado. Parte 2: seletor de caso no cabeçalho com "Sem caso — somente texto" e o caso fixo depois que a conversa começa (A07), "Criar caso a partir desta conversa" (o caso nasce só com o nome), etapas do trabalho derivadas dos eventos reais com ERROR sempre visível e anunciado, e estado vazio com exemplos e os dois selos. Ficam fora, registrados como divergências: detalhes numéricos nas etapas (dependem de eventos novos), levar conversa e anexos ao caso criado, revisão editorial em linha e acabamento próprio da orientação. Registro em
-[V3 parte 1](../../architecture/2026-11-10-mesa-guiada-execucao.md#v3--mesa-parte-1-composição-e-abas-da-peça-17112026) e
-[V3 parte 2](../../architecture/2026-11-10-mesa-guiada-execucao.md#v3--mesa-parte-2-caso-etapas-e-estado-vazio-17112026).
+[V3 parte 1](architecture/2026-11-10-mesa-guiada-execucao.md#v3--mesa-parte-1-composição-e-abas-da-peça-17112026) e
+[V3 parte 2](architecture/2026-11-10-mesa-guiada-execucao.md#v3--mesa-parte-2-caso-etapas-e-estado-vazio-17112026).
 
 - [ ] Rótulos e papéis ARIA usados pelos testes mantidos; qualquer mudança de texto atualiza o teste no mesmo commit.
 - [x] Capturas desktop e celular para Boni: **A19 decidido aqui.** Aceita por Boni em 17/11/2026 sobre as 14 telas da jornada. Registro em
-      [Aceite A19](../../architecture/2026-11-10-mesa-guiada-execucao.md#aceite-a19-em-17112026).
+      [Aceite A19](architecture/2026-11-10-mesa-guiada-execucao.md#aceite-a19-em-17112026).
 
 ### V4 — Jurisprudência, leitor e fontes
 
@@ -692,7 +800,7 @@ Depende de V3 e M4. `ResearchDeskScreen.tsx`, `DecisionReader`, `SavedResearchPa
 (ícone e texto), o título e a legenda da Jurisprudência, o leitor de decisões no tema e o selo no alto do registro. Ficam
 para depois da M4: aderência ao caso por resultado, "Pesquisar com o caso" e consultas sugeridas. Não feitos: o selo de
 origem externa (M5) e a lista com painel da decisão ao lado, que mexe no leitor compartilhado com o MCP. Registro em
-[V4](../../architecture/2026-11-10-mesa-guiada-execucao.md#v4--jurisprudência-leitor-e-selos-17112026).
+[V4](architecture/2026-11-10-mesa-guiada-execucao.md#v4--jurisprudência-leitor-e-selos-17112026).
 
 ### V5 — Casos, Caso novo, Conectar e Conta
 
@@ -702,7 +810,7 @@ Depende de U7: sem a tela “Casos”, o que for dela já está na Mesa e só Co
 valor em reais fora do serviço. Feitas a coluna lateral da Conta (identificação, chaves pelo prefixo, atividade e
 encerramento, só com dado real) e "Como fica o trabalho" em Conectar IA. Decisão de Boni: sem endpoint novo; a tabela de
 ferramentas com tarifa fica como pendência. Registro em
-[V5](../../architecture/2026-11-10-mesa-guiada-execucao.md#v5--conta-e-conectar-ia-17112026).
+[V5](architecture/2026-11-10-mesa-guiada-execucao.md#v5--conta-e-conectar-ia-17112026).
 
 ### V5A — Site público no modelo MCP e Mesa
 
@@ -722,12 +830,12 @@ publicação, por flag (`VITE_FORGELEX_PUBLIC_MODEL`), e uma frase sem função 
       (5) pagamento por uso, com recarga e valores sempre vindos do serviço.
 - [ ] Clientes de IA citados: só os com conexão ensaiada em M1 e D2 (hoje ChatGPT e Claude, “conforme a
       disponibilidade do MCP”). O Gemini entra no texto só depois de ensaio de conexão.
-- [x] Escrever três propostas de título e subtítulo; Boni escolhe uma. O resultado entra no registro de execução. **Boni escolheu a A em 17/11/2026:** “Sua IA, com jurisprudência que dá para conferir.” Registro em [V5A parte 1](../../architecture/2026-11-10-mesa-guiada-execucao.md#v5a--site-público-no-modelo-novo-parte-1-título-e-página-inicial-17112026).
+- [x] Escrever três propostas de título e subtítulo; Boni escolhe uma. O resultado entra no registro de execução. **Boni escolheu a A em 17/11/2026:** “Sua IA, com jurisprudência que dá para conferir.” Registro em [V5A parte 1](architecture/2026-11-10-mesa-guiada-execucao.md#v5a--site-público-no-modelo-novo-parte-1-título-e-página-inicial-17112026).
 - [ ] Reescrever, no modelo escolhido (todos feitos atrás da flag, nas partes 1 a 3 da V5A; `ConnectionsScreen` já dizia o que o modelo diz e ficou sem mudança; `LandingScreen` perde a dupla versão do título no modelo novo): `HomePage`, `ProductPage`, `HowPage`, `IntegrationsPage`, `CreditsPage`,
       `GuidePage`, `ApiDocsPage`, `PublicSections.tsx`, `LandingScreen.tsx` (remover a dupla versão do título por
       `CASE_WORKSPACE_ENABLED`), `ConnectionsScreen` (Conectar IA), `index.html`, `public-metadata.ts`,
       `sitemap.xml`, imagem Open Graph e `README.md`.
-- [ ] Textos legais em `apps/web/public/legal/` (lacunas e redação proposta em [docs/operations/stabilization/2026-11-18-textos-legais-modelo-novo-proposta.md](../../operations/stabilization/2026-11-18-textos-legais-modelo-novo-proposta.md); nada alterado, aguarda Boni) (termos, privacidade, retenção, encerramento): revisar para o modelo
+- [ ] Textos legais em `apps/web/public/legal/` (lacunas e redação proposta em [docs/operations/stabilization/2026-11-18-textos-legais-modelo-novo-proposta.md](operations/stabilization/2026-11-18-textos-legais-modelo-novo-proposta.md); nada alterado, aguarda Boni) (termos, privacidade, retenção, encerramento): revisar para o modelo
       novo, incluindo anexos (só o texto é guardado), OCR no navegador e os agentes. Descrever apenas o que
       acontece de fato; a aprovação é de Boni.
 - [ ] Atualizar no mesmo commit `tests/public-copy.test.ts`, `tests/public-seo.test.ts` e
@@ -742,10 +850,10 @@ afirmação do site corresponde a uma função publicada; título aprovado por B
 ### V6 — Ligar o tema gelo
 
 - [ ] Passada completa em 360, 768 e 1440 px; `axe` em todas as telas; leitor de tela nos eventos da Mesa. Feito: axe sem violação em 78 telas (26 × 3 tamanhos). Falta: aceite visual de Boni e leitor de tela.
-- [x] Favicon, imagem Open Graph e cores de `theme-color` no tema novo: feitos só para `gelo` ([registro](../../architecture/2026-11-10-mesa-guiada-execucao.md#v6--favicon-theme-color-imagem-de-prévia-e-passada-completa-no-tema-gelo-18112026)).
+- [x] Favicon, imagem Open Graph e cores de `theme-color` no tema novo: feitos só para `gelo` ([registro](architecture/2026-11-10-mesa-guiada-execucao.md#v6--favicon-theme-color-imagem-de-prévia-e-passada-completa-no-tema-gelo-18112026)).
 - [ ] `VITE_FORGELEX_THEME=gelo` em homologação, depois em produção, em publicação isolada (seção 0, item 6).
       O caminho do build de produção (`cloudbuild.yaml`, `deploy-from-main.ps1 -Theme`) está pronto e desligado; registro em
-      [V6, preparação](../../architecture/2026-11-10-mesa-guiada-execucao.md#v6--preparação-tema-e-texto-público-chegam-ao-build-de-produção-18112026).
+      [V6, preparação](architecture/2026-11-10-mesa-guiada-execucao.md#v6--preparação-tema-e-texto-público-chegam-ao-build-de-produção-18112026).
 
 **Reversão.** `VITE_FORGELEX_THEME=classico` e novo deploy do web.
 
@@ -857,7 +965,7 @@ Começa depois de V6 estável e de M5. Integração por contrato entre serviços
 
 **Referência de código em `5fb4dee`.** A política comercial `commercial-brl-2026-11-10-v2` usa `gpt-6.1-sol`, esforço `low`, até 2.048 tokens de saída por chamada e 24 chamadas por execução. O transporte impõe `store: false`, ferramentas sem paralelismo e cache explícito sem breakpoint. O fallback genérico `gpt-5.6-luna` do SDK interno é uma configuração distinta. A reserva calcula a exposição sem desconto de cache e o transporte rejeita uso com escrita de cache. A fonte da proposta é a [auditoria Melhorias API](https://chatgpt.com/share/6af88df9-ae20-83e9-a9ef-f71c9be29b75).
 
-**Evidência anterior.** Em 02/11, a [primeira calibração](../../architecture/2026-11-02-forgelex-calibration-results.md) mediu 18 chamadas, US$ 0,135442 calculados e 0/6 entregas finais. As rodadas [v7](../../architecture/2026-11-02-forgelex-recalibration-v7-results.md) e [v8](../../architecture/2026-11-03-forgelex-recalibration-v8-results.md) já registraram análise e revisão `LIMITED` em D01/D03. A [v9](../../architecture/2026-11-04-v9-campaign-results.md) reproduziu em D04 uma recusa financeira antes do revisor adversarial. Esses resultados orientam os cenários. A comparação desta frente usa a versão comercial corrente como controle e tem avaliação jurídica por Boni.
+**Evidência anterior.** Em 02/11, a [primeira calibração](architecture/2026-11-02-forgelex-calibration-results.md) mediu 18 chamadas, US$ 0,135442 calculados e 0/6 entregas finais. As rodadas [v7](architecture/2026-11-02-forgelex-recalibration-v7-results.md) e [v8](architecture/2026-11-03-forgelex-recalibration-v8-results.md) já registraram análise e revisão `LIMITED` em D01/D03. A [v9](architecture/2026-11-04-v9-campaign-results.md) reproduziu em D04 uma recusa financeira antes do revisor adversarial. Esses resultados orientam os cenários. A comparação desta frente usa a versão comercial corrente como controle e tem avaliação jurídica por Boni.
 
 ### A0 — Preparar a comparação offline
 
@@ -877,7 +985,7 @@ Começa depois de V6 estável e de M5. Integração por contrato entre serviços
 
 **Aceite e reversão.** O executor offline reproduz os oito casos com expectativas registradas. Separar resultado técnico de avaliação jurídica na rubrica. Usar os resultados esperados como critérios mínimos de avaliação. A preparação pode ser revertida no executor sem afetar a Mesa.
 
-**Evidência.** [A0 no registro de execução](../../architecture/2026-11-10-mesa-guiada-execucao.md#a0--avaliação-offline).
+**Evidência.** [A0 no registro de execução](architecture/2026-11-10-mesa-guiada-execucao.md#a0--avaliação-offline).
 
 ### A1 — Consolidar instruções operacionais (P0)
 
@@ -887,7 +995,7 @@ Começa depois de V6 estável e de M5. Integração por contrato entre serviços
 
 **Aceite e reversão.** Cobrir análise e minuta limitadas, prazo bloqueado, respostas aproveitadas, suporte parcial, falha de recuperação e EDIT com e sem seleção. Rodar as suítes de contratos em `packages/legal-agents/src` e de tarefa em `packages/legal-workflows/src/agentic-case-task`. Manter o perfil anterior como padrão enquanto a avaliação não for aprovada e disponível para retomada e reversão.
 
-**Evidência.** [A1 no registro de execução](../../architecture/2026-11-10-mesa-guiada-execucao.md#a1--instruções-operacionais). O perfil revisado 1.14.0 é selecionável para avaliação pela versão 13 de AgenticCaseTask.
+**Evidência.** [A1 no registro de execução](architecture/2026-11-10-mesa-guiada-execucao.md#a1--instruções-operacionais). O perfil revisado 1.14.0 é selecionável para avaliação pela versão 13 de AgenticCaseTask.
 
 ### A2 — Perfis por papel e orçamento (P1)
 
@@ -909,13 +1017,13 @@ Começa depois de V6 estável e de M5. Integração por contrato entre serviços
 
 **Aceite e reversão.** O executor demonstra os controles sem rede, incluindo ausência de orçamento para escalonamento. A configuração comercial padrão permanece disponível para desativação dos perfis experimentais.
 
-**Evidência.** [A2 no registro de execução](../../architecture/2026-11-10-mesa-guiada-execucao.md#a2--perfis-por-papel-e-orçamento).
+**Evidência.** [A2 no registro de execução](architecture/2026-11-10-mesa-guiada-execucao.md#a2--perfis-por-papel-e-orçamento).
 
 ### A3 — Comparar resultados, cache e schemas (P1/P2)
 
 **Dependências.** A0–A2. Toda chamada paga exige autorização de Boni para o orçamento e o pacote de avaliação correspondentes.
 
-**Preparação offline.** [Orçamento, reprodução e limites da A3](../../architecture/2026-11-10-mesa-guiada-execucao.md#a3--comparação-preparada-e-orçamento). Os quatro braços foram simulados. A primeira fase paga encerrou 16 execuções. [Resultados da primeira fase](../../architecture/2026-11-10-mesa-guiada-execucao.md#a3--fase-1-executada-em-14112026). [Segunda fase preparada e validada offline](../../architecture/2026-11-10-mesa-guiada-execucao.md#a3--preparação-da-segunda-fase), com prompts revisados e tetos iguais por papel. [Segunda fase paga concluída](../../architecture/2026-11-10-mesa-guiada-execucao.md#a3--execução-da-segunda-fase-em-15112026). Avaliação jurídica completa, execução paga de cache e comparação paga de handoffs permanecem abertas. [Ensaios de cache e schemas preparados e validados offline](../../architecture/2026-11-10-mesa-guiada-execucao.md#a3--ensaios-offline-de-cache-e-schemas-em-17112026).
+**Preparação offline.** [Orçamento, reprodução e limites da A3](architecture/2026-11-10-mesa-guiada-execucao.md#a3--comparação-preparada-e-orçamento). Os quatro braços foram simulados. A primeira fase paga encerrou 16 execuções. [Resultados da primeira fase](architecture/2026-11-10-mesa-guiada-execucao.md#a3--fase-1-executada-em-14112026). [Segunda fase preparada e validada offline](architecture/2026-11-10-mesa-guiada-execucao.md#a3--preparação-da-segunda-fase), com prompts revisados e tetos iguais por papel. [Segunda fase paga concluída](architecture/2026-11-10-mesa-guiada-execucao.md#a3--execução-da-segunda-fase-em-15112026). Avaliação jurídica completa, execução paga de cache e comparação paga de handoffs permanecem abertas. [Ensaios de cache e schemas preparados e validados offline](architecture/2026-11-10-mesa-guiada-execucao.md#a3--ensaios-offline-de-cache-e-schemas-em-17112026).
 
 - [ ] Comparar primeiro prompts atuais e revisados com modelo e parâmetros fixos. Com os prompts selecionados, comparar modelo fixo e perfis por papel. Com oito cenários em cada braço, são 32 execuções planejadas, incluindo resultados limitados, perguntas esperadas e falhas. Fixar corpus e rubrica para ambas as comparações. A faixa de US$ 1,92–5,76 citada na auditoria deriva de estimativas históricas. Recalcular custo e exposição com preços atuais, rotas, limites de chamadas, tokens, eventuais escritas de cache e reservas incertas antes de pedir autorização.
 - [ ] Usar a rubrica para registrar cobertura jurídica, fidelidade e suporte das fontes, conclusão útil, perguntas indevidas e erros de schema. Registrar tokens de entrada, cache e saída, custo calculado e exposição incerta, além de mediana e P95 de latência por papel e execução. Reportar denominadores, falhas e tamanho da amostra. Tratar P95 como descritivo nesta escala. Distinguir uso medido, custo calculado pelos tokens e previsão de orçamento.
@@ -967,9 +1075,9 @@ etapas D. Falhas preexistentes e testes ignorados são registrados sem contar co
 ## 12. Referências
 
 - Protótipo interativo do novo visual (canvas de 09/11/2026, privado de Boni): fonte da seção 7.1 e 7.2.
-- Registro de execução: [`docs/architecture/2026-11-10-mesa-guiada-execucao.md`](../../architecture/2026-11-10-mesa-guiada-execucao.md).
-- Salvamento atômico: [`docs/operations/draft-save-recovery.md`](../../operations/draft-save-recovery.md).
-- Estado publicado: [`PENDENCIAS.md`](../../../PENDENCIAS.md).
+- Registro de execução: [`docs/architecture/2026-11-10-mesa-guiada-execucao.md`](architecture/2026-11-10-mesa-guiada-execucao.md).
+- Salvamento atômico: [`docs/operations/draft-save-recovery.md`](operations/draft-save-recovery.md).
+- Estado publicado: [`PENDENCIAS.md`](../PENDENCIAS.md).
 
 ## Apêndice A — Mesa guiada: decisões, contratos e critérios herdados do v2
 
@@ -1314,7 +1422,7 @@ para teste em `review/daybreak-security`, sem merge de PR. Verificação conjunt
 aprovados/27 pulados; PostgreSQL dedicado 20 + um teste financeiro combinado; fase 7 com
 PostgreSQL aprovada; build, lint, typecheck e formatação de código aprovados. A formatação
 global permanece com 393 avisos legados. Detalhes, decisões, commits e riscos residuais estão
-na [Frente S do registro vigente](../../architecture/2026-11-10-mesa-guiada-execucao.md#frente-s--execução-daybreak--14112026-americafortaleza).
+na [Frente S do registro vigente](architecture/2026-11-10-mesa-guiada-execucao.md#frente-s--execução-daybreak--14112026-americafortaleza).
 
 Nenhuma correção foi publicada, nenhum achado foi fechado no Daybreak e não houve nova CI
 remota. Antes de publicação: revisar as frentes, planejar/aprovar migrações e homologação,
@@ -1359,7 +1467,7 @@ integrada e decisão de Boni) segue aberta até a publicação.
 O S.4 acima, que diz “nada foi publicado”, descreve o estado de 15/11 e ficou superado. Em 16/11/2026 (UTC) Boni publicou
 o Daybreak: backup sob demanda, migrations `persistence-0042`, `persistence-0043` e `billing-ledger-0011-refund-recovery`
 (journal 54 → 57, sem dado afetado), `af13b1c` e depois `6fe4f75` com 100% do tráfego. Evidência e horários em
-[PENDENCIAS.md](../../../PENDENCIAS.md) e em `docs/operations/daybreak/2026-11-16-execucao-migrations-e-publicacao.md`.
+[PENDENCIAS.md](../PENDENCIAS.md) e em `docs/operations/daybreak/2026-11-16-execucao-migrations-e-publicacao.md`.
 
 As caixas `[ ]` de S0 a S7 acima não foram marcadas quando o trabalho foi feito e **não** são evidência de pendência nem de
 conclusão: cada uma precisa ser conferida contra o registro da Frente S antes de ser marcada. S8 (verificação integrada e
@@ -1368,7 +1476,7 @@ decisão de Boni) segue aberta; compras e reembolsos reais e o encerramento dos 
 ### S.6 — Conferência das caixas de S0 a S7 — 19/11/2026
 
 As caixas de S0 a S7 não foram marcadas quando o trabalho foi feito (ver S.5). Esta conferência casou cada uma com o
-[registro da Frente S](../../architecture/2026-11-10-mesa-guiada-execucao.md#frente-s--execução-daybreak--14112026-americafortaleza)
+[registro da Frente S](architecture/2026-11-10-mesa-guiada-execucao.md#frente-s--execução-daybreak--14112026-americafortaleza)
 e, nos pontos ambíguos, com o código e os testes de `main` (`6bd76e1` em diante): teste de tag divergente em
 `deploy-from-main.tests.ps1`, suspensão de endpoint com `WEBHOOK_URL_BLOCKED`, `matter-ingestion-limits.test.ts`,
 repositório de leases de SSE com teste em PostgreSQL, `PGPASSFILE` e o provisionador desabilitado, e os testes do provedor

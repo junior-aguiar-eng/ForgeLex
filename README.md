@@ -30,7 +30,7 @@ de domínio, etapa D3). Registro em
 
 **O estado publicado vigente (SHA, revisões, flags e migrations) está só em
 [PENDENCIAS.md](PENDENCIAS.md#estado-publicado-atual)**, e o plano vigente é o
-[plano unificado](docs/superpowers/plans/2026-11-11-forgelex-plano-unificado.md),
+[plano unificado](docs/PLANO.md),
 com a ordem de retomada na seção 1A. Este README não repete SHAs nem flags. As
 descrições de contratos e fluxos mais abaixo seguem a revisão de 10/10/2026.
 Para retomar o trabalho,
