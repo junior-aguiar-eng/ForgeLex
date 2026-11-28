@@ -13,11 +13,30 @@ coverage/
 playwright-report/
 test-results/
 
-# Environment variables & local configs
+# Environment variables & local configs (only .env.example is versioned)
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
 *.pem
+*.key
+*.p12
+*.pfx
+**/credentials*.json
+**/*service-account*.json
+
+# Claude Code: personal settings, worktrees and local instructions stay out of git
+.claude/settings.local.json
+.claude/worktrees/
+CLAUDE.local.md
+
+# Heavy outputs and caches
+.cache/
+.turbo/
+.eslintcache
+.vite/
+*.cpuprofile
+*.heapsnapshot
+dependency-audit.json
 
 # IDE & OS
 .vscode/
