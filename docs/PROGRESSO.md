@@ -10,8 +10,8 @@
   `revisor-seguranca`; teste de fronteira na CI; `.mcp.json`; `docs/AMBIENTE.md`; `.gitignore`.
 - **Decisões:** PR por frente e commit por etapa mantidos; deploy direto por `gcloud` negado, roteiro de deploy em
   `ask`; `.mcp.json` só com o ForgeLex local; módulo de agentes comerciais = `packages/analise-juridica`.
-- **Pendências:** Boni ativar a proteção de branch do `main`; cadastrar o ambiente da nuvem (`docs/AMBIENTE.md`);
-  autorizar ou não apagar `docs/superpowers/plans/2026-11-27-gelo-ajustes.md` e `Plano de conclusão progressiva do F.md`.
+- **Pendências:** Boni ativar a proteção de branch do `main` e cadastrar o ambiente da nuvem (`docs/AMBIENTE.md`).
+  Os planos substituídos (`gelo-ajustes` e o plano da raiz) foram apagados com autorização de Boni (28/11).
 - **Próximo passo:** integrar a PR desta estrutura; depois `/etapa` pega a etapa 01 do índice (aceite visual, `[local]`)
   ou a primeira `[nuvem]` pendente autorizada por Boni.
 - **Arquivos-chave:** `AGENTS.md`, `CLAUDE.md`, `docs/PLANO.md`, `.claude/settings.json`, `.claude/hooks/`,

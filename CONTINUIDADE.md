@@ -645,7 +645,7 @@ com as publicações já registradas. Esta consolidação faz commit e push; nã
 PR, merge, migration ou deploy. As novas mudanças continuavam em branch naquele registro. A integração e
 publicação posteriores da PR #56 estão no registro abaixo.
 
-Referências: [plano de execução](Plano%20de%20conclus%C3%A3o%20progressiva%20do%20F.md),
+Referências: plano de execução (`Plano de conclusão progressiva do F.md`, removido em 28/11/2026; recuperável no Git em `b9a2076`),
 [comportamento do leitor](docs/product/document-reader.md) e
 [última publicação anterior](docs/operations/stabilization/2026-10-06-matter-lifecycle-publication.md).
 

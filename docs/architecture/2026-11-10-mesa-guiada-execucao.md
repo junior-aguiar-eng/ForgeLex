@@ -2744,7 +2744,7 @@ rota) e PDF real de produção.
 
 Pedido de Boni em 27/11, depois das primeiras capturas do gelo. Desenho em
 [2026-11-27-gelo-ajustes-design.md](../superpowers/specs/2026-11-27-gelo-ajustes-design.md) e plano em
-[2026-11-27-gelo-ajustes.md](../superpowers/plans/2026-11-27-gelo-ajustes.md), na branch `claude/gelo-ajustes`. Tudo
+`2026-11-27-gelo-ajustes.md` (removido em 28/11/2026; recuperável no Git em `b9a2076`), na branch `claude/gelo-ajustes`. Tudo
 atrás de `VITE_FORGELEX_THEME=gelo` e `VITE_FORGELEX_PUBLIC_MODEL=true`; o clássico não muda.
 
 | O que | Como ficou |

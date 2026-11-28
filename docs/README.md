@@ -49,7 +49,7 @@ durante promoção permanece prevista para o próximo deploy HTTP.
 Comprovações humanas, dependências externas e manutenção estão no backlog vigente.
 
 - [Estado canônico e evidências cumulativas](../STATUS_VALIDACAO.md)
-- [Plano mestre de conclusão progressiva (Fases 0 a 14, histórico)](../Plano%20de%20conclus%C3%A3o%20progressiva%20do%20F.md)
+- Plano mestre de conclusão progressiva (Fases 0 a 14, histórico): removido em 28/11/2026; recuperável no Git em `b9a2076`
 - [Decisão estratégica de escopo STJ](operations/phase14/strategic-freeze.md)
 - [Evidência saneada da cobrança controlada](operations/phase14/controlled-charge-evidence.md)
 - [Baseline da estabilização](operations/stabilization/2026-09-25-baseline.md)

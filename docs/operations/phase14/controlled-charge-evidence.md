@@ -3,7 +3,7 @@
 Status: `COMPLETED`.
 
 Veja também o [estado canônico](../../../STATUS_VALIDACAO.md), o
-[plano mestre](../../../Plano%20de%20conclus%C3%A3o%20progressiva%20do%20F.md) e a
+plano mestre (`Plano de conclusão progressiva do F.md`, removido em 28/11/2026; recuperável no Git em `b9a2076`) e a
 [decisão de escopo](strategic-freeze.md). Este documento preserva somente
 evidências saneadas; não é inventário de segredos ou dados financeiros.
 
