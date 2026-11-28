@@ -1,7 +1,7 @@
 # ForgeLex — onde estamos e como continuar
 
 > **O estado publicado vigente está em [PENDENCIAS.md](PENDENCIAS.md#estado-publicado-atual)** e o plano vigente, com a ordem
-> de retomada, no [plano unificado](docs/superpowers/plans/2026-11-11-forgelex-plano-unificado.md) (seção 1A).
+> de retomada, no [plano unificado](docs/PLANO.md) (seção 1A).
 > As seções abaixo são histórico por data e não foram reescritas: a de 05/11, por exemplo, descreve o
 > editor comercial como desativado, o que deixou de valer com a ativação de 06/11.
 
@@ -645,7 +645,7 @@ com as publicações já registradas. Esta consolidação faz commit e push; nã
 PR, merge, migration ou deploy. As novas mudanças continuavam em branch naquele registro. A integração e
 publicação posteriores da PR #56 estão no registro abaixo.
 
-Referências: [plano de execução](Plano%20de%20conclus%C3%A3o%20progressiva%20do%20F.md),
+Referências: plano de execução (`Plano de conclusão progressiva do F.md`, removido em 28/11/2026; recuperável no Git em `b9a2076`),
 [comportamento do leitor](docs/product/document-reader.md) e
 [última publicação anterior](docs/operations/stabilization/2026-10-06-matter-lifecycle-publication.md).
 

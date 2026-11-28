@@ -41,6 +41,11 @@ jobs:
       - name: Code formatting
         run: pnpm format:check:code
 
+      # Regra inviolável 1 do AGENTS.md: o módulo de agentes comerciais não importa o produto. Também roda dentro do
+      # Vitest completo abaixo; este passo deixa a falha visível com nome próprio e antes do build.
+      - name: Fronteira do módulo de agentes comerciais (analise-juridica)
+        run: pnpm exec vitest run tests/fronteira-analise-juridica.test.ts packages/analise-juridica/src/independencia.test.ts
+
       - name: Build
         run: pnpm build
 

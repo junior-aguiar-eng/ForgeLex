@@ -1,6 +1,6 @@
 # Roteiro curto: estrutura do caso com o modelo real, no gelo (reescrito em 28/11/2026)
 
-Pendência 16 da seção 1A do [plano unificado](../../superpowers/plans/2026-11-11-forgelex-plano-unificado.md).
+Pendência 16 da seção 1A do [plano unificado](../../PLANO.md).
 Executor, conferente e aprovador: Boni, na própria conta, em `https://nexojuris.ia.br` (tema gelo, publicado em
 28/11/2026). **Sem deploy, flag ou migration.**
 

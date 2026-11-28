@@ -11,7 +11,7 @@ Recibos por publicação ficam em [operations/agentic-workspace/](operations/age
 Para retomar o trabalho, começar por:
 
 1. [PENDENCIAS.md](../PENDENCIAS.md): estado em `main`, o que não foi publicado e pendências humanas e externas.
-2. [Plano unificado](superpowers/plans/2026-11-11-forgelex-plano-unificado.md): único plano vigente; a seção 1A traz a
+2. [Plano unificado](PLANO.md): único plano vigente; a seção 1A traz a
    ordem de retomada e a seção 2, as decisões de Boni (inclusive a trava de produto, DEC-15).
 3. [Registro único de execução](architecture/2026-11-10-mesa-guiada-execucao.md): HEAD, comandos, resultados e limites
    de cada etapa.
@@ -49,7 +49,7 @@ durante promoção permanece prevista para o próximo deploy HTTP.
 Comprovações humanas, dependências externas e manutenção estão no backlog vigente.
 
 - [Estado canônico e evidências cumulativas](../STATUS_VALIDACAO.md)
-- [Plano mestre de conclusão progressiva (Fases 0 a 14, histórico)](../Plano%20de%20conclus%C3%A3o%20progressiva%20do%20F.md)
+- Plano mestre de conclusão progressiva (Fases 0 a 14, histórico): removido em 28/11/2026; recuperável no Git em `b9a2076`
 - [Decisão estratégica de escopo STJ](operations/phase14/strategic-freeze.md)
 - [Evidência saneada da cobrança controlada](operations/phase14/controlled-charge-evidence.md)
 - [Baseline da estabilização](operations/stabilization/2026-09-25-baseline.md)

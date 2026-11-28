@@ -67,7 +67,7 @@ site e o conector.
 
 Nenhuma flag nova foi ligada nesta publicação: gelo, Estrutura do caso com o modelo real e perfil `1.17.0` seguem como
 pendências da 1A. Plano e ordem de retomada:
-[seção 1A do plano unificado](docs/superpowers/plans/2026-11-11-forgelex-plano-unificado.md#1a-pendências-abertas-da-mais-antiga-para-a-mais-recente-25112026).
+[seção 1A do plano unificado](docs/PLANO.md#1a-pendências-abertas-da-mais-antiga-para-a-mais-recente-25112026).
 
 Seções anteriores a 16/11/2026 (publicações de 03/11 a 14/11, MCP no Claude, campanha v9, correções encerradas) estão em
 [docs/historico/pendencias-ate-2026-11-16.md](docs/historico/pendencias-ate-2026-11-16.md).

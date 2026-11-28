@@ -30,7 +30,7 @@ de domínio, etapa D3). Registro em
 
 **O estado publicado vigente (SHA, revisões, flags e migrations) está só em
 [PENDENCIAS.md](PENDENCIAS.md#estado-publicado-atual)**, e o plano vigente é o
-[plano unificado](docs/superpowers/plans/2026-11-11-forgelex-plano-unificado.md),
+[plano unificado](docs/PLANO.md),
 com a ordem de retomada na seção 1A. Este README não repete SHAs nem flags. As
 descrições de contratos e fluxos mais abaixo seguem a revisão de 10/10/2026.
 Para retomar o trabalho,
@@ -70,7 +70,7 @@ preserva a fotografia anterior à publicação do site e não define o estado at
   produto STJ.
 
 O estado do programa está em [STATUS_VALIDACAO.md](STATUS_VALIDACAO.md), o
-plano mestre histórico (Fases 0 a 14) em [Plano de conclusão progressiva do ForgeLex](Plano%20de%20conclus%C3%A3o%20progressiva%20do%20F.md) e as evidências operacionais estão
+plano mestre histórico (Fases 0 a 14) em `Plano de conclusão progressiva do F.md` (removido em 28/11/2026; recuperável no Git em `b9a2076`) e as evidências operacionais estão
 indexadas em [docs/README.md](docs/README.md).
 
 O encerramento de conta pessoal teve implementação e aceite local concluídos
