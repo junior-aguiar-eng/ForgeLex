@@ -1,6 +1,6 @@
 # ForgeLex — Plano unificado de execução
 
-**Versão 3 · 11 de novembro de 2026 · Estado atualizado em 25 de novembro de 2026**
+**Versão 3 · 11 de novembro de 2026 · Índice e estado de V6 atualizados em 28 de novembro de 2026**
 
 > Este é o único plano vigente do ForgeLex. Ele substitui o plano v2 da Mesa guiada (10/11/2026), cujo conteúdo foi
 > incorporado aqui, e o plano de reestruturação visual e integração com o Ratione elaborado em 09/11/2026 fora do
@@ -27,17 +27,20 @@ evidência e atualizar a seção de origem.
 - **Escopo:** capturas em 360, 768 e 1440 px; título do site; leitor de tela nos eventos da Mesa.
 - **Aceite:** veredito de Boni registrado em `docs/architecture/2026-11-10-mesa-guiada-execucao.md`; axe sem violação.
 
-### 02 · Ligar o gelo (V6) em publicação isolada `[local]`
+### 02 · Verificações da publicação do gelo (V6) `[local]`
 
-- **Status:** pendente (depende da 01)
-- **Origem:** seção 7, V6; seção 0, item 6.
-- **Objetivo:** `VITE_FORGELEX_THEME=gelo` em homologação e depois em produção.
-- **Escopo:** `deploy-from-main.ps1 -Theme` com `-DryRun` antes; nunca na mesma semana da virada de domínio (D2).
-- **Aceite:** recibo de deploy em `docs/operations/deploy-receipts/`, `PENDENCIAS.md` atualizado e reversão testada.
+- **Status:** em andamento. Gelo e site novo publicados em produção em 28/11/2026 às 01:34 UTC, no SHA `2f4cc7e`.
+- **Origem:** seção 7, V6, e seção 0, item 6.
+- **Evidência:** [recibo da publicação](operations/deploy-receipts/2026-11-28-0134Z-2f4cc7e-publicado.md) e
+  [estado publicado](../PENDENCIAS.md#estado-publicado-atual). A página inicial foi conferida após a troca.
+- **Para fechar:** verificar os registros da homologação e do teste de reversão previstos no aceite. O recibo traz
+  os comandos de reversão. O uso autenticado por Boni (seção 8 do checklist) segue sem verificação registrada.
+  O aceite visual e o leitor de tela estão na etapa 01. A retomada é de conferência, sem novo deploy.
 
 ### 03 · Limpeza do tema clássico (V7) `[nuvem]`
 
-- **Status:** pendente (só depois de duas semanas da 02 sem reversão)
+- **Status:** pendente. Antes de iniciar, confirmar ao menos duas semanas sem reversão desde a publicação de
+  28/11 às 01:34 UTC (janela mínima até 12/12/2026 às 01:34 UTC) e a autorização de Boni.
 - **Origem:** seção 7, V7.
 - **Objetivo:** remover o tema `classico`, a flag e as telas que só ele alcança (inclusive `MatterWorkspaceScreen`).
 - **Escopo:** migrar `ivory`, `cognac`, `champagne` e `stone` para nomes semânticos; regra que impeça cor literal nova.
@@ -137,6 +140,9 @@ evidência e atualizar a seção de origem.
 
 ## 1. Ponto de partida
 
+O quadro preserva a linha de base de 25/11. Para retomar trabalho, use o índice acima e o
+[estado publicado](../PENDENCIAS.md#estado-publicado-atual), atualizado com a publicação de 28/11.
+
 | Item                   | Situação em 25/11/2026 |
 | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Base Git               | `main` em `809012a` (#214). Desde 18/11 entraram U1, U3, U7 partes 2 a 4, a trava de produto (19/11), a Estrutura do caso E1 a E4 (#202–#204, #208–#210), a Frente A versionada (#205), as correções #206 e #207, a correção do conector (#213) e o recibo da publicação (#214). |
@@ -170,7 +176,7 @@ ou decisão dele (nada abaixo se publica sem a autorização dele, seção 0).
 | 10  | Daybreak, 16/11 | ~~Seção 8 do checklist e primeiro uso real da ferramenta de migrations~~ — **fechada em 27/11**: primeiro uso real do `migrate-production.ps1 -Mode inspect` (journal com 57 entradas, nenhuma faltante nem desconhecida, Job temporário apagado). Da seção 8, a verificação automática pelos logs (nenhum 5xx nem `ERROR` em `forgelex-api-prod` desde a publicação de 25/11; conector MCP autenticado; `research.search_case_law` e `research.present_decisions` com `ok=true` em produção) foi feita; os itens manuais restantes foram encerrados por decisão de Boni (regra do mínimo) | Boni  |
 | 11  | U5, U6          | ~~Identificação pela leitura do PDF (hipótese de U3); qualidade do OCR em documentos autorizados~~ — **superada em 27/11 pela DEC-16** (a análise automática do anexo saiu na MIN; o usuário anexa e pede na conversa) | Código e Boni |
 | 12  | U7, 18/11       | ~~Documentos do caso, PDF como anexo, “Dados do caso”, redirecionamento~~ — **feitos em 19/11, no gelo**; “Dados do caso” eliminado pela trava de produto no mesmo dia. Aceite visual refeito sem “Dados do caso” (20/11); aguarda o veredito de Boni. O clássico some na V7 **27/11:** os ajustes do gelo pedidos por Boni (lateral, Mesa centralizada, Conta, Conectar IA, site e textos legais) foram feitos ([registro](architecture/2026-11-10-mesa-guiada-execucao.md#ajustes-do-gelo-antes-do-aceite-27112026)); o aceite visual passa às capturas novas | Boni |
-| 13  | V5A, V6, V7     | Textos legais, `tests/public-*`, passada final e aceite, ligar o gelo, limpeza — **26/11:** a regra do mínimo (DEC-16) tirou do gelo tudo o que não é conversa ([MIN](architecture/2026-11-10-mesa-guiada-execucao.md#min--mesa-mínima-no-gelo-e-pasta-de-casos-26112026)); o painel de acesso da IA por caso não foi levado. Falta: decisão de Boni sobre esse acesso, aceite visual e publicação isolada da V6 **27/11:** textos legais aplicados (`2026-11-27.v1`), site no modelo novo recentrado na Mesa e acesso da IA já decidido em 26/11 (automático, sem painel). Falta: aceite visual das capturas novas, título do site, leitor de tela e publicação isolada da V6 | Código e Boni |
+| 13  | V5A, V6, V7     | Textos legais, `tests/public-*`, passada final e aceite, ligar o gelo, limpeza — **26/11:** a regra do mínimo (DEC-16) tirou do gelo tudo o que não é conversa ([MIN](architecture/2026-11-10-mesa-guiada-execucao.md#min--mesa-mínima-no-gelo-e-pasta-de-casos-26112026)); o painel de acesso da IA por caso não foi levado. Falta: decisão de Boni sobre esse acesso, aceite visual e publicação isolada da V6 **27/11:** textos legais aplicados (`2026-11-27.v1`), site no modelo novo recentrado na Mesa e acesso da IA já decidido em 26/11 (automático, sem painel). **28/11:** V6 e site novo publicados em `2f4cc7e`. A página inicial e o título servido foram conferidos. Aceite de Boni das capturas e do título, leitor de tela e verificações pós-publicação seguem nas etapas 01 e 02. | Código e Boni |
 | 14  | D0–D2           | Mudança de domínio de uma vez, com redirecionamento (D0 e D1 feitos em 27/11; falta a virada)                                                                                       | Boni, depois código |
 | 15  | CI, 19/11       | ~~`shell-gelo.spec.ts:278` intermitente~~ — **causa provada e corrigida em 19/11**: a Visão mostrava os passos antes de os dados chegarem e o botão “Abrir a jurisprudência” trocava de estilo (com `transition` de 160 ms) quando chegavam; o axe lia a cor no meio da troca. Agora a tela mostra um esqueleto até saber o resultado | Código |
 | 16  | Estrutura, 20–24/11 | ~~Exercitar E1 a E4 com o modelo real e decidir os limites do desenho~~ — **reduzida em 28/11 por decisão de Boni de 27/11** (regra do mínimo): o ajuste da estrutura pela conversa (E2, contrato v13), a aba Estrutura e as abas da peça saíram do código, e os limites que dependiam deles deixaram de existir ([registro](architecture/2026-11-10-mesa-guiada-execucao.md#item-16--estrutura-do-caso-só-nos-bastidores-28112026)). Resta o ensaio curto no gelo, dois pedidos pagos na conta de Boni ([roteiro](operations/stabilization/2026-11-26-estrutura-modelo-real-roteiro.md)) | Boni |
@@ -849,11 +855,8 @@ afirmação do site corresponde a uma função publicada; título aprovado por B
 
 - [ ] Passada completa em 360, 768 e 1440 px; `axe` em todas as telas; leitor de tela nos eventos da Mesa. Feito: axe sem violação em 78 telas (26 × 3 tamanhos). Falta: aceite visual de Boni e leitor de tela.
 - [x] Favicon, imagem Open Graph e cores de `theme-color` no tema novo: feitos só para `gelo` ([registro](architecture/2026-11-10-mesa-guiada-execucao.md#v6--favicon-theme-color-imagem-de-prévia-e-passada-completa-no-tema-gelo-18112026)).
-- [ ] `VITE_FORGELEX_THEME=gelo` em homologação, depois em produção, em publicação isolada (seção 0, item 6).
-      O caminho do build de produção (`cloudbuild.yaml`, `deploy-from-main.ps1 -Theme`) está pronto e desligado; registro em
-      [V6, preparação](architecture/2026-11-10-mesa-guiada-execucao.md#v6--preparação-tema-e-texto-público-chegam-ao-build-de-produção-18112026).
-
-**Reversão.** `VITE_FORGELEX_THEME=classico` e novo deploy do web.
+- [x] Gelo e site novo ligados em produção em 28/11/2026. O [recibo de `2f4cc7e`](operations/deploy-receipts/2026-11-28-0134Z-2f4cc7e-publicado.md) registra a troca de tráfego. A autorização e a conferência da página inicial estão no [estado publicado](../PENDENCIAS.md#estado-publicado-atual).
+- [ ] Conferir a evidência de homologação e do teste de reversão. Os comandos de retorno às revisões anteriores estão no recibo. O uso autenticado por Boni (seção 8) permanece sem verificação registrada.
 
 ### V7 — Limpeza
 
