@@ -148,6 +148,10 @@ O `deploy-from-main.ps1` **não aplica migrations**. Elas são aplicadas por uma
 ./ops/gcp/production/migrate-production.ps1 -Mode verify  -Image '...@sha256:...'                              # journal completo?
 ```
 
+- **Cuidado (01/12/2026):** o `build-from-main.ps1` não recebe tema, casca, anexos, chips nem modelo público, e o
+  build dele vira o "último bem-sucedido" que o `deploy-from-main.ps1` copia. Depois de gerar a imagem de inspeção,
+  publique informando todas as flags (`-Theme gelo -PublicModelEnabled true -DeskShellEnabled true -AttachmentsEnabled
+  true -MatterChipsEnabled true ...`) e confira o passo 4 do `-DryRun`. Sem isso, a publicação sai com o tema clássico.
 - **`-Image`** é o digest de um build que já contém a ferramenta, obtido sem trocar tráfego: use o `build-from-main.ps1`
   (só gera a imagem). **Não** tire o digest de um `deploy-from-main.ps1 -NoTraffic` quando houver migration pendente: a
   API de produção confere o journal ao subir (`assertMigrationsApplied`) e a revisão nova recusa subir com

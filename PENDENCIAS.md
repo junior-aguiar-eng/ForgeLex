@@ -2,7 +2,40 @@
 
 <a id="estado-publicado-atual"></a>
 
-## Estado publicado atual — 28/11/2026: SHA `ccf866a`
+## Estado publicado atual — 01/12/2026: SHA `f3da757`
+
+**Aprovação.** Boni autorizou em 01/12/2026, depois de ler a inspeção das migrações e o `deploy-from-main.ps1 -DryRun`
+(CI de `main` verde em `f3da757`), o backup, a aplicação da `persistence-0044` e a publicação. Inclui #229 (aceite do
+gelo, Mesa sem Pasta, "Excluir de vez" de caso pela lixeira) e #230 (exclusão definitiva de conversa sem caso).
+
+**Migração.** Imagem de inspeção gerada pelo `build-from-main.ps1` (build `f90e5228-d9d0-4f5b-80b4-89e9467cb4c5`).
+`inspect`: 57 aplicadas, só `persistence-0044-conversation-purge-operations` faltando, nenhuma desconhecida. Backup sob
+demanda `1796167465010` (`SUCCESSFUL`, 23:26 UTC). `apply -Allow persistence-0044-conversation-purge-operations` e
+`verify`: 58 aplicadas, nada faltando. Contagens iguais antes e depois (4 casos, 6 minutas, 161 lançamentos, 13 jobs).
+
+**Primeira publicação com flags erradas (23:38 UTC), revertida.** O `deploy-from-main.ps1` parte das substituições do
+último build bem-sucedido, que era o da inspeção; o `build-from-main.ps1` não leva tema, casca, anexos, chips nem modelo
+público. Saiu com tema `classico` e site antigo
+([recibo](docs/operations/deploy-receipts/2026-12-01-2338Z-f3da757-publicado.md), build `829de26d`). Nenhuma exclusão de
+conversa ocorreu no intervalo (logs conferidos); o tráfego voltou para `ccf866a-a6d39891` em poucos minutos.
+
+**Publicação correta (23:50 UTC).** `deploy-from-main.ps1` com as flags explícitas do build `a6d39891` (`-Theme gelo
+-PublicModelEnabled true -DeskShellEnabled true -AttachmentsEnabled true -MatterChipsEnabled true -OcrEnabled false
+-SavedResearchEnabled true -AgenticWorkspaceEnabled true -CaseWorkspaceEnabled true`): build
+`459a5f62-a0d1-429c-866e-fb3fba6c0680`, digest `sha256:2d654600…`. As revisões `forgelex-api-prod-f3da757-459a5f62` e
+`forgelex-closure-hml-private-f3da757-459a5f62` recebem 100%
+([recibo](docs/operations/deploy-receipts/2026-12-01-2350Z-f3da757-publicado.md)).
+
+**Verificação feita.** Script: `/health`, `/readyz`, `/mcp` sem token (401) e logs sem 5xx. Depois: página inicial no
+gelo com o título do site novo, sem o bloco da Pasta, texto "Excluir de vez esta conversa" no pedaço da Mesa e
+`POST /api/agentic/executions/:id/purge` sem token responde 401.
+**Não verificado:** uso autenticado por Boni (seção 8), exclusão de ponta a ponta em produção.
+
+**Atenção.** Depois da primeira exclusão de conversa em produção, não reverter para revisão anterior a `f3da757` (o
+diário passa a ter intenção de conversa e a revisão anterior bloquearia a API). Hoje a reversão para `ccf866a` ainda é
+segura só enquanto nenhuma conversa tiver sido excluída.
+
+## Publicação anterior — 28/11/2026: SHA `ccf866a`
 
 **Aprovação.** Boni autorizou a publicação em 28/11/2026, depois de ler o resultado do `deploy-from-main.ps1 -DryRun
 -Theme gelo -PublicModelEnabled true` (sem impedimentos; CI de `main` verde em `ccf866a`; sem migration entre `2f4cc7e`
