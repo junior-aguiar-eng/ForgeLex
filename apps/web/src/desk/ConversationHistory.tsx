@@ -3,9 +3,9 @@ import { createPortal } from 'react-dom';
 import { CanvasDialog } from '../screens/draft-review/DraftCanvas';
 import { UndoNotice } from '../components/UndoNotice';
 import type { WorkspaceClient } from '../agentic-workspace/client';
-import { RecentConversations, type RecentItem } from '../agentic-workspace/RecentConversations';
+import { RecentConversations, type PurgeActions, type RecentItem } from '../agentic-workspace/RecentConversations';
 import { activeTheme } from '../theme/active-theme';
-import { purgeConversationCase } from './case-purge';
+import { purgeConversationCase, readConversationCase } from './case-purge';
 
 /**
  * Histórico de conversas da Mesa: lista, lixeira, exclusão com "Desfazer" e o diálogo do celular. Excluir é
@@ -15,6 +15,7 @@ export function useConversationHistory({
   client,
   enabled,
   id,
+  matterId = null,
   status,
   busy,
   epoch,
@@ -24,6 +25,8 @@ export function useConversationHistory({
   /** Só com a sessão autenticada e fora do piloto fechado. */
   enabled: boolean;
   id: string | null;
+  /** Caso da conversa aberta: se ele for excluído de vez, a Mesa volta ao início. */
+  matterId?: string | null;
   status: string;
   busy: boolean;
   /** Contador de navegação da tela: uma exclusão que termina depois de trocar de conversa não reabre a Mesa. */
@@ -36,6 +39,7 @@ export function useConversationHistory({
   const [pending, setPending] = useState<RecentItem>();
   const [historyBusy, setHistoryBusy] = useState(false);
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
   useEffect(() => {
     if (!enabled) return;
     let active = true;
@@ -64,19 +68,35 @@ export function useConversationHistory({
     }
   };
   // Gelo (etapa 13): na lixeira, a conversa de um caso pode ser excluída de vez, com o caso inteiro.
+  const ask = async (item: RecentItem) => {
+    if (!item.matterId) return undefined;
+    setError('');
+    setNotice('');
+    try {
+      return (await readConversationCase(item.matterId)).title;
+    } catch {
+      setError('Não foi possível abrir o caso desta conversa. Tente novamente.');
+      return undefined;
+    }
+  };
   const purge = async (item: RecentItem) => {
     if (historyBusy || !item.matterId) return;
     setHistoryBusy(true);
     setError('');
+    setNotice('');
+    const startedAt = epoch.current;
     try {
       await purgeConversationCase(item.matterId);
       setRecent((items) => items.filter((row) => row.matterId !== item.matterId));
-    } catch {
-      setError('Não foi possível excluir de vez. Tente novamente.');
+      if ((item.executionId === id || item.matterId === matterId) && startedAt === epoch.current) onNew();
+      setNotice('Caso excluído de vez.');
+    } catch (problem) {
+      setError(problem instanceof Error && problem.message ? problem.message : 'Não foi possível excluir de vez.');
     } finally {
       setHistoryBusy(false);
     }
   };
+  const purgeActions: PurgeActions = { ask, run: (item) => void purge(item) };
   const listProps = (onOpen: (next: string) => void) => ({
     items: recent,
     currentId: id,
@@ -93,9 +113,9 @@ export function useConversationHistory({
       setError('');
       void update(item, hidden);
     },
-    ...(activeTheme() === 'gelo' ? { onPurge: (item: RecentItem) => void purge(item) } : {}),
+    ...(activeTheme() === 'gelo' ? { purge: purgeActions } : {}),
   });
-  return { open, setOpen, pending, setPending, historyBusy, error, update, listProps };
+  return { open, setOpen, pending, setPending, historyBusy, error, notice, update, listProps };
 }
 
 export type ConversationHistory = ReturnType<typeof useConversationHistory>;
@@ -143,6 +163,11 @@ export function ConversationHistoryView({
         </CanvasDialog>
       )}
       {history.error && <p role="alert">{history.error}</p>}
+      {history.notice && (
+        <p role="status" className="text-sm text-stone-700">
+          {history.notice}
+        </p>
+      )}
       {history.pending && (
         <UndoNotice
           message={`Conversa excluída do histórico: ${history.pending.title}. As peças e os recibos foram preservados.`}

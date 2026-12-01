@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { RotateCcw, Trash2 } from 'lucide-react';
 
 export interface RecentItem {
@@ -8,6 +8,63 @@ export interface RecentItem {
   updatedAt: string;
   /** Caso da conversa, quando houver (a exclusão definitiva leva o caso inteiro). */
   matterId?: string | null;
+}
+
+/** Gelo, lixeira: exclusão definitiva do caso da conversa. `ask` devolve o nome do caso (ou nada, se não deu para ler). */
+export interface PurgeActions {
+  ask: (item: RecentItem) => Promise<string | undefined>;
+  run: (item: RecentItem) => void;
+}
+
+/** Confirmação mínima, no próprio item: nomeia o caso, começa em Cancelar e fecha com Escape. */
+function PurgeConfirm({
+  item,
+  caseTitle,
+  busy,
+  onConfirm,
+  onCancel,
+}: {
+  item: RecentItem;
+  caseTitle: string;
+  busy?: boolean;
+  onConfirm: () => void;
+  onCancel: () => void;
+}) {
+  const warning = `purge-warning-${item.executionId}`;
+  return (
+    <div
+      role="alertdialog"
+      aria-label={`Excluir de vez: ${item.title}`}
+      aria-describedby={warning}
+      className="basis-full space-y-1 px-3 pb-2"
+      onKeyDown={(event) => {
+        if (event.key !== 'Escape') return;
+        event.stopPropagation();
+        onCancel();
+      }}
+    >
+      <p id={warning} className="text-xs text-stone-700">
+        {`Excluir de vez o caso “${caseTitle}”, com todas as conversas e peças dele, inclusive as que estão em Recentes? Não dá para desfazer.`}
+      </p>
+      <button
+        type="button"
+        disabled={busy}
+        className="min-h-9 rounded-lg px-2 text-xs font-medium text-red-700"
+        onClick={onConfirm}
+      >
+        Excluir de vez
+      </button>
+      <button
+        type="button"
+        autoFocus
+        disabled={busy}
+        className="min-h-9 rounded-lg px-2 text-xs font-medium text-stone-600"
+        onClick={onCancel}
+      >
+        Cancelar
+      </button>
+    </div>
+  );
 }
 
 const STATE: Record<string, string> = {
@@ -23,7 +80,7 @@ function List({
   onHistory,
   trash,
   busy,
-  onPurge,
+  purge,
 }: {
   items: RecentItem[];
   currentId: string | null;
@@ -31,10 +88,15 @@ function List({
   onHistory?: (item: RecentItem, hidden: boolean) => void;
   trash?: boolean;
   busy?: boolean;
-  /** Gelo, lixeira: exclui de vez o caso da conversa, depois da confirmação. */
-  onPurge?: (item: RecentItem) => void;
+  purge?: PurgeActions;
 }) {
-  const [confirming, setConfirming] = useState<string>();
+  const [confirming, setConfirming] = useState<{ id: string; caseTitle: string }>();
+  const [asking, setAsking] = useState<string>();
+  const triggers = useRef(new Map<string, HTMLButtonElement>());
+  const close = (id: string) => {
+    setConfirming(undefined);
+    triggers.current.get(id)?.focus();
+  };
   if (!items.length)
     return (
       <p className="px-3 text-sm text-stone-600">
@@ -67,48 +129,39 @@ function List({
               {trash ? <RotateCcw size={16} /> : <Trash2 size={16} />}
             </button>
           )}
-          {trash && onPurge && item.matterId && confirming !== item.executionId && (
+          {trash && purge && item.matterId && (
             <button
               type="button"
-              disabled={busy}
+              ref={(node) => {
+                if (node) triggers.current.set(item.executionId, node);
+                else triggers.current.delete(item.executionId);
+              }}
+              disabled={busy || asking === item.executionId}
               aria-label={`Excluir de vez: ${item.title}`}
+              aria-expanded={confirming?.id === item.executionId}
               title="Excluir de vez"
               className="min-h-11 shrink-0 rounded-lg px-2 text-xs text-stone-600 hover:text-red-700"
-              onClick={() => setConfirming(item.executionId)}
+              onClick={async () => {
+                setAsking(item.executionId);
+                const caseTitle = await purge.ask(item);
+                setAsking(undefined);
+                if (caseTitle) setConfirming({ id: item.executionId, caseTitle });
+              }}
             >
               Excluir de vez
             </button>
           )}
-          {trash && onPurge && confirming === item.executionId && (
-            <div
-              role="alertdialog"
-              aria-label={`Excluir de vez: ${item.title}`}
-              className="basis-full space-y-1 px-3 pb-2"
-            >
-              <p className="text-xs text-stone-700">
-                Excluir de vez esta conversa e o caso dela, com todas as conversas e peças do caso? Não dá para
-                desfazer.
-              </p>
-              <button
-                type="button"
-                disabled={busy}
-                className="min-h-9 rounded-lg px-2 text-xs font-medium text-red-700"
-                onClick={() => {
-                  setConfirming(undefined);
-                  onPurge(item);
-                }}
-              >
-                Excluir de vez
-              </button>
-              <button
-                type="button"
-                disabled={busy}
-                className="min-h-9 rounded-lg px-2 text-xs font-medium text-stone-600"
-                onClick={() => setConfirming(undefined)}
-              >
-                Cancelar
-              </button>
-            </div>
+          {trash && purge && confirming?.id === item.executionId && (
+            <PurgeConfirm
+              item={item}
+              caseTitle={confirming.caseTitle}
+              busy={busy}
+              onConfirm={() => {
+                setConfirming(undefined);
+                purge.run(item);
+              }}
+              onCancel={() => close(item.executionId)}
+            />
           )}
         </li>
       ))}
@@ -127,7 +180,7 @@ export function RecentConversations({
   trash = false,
   onTrashToggle,
   busy = false,
-  onPurge,
+  purge,
 }: {
   items: RecentItem[];
   currentId: string | null;
@@ -138,7 +191,7 @@ export function RecentConversations({
   trash?: boolean;
   onTrashToggle?: () => void;
   busy?: boolean;
-  onPurge?: (item: RecentItem) => void;
+  purge?: PurgeActions;
 }) {
   return (
     <nav aria-label="Conversas recentes" className="min-w-0">
@@ -156,7 +209,7 @@ export function RecentConversations({
           onHistory={onHistory}
           trash={trash}
           busy={busy}
-          onPurge={onPurge}
+          purge={purge}
         />
       </div>
       {!expanded && (
@@ -169,7 +222,7 @@ export function RecentConversations({
             onHistory={onHistory}
             trash={trash}
             busy={busy}
-            onPurge={onPurge}
+            purge={purge}
           />
         </details>
       )}

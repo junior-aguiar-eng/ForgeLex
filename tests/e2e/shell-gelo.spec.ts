@@ -196,22 +196,35 @@ test('sem Pasta: a conversa de um caso fica em Recentes; na lixeira, Excluir de 
   await recent.getByRole('button', { name: `Excluir do histórico: ${pedido}` }).click();
   await sidebar(page).getByRole('button', { name: 'Conversas excluídas' }).click();
   const trash = sidebar(page).getByRole('list', { name: 'Conversas excluídas' });
-  await trash.getByRole('button', { name: `Excluir de vez: ${pedido}` }).click();
+  const trigger = trash.getByRole('button', { name: `Excluir de vez: ${pedido}` });
+  const matter = page.waitForResponse((response) => /\/api\/v2\/matters\/[^/?]+$/.test(response.url()));
+  await trigger.click();
+  const matterResponse = await matter;
+  const title = (await matterResponse.json()).matter.title;
+  // A confirmação nomeia o caso, avisa que leva as outras conversas dele, começa em Cancelar e fecha com Escape.
   const confirm = trash.getByRole('alertdialog', { name: `Excluir de vez: ${pedido}` });
+  await expect(confirm).toContainText(`“${title}”`);
+  await expect(confirm).toContainText('inclusive as que estão em Recentes');
   await expect(confirm).toContainText('Não dá para desfazer');
-  await confirm.getByRole('button', { name: 'Cancelar' }).click();
+  await expect(confirm.getByRole('button', { name: 'Cancelar' })).toBeFocused();
+  expect((await scan(page)).violations).toEqual([]);
+  await page.keyboard.press('Escape');
+  await expect(confirm).toHaveCount(0);
+  await expect(trigger).toBeFocused();
   await expect(trash.getByTitle(pedido, { exact: true })).toBeVisible();
 
-  await trash.getByRole('button', { name: `Excluir de vez: ${pedido}` }).click();
-  const matter = page.waitForResponse((response) => /\/api\/v2\/matters\/[^/?]+$/.test(response.url()));
+  await trigger.click();
+  await expect(confirm).toBeVisible();
   const toTrash = page.waitForRequest((request) => /\/api\/v2\/matters\/[^/]+\/trash$/.test(request.url()));
   const purge = page.waitForRequest((request) => /\/api\/v2\/matters\/[^/]+\/purge$/.test(request.url()));
-  await trash.getByRole('alertdialog').getByRole('button', { name: 'Excluir de vez' }).click();
-  const title = (await (await matter).json()).matter.title;
+  const restore = page.waitForRequest((request) => /\/api\/v2\/matters\/[^/]+\/restore$/.test(request.url()));
+  await confirm.getByRole('button', { name: 'Excluir de vez' }).click();
   await toTrash;
   expect(JSON.parse((await purge).postData() ?? '{}').confirmation).toBe(title);
-  // Este ambiente não habilita a exclusão definitiva no servidor ("indisponível"): a Mesa mostra o erro.
-  await expect(page.getByRole('alert').filter({ hasText: 'Não foi possível excluir de vez.' })).toBeVisible();
+  // Este ambiente não habilita a exclusão definitiva no servidor ("indisponível"): o caso sai da lixeira, volta a
+  // como estava, e a Mesa diz o motivo.
+  await restore;
+  await expect(page.getByRole('alert').filter({ hasText: 'temporariamente indisponível' })).toBeVisible();
 });
 
 test('celular: a gaveta tem as conversas e o menu da conta, sem repetição na tela; Escape fecha e devolve o foco', async ({

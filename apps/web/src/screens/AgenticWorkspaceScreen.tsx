@@ -321,6 +321,7 @@ export function AgenticWorkspaceScreen({
     client,
     enabled: authStatus === 'authenticated' && closedPilot === false,
     id,
+    matterId: run?.matterId ?? null,
     status: currentStatus,
     busy,
     epoch: navigationEpoch,
