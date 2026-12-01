@@ -206,7 +206,7 @@ export class AccountClosurePurgeService {
       });
       if (pending.rows.length) throw new Error('ACCOUNT_CLOSURE_AGENTIC_PENDING');
       const statements = await this.availableTenantStatements(transaction);
-      if (!held.has('MATTERS')) {
+      const closedTenant = async () => {
         const closures = await transaction.execute({
           sql: 'SELECT tenant_hash FROM account_closures WHERE id=?',
           args: [input.closureId],
@@ -214,12 +214,20 @@ export class AccountClosurePurgeService {
         const hash = String(
           closures.rows[0]?.tenant_hash ?? createHash('sha256').update(input.closureId).digest('hex'),
         );
-        // Operational proof survives account closure, with its tenant association minimized.
+        return `tenant_closed_${hash.slice(0, 24)}`;
+      };
+      // Operational proof survives account closure, with its tenant association minimized.
+      if (!held.has('MATTERS'))
         await transaction.execute({
           sql: 'UPDATE matter_lifecycle_purge_operations SET tenant_id=? WHERE tenant_id=?',
-          args: [`tenant_closed_${hash.slice(0, 24)}`, input.tenantId],
+          args: [await closedTenant(), input.tenantId],
         });
-      }
+      // Same for the proof of conversations purged one by one (etapa 14), which follow SESSIONS retention.
+      if (!held.has('SESSIONS'))
+        await transaction.execute({
+          sql: 'UPDATE agentic_conversation_purge_operations SET tenant_id=? WHERE tenant_id=?',
+          args: [await closedTenant(), input.tenantId],
+        });
       if (held.has('SESSIONS') && !held.has('MATTERS')) {
         await transaction.execute({
           sql: `UPDATE matters SET title='',description=NULL,client_id=NULL,practice_area=NULL,jurisdiction=NULL,previous_business_status=NULL,previous_lifecycle_state=NULL,status='ARCHIVED',created_by='retained_session',lifecycle_state='PURGED',lifecycle_revision=CASE WHEN lifecycle_state='PURGED' THEN lifecycle_revision ELSE lifecycle_revision+1 END,archived_at=NULL,archived_by=NULL,trashed_at=NULL,trashed_by=NULL,restored_at=NULL,restored_by=NULL,purged_at=COALESCE(purged_at,?),purged_by='account_closure',updated_at=? WHERE tenant_id=? AND (${referencedByHeldConversation})`,
@@ -326,6 +334,13 @@ export class AccountClosurePurgeService {
       if (!held.has('MATTERS')) {
         const operations = await this.client.execute({
           sql: 'SELECT COUNT(*) AS count FROM matter_lifecycle_purge_operations WHERE tenant_id=?',
+          args: [input.tenantId],
+        });
+        privateRows += numberFrom(operations as { rows: Array<Record<string, unknown>> });
+      }
+      if (!held.has('SESSIONS')) {
+        const operations = await this.client.execute({
+          sql: 'SELECT COUNT(*) AS count FROM agentic_conversation_purge_operations WHERE tenant_id=?',
           args: [input.tenantId],
         });
         privateRows += numberFrom(operations as { rows: Array<Record<string, unknown>> });

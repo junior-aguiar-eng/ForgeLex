@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiRequestError } from '../api-client';
-import { purgeConversationCase, readConversationCase } from './case-purge';
+import { purgeConversation, purgeConversationCase, readConversationCase } from './case-purge';
 
 const requestApi = vi.hoisted(() => vi.fn());
 vi.mock('../api-client', async (original) => ({
@@ -111,5 +111,33 @@ describe('exclusão definitiva do caso de uma conversa', () => {
     const calls = server({ GET: active, trash: fail('LIFECYCLE_CONFLICT') });
     await expect(purgeConversationCase(id)).rejects.toThrow('continua como estava');
     expect(calls.map((call) => call.route)).toEqual(['GET', 'trash']);
+  });
+});
+
+describe('exclusão definitiva de conversa sem caso', () => {
+  beforeEach(() => {
+    requestApi.mockReset();
+  });
+
+  it('pede ao servidor com a confirmação no corpo', async () => {
+    requestApi.mockResolvedValue({ purgedAt: 'agora' });
+    await expect(purgeConversation('run-1')).resolves.toBe('done');
+    expect(requestApi).toHaveBeenCalledWith(
+      '/api/agentic/executions/run-1/purge',
+      { method: 'POST', body: JSON.stringify({ confirm: true }) },
+      { sessionOnly: true },
+    );
+  });
+
+  it('confirmação pendente no diário não é repetida nem anunciada como concluída', async () => {
+    requestApi.mockRejectedValue(fail('PURGE_CONFIRMATION_PENDING', 503));
+    await expect(purgeConversation('run-1')).resolves.toBe('pending');
+  });
+
+  it('diz o motivo quando não apaga', async () => {
+    requestApi.mockRejectedValue(fail('PURGE_AGENTIC_PENDING'));
+    await expect(purgeConversation('run-1')).rejects.toThrow('trabalho em andamento');
+    requestApi.mockRejectedValue(fail('MATTER_PURGE_JOURNAL_UNAVAILABLE', 503));
+    await expect(purgeConversation('run-1')).rejects.toThrow('continua na lixeira');
   });
 });

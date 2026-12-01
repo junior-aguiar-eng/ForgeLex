@@ -2840,3 +2840,49 @@ confere a lixeira e a confirmação pelo nome); `pnpm format:check:code` no Wind
 checkout, não pela mudança; nada publicado.
 
 **Aceite:** Boni aceitou as capturas da etapa 13 em 01/12/2026.
+
+## Etapa 14 · Exclusão definitiva de conversa sem caso (01/12/2026)
+
+**Decisão de Boni (01/12/2026):** caminho 1. A conversa sem caso ganha "Excluir de vez" na lixeira, com o mesmo
+rigor da exclusão de caso.
+
+**Entregue:**
+- Domínio: alvo de exclusão `{ tenantId, conversationId }` (`ConversationPurgeIntent`, revisão sempre 0). O diário do
+  caso guarda os dois tipos; a leitura das intenções de caso continua estrita.
+- Persistência: `ConversationPurgeRepository` e a migração `persistence-0044` (`agentic_conversation_purge_operations`).
+  Só o dono, só conversa sem caso e já na lixeira. Recusa com retenção de sessões ativa, orçamento aberto ou trabalho
+  em andamento. Apaga mensagens, contextos, execuções, eventos, chamadas, comandos, entregas, jobs e a conversa.
+  Mantém os registros financeiros (`commercial_*`, `inference_*`, saldo) e a auditoria, que guarda só ids e contagens.
+- API: `POST /api/agentic/executions/:id/purge` com `{ confirm: true }`, só pela sessão do site (MCP, OAuth e chave de
+  API recebem 403). Intenção no diário antes de apagar, verificação de resíduos e fechamento no diário. Códigos
+  públicos fixos: detalhes internos ficam só no log.
+- Reaplicação depois de restaurar backup (`PurgeRecovery`) cobre caso e conversa.
+- Encerramento de conta minimiza o tenant das provas de conversa, como já fazia com as de caso.
+- Mesa: "Excluir de vez" também na conversa sem caso ("Excluir de vez esta conversa? Não dá para desfazer."). Uma
+  confirmação pendente no diário aparece como "registrada e está sendo confirmada", não como concluída.
+
+**Revisão de segurança** (instruções do `revisor-seguranca`, sem achado crítico ou alto). Corrigidos no mesmo commit:
+- a reaplicação não regrava a prova se a conversa não voltou com o backup, para não religar o tenant real depois de
+  um encerramento de conta;
+- as recusas acontecem antes de escrever no diário, para cliques repetidos não acumularem intenções no GCS;
+- os códigos de erro públicos ficaram fixos;
+- a Mesa não chama de concluída uma exclusão pendente;
+- testes do encerramento, da reaplicação sem a conversa e da corrida entre a pré-checagem e a transação.
+
+**Verificação (local):** lint e typecheck limpos. Vitest de API, persistência, domínio, web, testes públicos e
+fronteira: 1.790 aprovados antes das correções da revisão. Depois delas, as suítes tocadas tiveram 74/74 e
+`case-purge` 12/12. A única falha foi `db-busy-timeout`, por permissão negada (EPERM) no temporário do Windows.
+Playwright `shell-gelo` 21/21, com axe na confirmação. PostgreSQL local:
+- `persistence-0044` aplicada;
+- `smoke-postgres` passou;
+- `verify-agentic-retention-postgres` passou;
+- `smoke-matter-lifecycle-postgres` passou até o passo de backup, que não rodou sem `pg_dump` nesta máquina (a CI roda).
+
+**Não verificado / limites e dívidas:**
+- Exclusão de ponta a ponta em produção (sem diário GCS no ambiente local).
+- A verificação de resíduos não vê órfãos das tabelas presas à execução depois que as execuções saem. A exclusão de
+  caso tem o mesmo ponto cego.
+- Não há conciliação periódica: operação pendente se resolve no próximo boot.
+- O diário não é compactado.
+- Nada publicado. Antes do deploy, aplicar `persistence-0044`. Depois da primeira exclusão de conversa em produção,
+  não voltar para revisão anterior (ver etapa 14 no plano).

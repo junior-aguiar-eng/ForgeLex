@@ -82,6 +82,11 @@ describe('AccountClosurePurgeService', () => {
       sql: 'INSERT INTO matter_lifecycle_purge_operations(operation_id,tenant_id,matter_id,expected_lifecycle_revision,fingerprint,local_state,prepared_at,completed_at) VALUES(?,?,?,1,?,?,?,?)',
       args: ['a'.repeat(64), fixture.tenantId, fixture.matterId, 'b'.repeat(64), 'COMMITTED', now, now],
     });
+    // Etapa 14: a prova da exclusão de uma conversa sem caso também sobrevive, sem o tenant real.
+    await client.execute({
+      sql: 'INSERT INTO agentic_conversation_purge_operations(operation_id,tenant_id,conversation_id,fingerprint,local_state,prepared_at,completed_at) VALUES(?,?,?,?,?,?,?)',
+      args: ['c'.repeat(64), fixture.tenantId, 'conversa-apagada', 'd'.repeat(64), 'COMMITTED', now, now],
+    });
 
     const result = await service.purgePrivateContent({
       tenantId: fixture.tenantId,
@@ -105,6 +110,13 @@ describe('AccountClosurePurgeService', () => {
     expect(proofs.rows).toHaveLength(1);
     expect(proofs.rows[0].tenant_id).not.toBe(fixture.tenantId);
     expect(proofs.rows[0].local_state).toBe('COMMITTED');
+    const conversationProofs = await client.execute({
+      sql: 'SELECT tenant_id,local_state FROM agentic_conversation_purge_operations WHERE operation_id=?',
+      args: ['c'.repeat(64)],
+    });
+    expect(conversationProofs.rows).toHaveLength(1);
+    expect(String(conversationProofs.rows[0].tenant_id)).toMatch(/^tenant_closed_/);
+    expect(conversationProofs.rows[0].local_state).toBe('COMMITTED');
     expect(
       await count(client, 'SELECT COUNT(*) AS count FROM matters WHERE tenant_id = ?', [fixture.otherTenantId]),
     ).toBeGreaterThan(0);

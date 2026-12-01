@@ -5,7 +5,7 @@ import { UndoNotice } from '../components/UndoNotice';
 import type { WorkspaceClient } from '../agentic-workspace/client';
 import { RecentConversations, type PurgeActions, type RecentItem } from '../agentic-workspace/RecentConversations';
 import { activeTheme } from '../theme/active-theme';
-import { purgeConversationCase, readConversationCase } from './case-purge';
+import { purgeConversation, purgeConversationCase, readConversationCase } from './case-purge';
 
 /**
  * Histórico de conversas da Mesa: lista, lixeira, exclusão com "Desfazer" e o diálogo do celular. Excluir é
@@ -69,7 +69,7 @@ export function useConversationHistory({
   };
   // Gelo (etapa 13): na lixeira, a conversa de um caso pode ser excluída de vez, com o caso inteiro.
   const ask = async (item: RecentItem) => {
-    if (!item.matterId) return undefined;
+    if (!item.matterId) return null;
     setError('');
     setNotice('');
     try {
@@ -80,16 +80,29 @@ export function useConversationHistory({
     }
   };
   const purge = async (item: RecentItem) => {
-    if (historyBusy || !item.matterId) return;
+    if (historyBusy) return;
     setHistoryBusy(true);
     setError('');
     setNotice('');
     const startedAt = epoch.current;
     try {
-      await purgeConversationCase(item.matterId);
-      setRecent((items) => items.filter((row) => row.matterId !== item.matterId));
-      if ((item.executionId === id || item.matterId === matterId) && startedAt === epoch.current) onNew();
-      setNotice('Caso excluído de vez.');
+      let outcome: 'done' | 'pending' = 'done';
+      if (item.matterId) {
+        await purgeConversationCase(item.matterId);
+        setRecent((items) => items.filter((row) => row.matterId !== item.matterId));
+      } else {
+        outcome = await purgeConversation(item.executionId);
+        setRecent((items) => items.filter((row) => row.executionId !== item.executionId));
+      }
+      const open = item.executionId === id || (item.matterId != null && item.matterId === matterId);
+      if (open && startedAt === epoch.current) onNew();
+      setNotice(
+        item.matterId
+          ? 'Caso excluído de vez.'
+          : outcome === 'pending'
+            ? 'A exclusão foi registrada e está sendo confirmada.'
+            : 'Conversa excluída de vez.',
+      );
     } catch (problem) {
       setError(problem instanceof Error && problem.message ? problem.message : 'Não foi possível excluir de vez.');
     } finally {

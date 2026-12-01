@@ -49,3 +49,20 @@ export interface MatterPurgeIntent {
   fingerprint: string;
   preparedAt: string;
 }
+/** Conversa sem caso, excluída de vez pela lixeira da Mesa (etapa 14). */
+export interface ConversationPurgeTarget {
+  tenantId: string;
+  conversationId: string;
+}
+/** Mesmo diário da exclusão de caso; a conversa não tem revisão de ciclo de vida (sempre 0). */
+export interface ConversationPurgeIntent {
+  operationId: string;
+  target: ConversationPurgeTarget;
+  expectedLifecycleRevision: 0;
+  fingerprint: string;
+  preparedAt: string;
+}
+export type PurgeIntent = MatterPurgeIntent | ConversationPurgeIntent;
+export const isConversationPurgeTarget = (
+  target: LifecycleTarget | ConversationPurgeTarget,
+): target is ConversationPurgeTarget => 'conversationId' in target;

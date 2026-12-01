@@ -1,8 +1,8 @@
-import type { MatterPurgeRepository } from '@forgelex/persistence';
 import type { MatterPurgeJournal } from './matter-purge-journal.js';
+import type { PurgeRecoveryPort } from './matter-purge-restore.js';
 export class MatterPurgeReconciler {
   constructor(
-    private readonly repository: MatterPurgeRepository,
+    private readonly repository: Pick<PurgeRecoveryPort, 'localOutcome' | 'verifyResiduals'>,
     private readonly journal: MatterPurgeJournal,
   ) {}
   async runOne(operationId: string): Promise<'completed' | 'pending' | 'aborted'> {

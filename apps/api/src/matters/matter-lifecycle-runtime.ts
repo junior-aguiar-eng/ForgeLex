@@ -1,4 +1,6 @@
-import { MatterPurgeRepository, type Client } from '@forgelex/persistence';
+import { ConversationPurgeRepository, MatterPurgeRepository, type Client } from '@forgelex/persistence';
+import { ConversationPurgeService } from '../agentic-workspace/conversation-purge-service.js';
+import { PurgeRecovery } from './purge-recovery.js';
 import { DurableMatterPurgeJournal, type MatterPurgeJournal } from './matter-purge-journal.js';
 import { GcsMatterPurgeObjectStore } from './matter-purge-journal-gcs.js';
 import { MatterPurgeRestoreGate } from './matter-purge-restore.js';
@@ -30,8 +32,11 @@ export function createMatterLifecycleRuntime(
       anchorId: anchorId!,
     });
   const repository = new MatterPurgeRepository(client);
+  const conversations = new ConversationPurgeRepository(client);
+  const recovery = new PurgeRecovery(repository, conversations);
   return {
     service: new MatterPurgeService(repository, journal, secret),
-    gate: new MatterPurgeRestoreGate(journal, repository),
+    conversationService: new ConversationPurgeService(conversations, recovery, journal, secret),
+    gate: new MatterPurgeRestoreGate(journal, recovery),
   };
 }
