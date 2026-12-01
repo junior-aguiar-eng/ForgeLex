@@ -16,6 +16,31 @@ export async function readConversationCase(matterId: string): Promise<CaseRecord
   return (await api<{ matter: CaseRecord }>(casePath(matterId))).matter;
 }
 
+/**
+ * Exclusão definitiva de conversa sem caso (etapa 14): a conversa já está na lixeira; o servidor confere dono,
+ * lixeira e ausência de caso, registra no diário e apaga.
+ */
+export async function purgeConversation(executionId: string): Promise<'done' | 'pending'> {
+  try {
+    await api(`/api/agentic/executions/${encodeURIComponent(executionId)}/purge`, post({ confirm: true }));
+    return 'done';
+  } catch (problem) {
+    // A intenção já está no diário e a confirmação final fica com a conciliação: não repetir, e não dizer "excluída".
+    if (problem instanceof ApiRequestError && problem.code === 'PURGE_CONFIRMATION_PENDING') return 'pending';
+    throw new Error(conversationFailure(problem), { cause: problem });
+  }
+}
+
+function conversationFailure(problem: unknown): string {
+  if (problem instanceof ApiRequestError && problem.code === 'PURGE_RETENTION_HOLD')
+    return 'Esta conversa está sob retenção e não pode ser excluída agora.';
+  if (problem instanceof ApiRequestError && problem.code === 'PURGE_AGENTIC_PENDING')
+    return 'Esta conversa ainda tem trabalho em andamento. Tente de novo quando ele terminar.';
+  if (problem instanceof ApiRequestError && problem.code === 'MATTER_PURGE_JOURNAL_UNAVAILABLE')
+    return 'A exclusão definitiva está temporariamente indisponível. A conversa continua na lixeira.';
+  return 'Não foi possível excluir de vez. A conversa continua na lixeira; tente de novo mais tarde.';
+}
+
 /** O motivo que a Mesa mostra quando a exclusão não acontece. */
 function failureMessage(problem: unknown): string {
   if (problem instanceof ApiRequestError && problem.code === 'PURGE_RETENTION_HOLD')

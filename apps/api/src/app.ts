@@ -113,6 +113,7 @@ import {registerCaseAiAccessRoutes} from './case-context/case-ai-access-routes.j
 import {CaseContextService,createCaseContextTools,isCaseContextTool} from '@forgelex/legal-tools';
 import { registerMatterLifecycleRoutes, lifecycleViewQuery } from './matters/matter-lifecycle-routes.js';
 import { createMatterLifecycleRuntime } from './matters/matter-lifecycle-runtime.js';
+import { registerConversationPurgeRoute } from './agentic-workspace/conversation-purge-routes.js';
 import type { MatterPurgeJournal } from './matters/matter-purge-journal.js';
 import { SavedResearchRepository } from '@forgelex/persistence';
 import { SavedResearchService } from '@forgelex/legal-tools';
@@ -465,6 +466,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
       if ((request.url.startsWith('/api/') || request.url.startsWith('/mcp')) && !matterLifecycle.gate.isVerified()) return reply.code(503).send({ error: 'MATTER_PURGE_RESTORE_BLOCKED', message: 'O serviço está verificando a disponibilidade dos dados.' });
     });
   }
+  registerConversationPurgeRoute(app, authAdapter, matterLifecycle?.conversationService);
   if (database)
     registerMatterLifecycleRoutes(app, database, authAdapter, matterLifecycle?.service, (event) =>
       recordAudit({

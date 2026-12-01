@@ -1,5 +1,5 @@
 import type { LifecycleActor, LifecycleTarget, PurgeCommand, LifecycleResult } from '@forgelex/domain';
-import { PurgeCommandSchema } from '@forgelex/domain';
+import { PurgeCommandSchema, isConversationPurgeTarget } from '@forgelex/domain';
 import { createHmac, randomUUID } from 'node:crypto';
 import type { MatterPurgeRepository } from '@forgelex/persistence';
 import type { MatterPurgeJournal } from './matter-purge-journal.js';
@@ -20,7 +20,13 @@ export class MatterPurgeService {
     const prepared = (await this.journal.list()).find(
       (event) => event.kind === 'PREPARED' && event.intent.operationId === operationId,
     );
-    if (!prepared || prepared.kind !== 'PREPARED' || prepared.intent.target.tenantId !== tenantId)
+    // Operações de conversa (etapa 14) têm consulta própria; aqui só as de caso ou documento.
+    if (
+      !prepared ||
+      prepared.kind !== 'PREPARED' ||
+      prepared.intent.target.tenantId !== tenantId ||
+      isConversationPurgeTarget(prepared.intent.target)
+    )
       throw new Error('MATTER_NOT_FOUND');
     await this.repository.assertCanManage(prepared.intent.target, actor);
     return { status: await new MatterPurgeReconciler(this.repository, this.journal).runOne(operationId) };

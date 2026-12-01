@@ -257,6 +257,13 @@ const lifecycleColumns = () => ({
   purgedAt: text('purged_at'), purgedBy: text('purged_by'),
 });
 
+export const agenticConversationPurgeOperations = sqliteTable('agentic_conversation_purge_operations', {
+  operationId: text('operation_id').primaryKey(), tenantId: text('tenant_id').notNull(),
+  conversationId: text('conversation_id').notNull(), fingerprint: text('fingerprint').notNull(),
+  localState: text('local_state').notNull(), preparedAt: text('prepared_at').notNull(),
+  completedAt: text('completed_at'), countsJson: text('counts_json').notNull().default('{}'),
+}, t => [index('agentic_conversation_purge_target_idx').on(t.tenantId, t.conversationId)]);
+
 export const matterLifecyclePurgeOperations = sqliteTable('matter_lifecycle_purge_operations', {
   operationId: text('operation_id').primaryKey(), tenantId: text('tenant_id').notNull(),
   matterId: text('matter_id').notNull(), documentId: text('document_id'),

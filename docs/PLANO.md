@@ -137,13 +137,17 @@ evidência e atualizar a seção de origem.
 
 ### 14 · Exclusão definitiva de conversa sem caso `[nuvem]`
 
-- **Status:** pendente (decisão de Boni de 01/12/2026, caminho 1)
+- **Status:** concluída em 01/12/2026 no código; publicação pendente (migração `persistence-0044` aplicada antes do
+  deploy, com autorização de Boni) ([registro](architecture/2026-11-10-mesa-guiada-execucao.md#etapa-14--exclusão-definitiva-de-conversa-sem-caso-01122026)).
 - **Origem:** etapa 13. Sem a Pasta, a conversa sem caso só pode ser escondida; a exclusão definitiva dela só existe no
   encerramento da conta.
 - **Objetivo:** "Excluir de vez" também para a conversa sem caso, em "Conversas excluídas", com confirmação.
 - **Escopo:** exclusão no servidor com o rigor da exclusão de caso (`matter-purge-*`): diário, conciliação,
   verificação de resíduos e retenção de recibos e lançamentos de saldo. Revisão do `revisor-seguranca`.
 - **Aceite:** testes de servidor da exclusão e dos resíduos; `shell-gelo` com a conversa sem caso; axe sem violação.
+- **Antes de publicar:** aplicar `persistence-0044` (a API recusa subir sem ela). Depois da primeira exclusão de
+  conversa em produção, **não voltar o deploy para revisão anterior a esta etapa**: o diário passa a ter intenção de
+  conversa, que a revisão anterior não lê, e o portão de restauração bloquearia toda a API (503).
 
 ## 0. Como usar este plano
 

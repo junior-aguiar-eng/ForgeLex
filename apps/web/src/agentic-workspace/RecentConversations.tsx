@@ -10,9 +10,12 @@ export interface RecentItem {
   matterId?: string | null;
 }
 
-/** Gelo, lixeira: exclusão definitiva do caso da conversa. `ask` devolve o nome do caso (ou nada, se não deu para ler). */
+/**
+ * Gelo, lixeira: exclusão definitiva. Conversa de caso leva o caso inteiro; conversa sem caso sai sozinha (etapa 14).
+ * `ask` devolve o nome do caso (`null` para conversa sem caso) ou nada, se não deu para ler.
+ */
 export interface PurgeActions {
-  ask: (item: RecentItem) => Promise<string | undefined>;
+  ask: (item: RecentItem) => Promise<string | null | undefined>;
   run: (item: RecentItem) => void;
 }
 
@@ -25,7 +28,7 @@ function PurgeConfirm({
   onCancel,
 }: {
   item: RecentItem;
-  caseTitle: string;
+  caseTitle: string | null;
   busy?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
@@ -44,7 +47,9 @@ function PurgeConfirm({
       }}
     >
       <p id={warning} className="text-xs text-stone-700">
-        {`Excluir de vez o caso “${caseTitle}”, com todas as conversas e peças dele, inclusive as que estão em Recentes? Não dá para desfazer.`}
+        {caseTitle === null
+          ? 'Excluir de vez esta conversa? Não dá para desfazer.'
+          : `Excluir de vez o caso “${caseTitle}”, com todas as conversas e peças dele, inclusive as que estão em Recentes? Não dá para desfazer.`}
       </p>
       <button
         type="button"
@@ -90,7 +95,7 @@ function List({
   busy?: boolean;
   purge?: PurgeActions;
 }) {
-  const [confirming, setConfirming] = useState<{ id: string; caseTitle: string }>();
+  const [confirming, setConfirming] = useState<{ id: string; caseTitle: string | null }>();
   const [asking, setAsking] = useState<string>();
   const triggers = useRef(new Map<string, HTMLButtonElement>());
   const close = (id: string) => {
@@ -129,7 +134,7 @@ function List({
               {trash ? <RotateCcw size={16} /> : <Trash2 size={16} />}
             </button>
           )}
-          {trash && purge && item.matterId && (
+          {trash && purge && (
             <button
               type="button"
               ref={(node) => {
@@ -145,7 +150,7 @@ function List({
                 setAsking(item.executionId);
                 const caseTitle = await purge.ask(item);
                 setAsking(undefined);
-                if (caseTitle) setConfirming({ id: item.executionId, caseTitle });
+                if (caseTitle !== undefined) setConfirming({ id: item.executionId, caseTitle });
               }}
             >
               Excluir de vez

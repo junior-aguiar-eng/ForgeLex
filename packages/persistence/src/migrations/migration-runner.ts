@@ -1199,6 +1199,11 @@ export const persistenceMigrations: readonly SqlMigration[] = [
   `UPDATE webhook_deliveries SET response_body_excerpt = NULL;`,
 ] },
 executionStreamLeasesMigration,
+// Etapa 14: prova local de cada exclusão definitiva de conversa sem caso (o diário fica no GCS, como o do caso).
+{ id: 'persistence-0044-conversation-purge-operations', statements: [
+  `CREATE TABLE agentic_conversation_purge_operations (operation_id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, conversation_id TEXT NOT NULL, fingerprint TEXT NOT NULL, local_state TEXT NOT NULL, prepared_at TEXT NOT NULL, completed_at TEXT, counts_json TEXT NOT NULL DEFAULT '{}');`,
+  `CREATE INDEX agentic_conversation_purge_target_idx ON agentic_conversation_purge_operations(tenant_id,conversation_id);`,
+] },
 ];
 
 export async function runPersistenceMigrations(client: Client): Promise<void> {

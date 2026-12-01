@@ -227,6 +227,33 @@ test('sem Pasta: a conversa de um caso fica em Recentes; na lixeira, Excluir de 
   await expect(page.getByRole('alert').filter({ hasText: 'temporariamente indisponível' })).toBeVisible();
 });
 
+test('conversa sem caso: na lixeira, Excluir de vez confirma sem falar em caso e pede a exclusão da conversa', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await login(page, 'conversasolta@forgelex.test');
+  const pedido = unique('Pesquise sem caso');
+  const executionId = await send(page, pedido);
+  const recent = sidebar(page).getByRole('list', { name: 'Recentes' });
+  await recent.getByRole('button', { name: `Excluir do histórico: ${pedido}` }).click();
+  await sidebar(page).getByRole('button', { name: 'Conversas excluídas' }).click();
+  const trash = sidebar(page).getByRole('list', { name: 'Conversas excluídas' });
+  await trash.getByRole('button', { name: `Excluir de vez: ${pedido}` }).click();
+  const confirm = trash.getByRole('alertdialog', { name: `Excluir de vez: ${pedido}` });
+  await expect(confirm).toContainText('Excluir de vez esta conversa? Não dá para desfazer.');
+  await expect(confirm).not.toContainText('caso');
+  await expect(confirm.getByRole('button', { name: 'Cancelar' })).toBeFocused();
+  expect((await scan(page)).violations).toEqual([]);
+  const purge = page.waitForRequest((request) =>
+    request.url().endsWith(`/api/agentic/executions/${executionId}/purge`),
+  );
+  await confirm.getByRole('button', { name: 'Excluir de vez' }).click();
+  expect(JSON.parse((await purge).postData() ?? '{}')).toEqual({ confirm: true });
+  // Este ambiente não tem o diário de exclusão: nada é apagado e a conversa continua na lixeira.
+  await expect(page.getByRole('alert').filter({ hasText: 'A conversa continua na lixeira' })).toBeVisible();
+  await expect(trash.getByTitle(pedido, { exact: true })).toBeVisible();
+});
+
 test('celular: a gaveta tem as conversas e o menu da conta, sem repetição na tela; Escape fecha e devolve o foco', async ({
   page,
 }) => {

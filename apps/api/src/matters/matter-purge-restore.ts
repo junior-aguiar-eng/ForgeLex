@@ -1,9 +1,9 @@
-import type { LifecycleTarget } from '@forgelex/domain';
+import type { PurgeIntent as DomainPurgeIntent } from '@forgelex/domain';
 import type { MatterPurgeJournal, PurgeIntent } from './matter-purge-journal.js';
 export interface PurgeRecoveryPort {
   localOutcome(operationId: string): Promise<'committed' | 'rolled_back' | 'unknown'>;
   reapply(intent: PurgeIntent): Promise<void>;
-  verifyResiduals(target: LifecycleTarget): Promise<void>;
+  verifyResiduals(target: DomainPurgeIntent['target']): Promise<void>;
 }
 export class MatterPurgeRestoreGate {
   private verified = false;

@@ -1,7 +1,8 @@
-import type { MatterPurgeIntent } from '@forgelex/domain';
+import type { PurgeIntent as DomainPurgeIntent } from '@forgelex/domain';
 import { createCipheriv, createDecipheriv, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
-export type PurgeIntent = MatterPurgeIntent;
+/** Caso ou documento (desde a origem) e conversa sem caso (etapa 14), no mesmo diário. */
+export type PurgeIntent = DomainPurgeIntent;
 export interface JournalObjectStore {
   read(key: string): Promise<string | undefined>;
   writeOnce(key: string, value: string): Promise<boolean>;
@@ -180,11 +181,17 @@ export class DurableMatterPurgeJournal implements MatterPurgeJournal {
 const PurgeIntentSchema = z
   .object({
     operationId: z.string().regex(/^[a-f0-9]{64}$/),
-    target: z
-      .object({ tenantId: z.string().min(1), matterId: z.string().min(1), documentId: z.string().min(1).optional() })
-      .strict(),
+    target: z.union([
+      z
+        .object({ tenantId: z.string().min(1), matterId: z.string().min(1), documentId: z.string().min(1).optional() })
+        .strict(),
+      z.object({ tenantId: z.string().min(1), conversationId: z.string().min(1) }).strict(),
+    ]),
     expectedLifecycleRevision: z.number().int().nonnegative(),
     fingerprint: z.string().regex(/^[a-f0-9]{64}$/),
     preparedAt: z.string().datetime(),
   })
-  .strict();
+  .strict()
+  // A conversa não tem revisão de ciclo de vida: a intenção dela é sempre 0.
+  .refine((intent) => !('conversationId' in intent.target) || intent.expectedLifecycleRevision === 0)
+  .transform((intent) => intent as PurgeIntent);
