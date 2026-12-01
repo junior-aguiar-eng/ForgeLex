@@ -2787,3 +2787,30 @@ histórico…”) já falhavam no código de `main`; na última rodada passaram.
 
 **Não feito / limites.** Logo novo (adiado por Boni); imagem de prévia social ainda com o título antigo desenhado; leitor
 de tela nos eventos da Mesa; aceite visual de Boni das capturas novas; nada publicado.
+
+## Etapa 01 · Aceite visual do gelo (01/12/2026)
+
+**Decisão de Boni (01/12/2026):** aceitou o tema gelo e o site no modelo novo pelas capturas atuais, com o título
+servido ("ForgeLex · Jurisprudência e consulta processual"), e mandou abrir etapa para tirar a Pasta de casos da Mesa e
+o botão "Nova conversa" duplicado no celular (etapa 13 do plano).
+
+**Base:** `main` em `674ee88`, `mesa-gelo` local (`VITE_FORGELEX_THEME=gelo`, respostas sintéticas).
+
+**Capturas:** início, entrar, Mesa vazia, Mesa com resposta e Conta em 360, 768 e 1440 px (15 telas, página inteira).
+Ficaram fora do Git, como nas rodadas anteriores.
+
+**Verificação:**
+- axe (`wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`) sem violação nas 15 telas;
+- Playwright `shell-gelo` 22/22;
+- títulos: site "ForgeLex · Jurisprudência e consulta processual" (também em `/entrar`), Mesa "ForgeLex · Trabalho" e
+  Conta "ForgeLex · Conta";
+- eventos da Mesa (verificação estrutural): região `role=status`, `aria-live=polite`, rotulada "Andamento", anuncia
+  "Trabalho concluído — entrega preliminar" ao fim do pedido, nas três larguras.
+
+**Não verificado / limites:** leitura com leitor de tela real (NVDA ou Narrador): Boni aceitou com a verificação
+estrutural. Há uma segunda região `role=status` sem nome, que fica vazia. `accessibility.spec.ts` não rodou porque
+exige o PostgreSQL local (`127.0.0.1:55432`). Nada foi publicado.
+
+**Achados levados à etapa 13:** a Pasta de casos (até 20 casos, "Novo caso") continua na lateral do gelo e nos testes
+`shell-gelo`, em conflito com a regra do mínimo ("Não existem casos… Cada conversa é o próprio caso"). Em 360 px,
+"Nova conversa" aparece duas vezes: o "+" da barra de cima e o botão ao lado de "Trabalho".
