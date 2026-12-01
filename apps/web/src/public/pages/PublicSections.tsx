@@ -4,7 +4,6 @@ import {
   BookOpen,
   FileCheck2,
   FileText,
-  History,
   ListChecks,
   MessageSquare,
   Paperclip,
@@ -128,7 +127,7 @@ const modelCapabilities = [
   ...capabilities.map((item, index) => ({ ...item, id: ['pesquisa', 'integracao', 'conta', 'api'][index] })),
 ] as const;
 
-/** A Mesa de trabalho em detalhe. Cada frase corresponde a uma função publicada (orientação guiada, peça, revisão, edição delimitada, versões, pesquisa na Mesa, anexos, casos). */
+/** A Mesa de trabalho em detalhe. Cada frase corresponde a uma função publicada (orientação guiada, peça, revisão, edição delimitada, versões, pesquisa na Mesa, anexos). */
 const mesaFeatures = [
   {
     icon: Paperclip,
@@ -144,11 +143,6 @@ const mesaFeatures = [
     icon: BookOpen,
     title: 'Fontes dentro da peça',
     body: 'A jurisprudência citada vem do STJ, com a origem e o estado de verificação de cada decisão à vista.',
-  },
-  {
-    icon: History,
-    title: 'Seus casos na Pasta',
-    body: 'Guarde as conversas de um caso na Pasta: a conversa nova de um caso já parte do que foi dito nas anteriores.',
   },
   {
     icon: ListChecks,

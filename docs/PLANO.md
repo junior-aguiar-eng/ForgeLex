@@ -21,7 +21,8 @@ evidência e atualizar a seção de origem.
 
 ### 01 · Aceite visual do gelo `[local]`
 
-- **Status:** pendente (aguarda Boni)
+- **Status:** concluída em 01/12/2026. Boni aceitou as capturas e o título; os achados foram para a etapa 13
+  ([registro](architecture/2026-11-10-mesa-guiada-execucao.md#etapa-01--aceite-visual-do-gelo-01122026)).
 - **Origem:** 1A, itens 12 e 13; V6, primeira caixa.
 - **Objetivo:** Boni aceitar o tema gelo e o site no modelo novo pelas capturas atuais.
 - **Escopo:** capturas em 360, 768 e 1440 px; título do site; leitor de tela nos eventos da Mesa.
@@ -119,6 +120,31 @@ evidência e atualizar a seção de origem.
 - **Escopo:** R-a a R-f da seção 9; R-f só com decisão de produto.
 - **Aceite:** critérios da tabela da seção 9.
 
+### 13 · Tirar a Pasta de casos e o "Nova conversa" duplicado da Mesa `[nuvem]`
+
+- **Status:** concluída em 01/12/2026, com as capturas aceitas por Boni no mesmo dia
+  ([registro](architecture/2026-11-10-mesa-guiada-execucao.md#etapa-13--pasta-de-casos-fora-da-mesa-01122026)).
+- **Origem:** etapa 01; regra do mínimo do `AGENTS.md` ("Não existem casos… Cada conversa é o próprio caso").
+- **Objetivo:** a lateral do gelo fica só com Nova conversa, Recentes e o menu da conta. No celular, "Nova conversa" e
+  "Conversas" ficam só na gaveta (o "+" da barra de cima é "Nova peça").
+- **Escopo:** remover a Pasta (criar, abrir, renomear e excluir caso na lateral) e o vínculo a caso na interface. Os
+  testes `shell-gelo` passam a cobrir a ausência da Pasta. Antes de editar, conferir o que precisa ficar nos
+  bastidores: a peça salva sem caso, o histórico `case-history:` e o acesso da IA conectada aos casos ativos
+  (`CaseAiAccessRepository.syncAutomatic`). Decisão de Boni de 01/12: em "Conversas excluídas", a conversa de um caso
+  ganha "Excluir de vez", com confirmação, e leva o caso inteiro; a conversa sem caso fica para a etapa 14.
+- **Aceite:** lint, typecheck, Vitest e `shell-gelo` verdes; axe sem violação; capturas em 360, 768 e 1440 px para
+  Boni (`[local]`).
+
+### 14 · Exclusão definitiva de conversa sem caso `[nuvem]`
+
+- **Status:** pendente (decisão de Boni de 01/12/2026, caminho 1)
+- **Origem:** etapa 13. Sem a Pasta, a conversa sem caso só pode ser escondida; a exclusão definitiva dela só existe no
+  encerramento da conta.
+- **Objetivo:** "Excluir de vez" também para a conversa sem caso, em "Conversas excluídas", com confirmação.
+- **Escopo:** exclusão no servidor com o rigor da exclusão de caso (`matter-purge-*`): diário, conciliação,
+  verificação de resíduos e retenção de recibos e lançamentos de saldo. Revisão do `revisor-seguranca`.
+- **Aceite:** testes de servidor da exclusão e dos resíduos; `shell-gelo` com a conversa sem caso; axe sem violação.
+
 ## 0. Como usar este plano
 
 1. **Uma PR por frente, um commit por etapa.** Cada etapa tem objetivo, dependências, arquivos, passos, verificação,
@@ -176,7 +202,7 @@ ou decisão dele (nada abaixo se publica sem a autorização dele, seção 0).
 | 10  | Daybreak, 16/11 | ~~Seção 8 do checklist e primeiro uso real da ferramenta de migrations~~ — **fechada em 27/11**: primeiro uso real do `migrate-production.ps1 -Mode inspect` (journal com 57 entradas, nenhuma faltante nem desconhecida, Job temporário apagado). Da seção 8, a verificação automática pelos logs (nenhum 5xx nem `ERROR` em `forgelex-api-prod` desde a publicação de 25/11; conector MCP autenticado; `research.search_case_law` e `research.present_decisions` com `ok=true` em produção) foi feita; os itens manuais restantes foram encerrados por decisão de Boni (regra do mínimo) | Boni  |
 | 11  | U5, U6          | ~~Identificação pela leitura do PDF (hipótese de U3); qualidade do OCR em documentos autorizados~~ — **superada em 27/11 pela DEC-16** (a análise automática do anexo saiu na MIN; o usuário anexa e pede na conversa) | Código e Boni |
 | 12  | U7, 18/11       | ~~Documentos do caso, PDF como anexo, “Dados do caso”, redirecionamento~~ — **feitos em 19/11, no gelo**; “Dados do caso” eliminado pela trava de produto no mesmo dia. Aceite visual refeito sem “Dados do caso” (20/11); aguarda o veredito de Boni. O clássico some na V7 **27/11:** os ajustes do gelo pedidos por Boni (lateral, Mesa centralizada, Conta, Conectar IA, site e textos legais) foram feitos ([registro](architecture/2026-11-10-mesa-guiada-execucao.md#ajustes-do-gelo-antes-do-aceite-27112026)); o aceite visual passa às capturas novas | Boni |
-| 13  | V5A, V6, V7     | Textos legais, `tests/public-*`, passada final e aceite, ligar o gelo, limpeza — **26/11:** a regra do mínimo (DEC-16) tirou do gelo tudo o que não é conversa ([MIN](architecture/2026-11-10-mesa-guiada-execucao.md#min--mesa-mínima-no-gelo-e-pasta-de-casos-26112026)); o painel de acesso da IA por caso não foi levado. Falta: decisão de Boni sobre esse acesso, aceite visual e publicação isolada da V6 **27/11:** textos legais aplicados (`2026-11-27.v1`), site no modelo novo recentrado na Mesa e acesso da IA já decidido em 26/11 (automático, sem painel). **28/11:** V6 e site novo publicados em `2f4cc7e`. A página inicial e o título servido foram conferidos. Aceite de Boni das capturas e do título, leitor de tela e verificações pós-publicação seguem nas etapas 01 e 02. | Código e Boni |
+| 13  | V5A, V6, V7     | Textos legais, `tests/public-*`, passada final e aceite, ligar o gelo, limpeza — **26/11:** a regra do mínimo (DEC-16) tirou do gelo tudo o que não é conversa ([MIN](architecture/2026-11-10-mesa-guiada-execucao.md#min--mesa-mínima-no-gelo-e-pasta-de-casos-26112026)); o painel de acesso da IA por caso não foi levado. Falta: decisão de Boni sobre esse acesso, aceite visual e publicação isolada da V6 **27/11:** textos legais aplicados (`2026-11-27.v1`), site no modelo novo recentrado na Mesa e acesso da IA já decidido em 26/11 (automático, sem painel). **28/11:** V6 e site novo publicados em `2f4cc7e`. A página inicial e o título servido foram conferidos. Verificações pós-publicação seguem na etapa 02. **01/12:** Boni aceitou capturas e título (etapa 01); Pasta e botão duplicado vão para a etapa 13. | Código e Boni |
 | 14  | D0–D2           | Mudança de domínio de uma vez, com redirecionamento (D0 e D1 feitos em 27/11; falta a virada)                                                                                       | Boni, depois código |
 | 15  | CI, 19/11       | ~~`shell-gelo.spec.ts:278` intermitente~~ — **causa provada e corrigida em 19/11**: a Visão mostrava os passos antes de os dados chegarem e o botão “Abrir a jurisprudência” trocava de estilo (com `transition` de 160 ms) quando chegavam; o axe lia a cor no meio da troca. Agora a tela mostra um esqueleto até saber o resultado | Código |
 | 16  | Estrutura, 20–24/11 | ~~Exercitar E1 a E4 com o modelo real e decidir os limites do desenho~~ — **reduzida em 28/11 por decisão de Boni de 27/11** (regra do mínimo): o ajuste da estrutura pela conversa (E2, contrato v13), a aba Estrutura e as abas da peça saíram do código, e os limites que dependiam deles deixaram de existir ([registro](architecture/2026-11-10-mesa-guiada-execucao.md#item-16--estrutura-do-caso-só-nos-bastidores-28112026)). Resta o ensaio curto no gelo, dois pedidos pagos na conta de Boni ([roteiro](operations/stabilization/2026-11-26-estrutura-modelo-real-roteiro.md)) | Boni |
@@ -853,7 +879,7 @@ afirmação do site corresponde a uma função publicada; título aprovado por B
 
 ### V6 — Ligar o tema gelo
 
-- [ ] Passada completa em 360, 768 e 1440 px; `axe` em todas as telas; leitor de tela nos eventos da Mesa. Feito: axe sem violação em 78 telas (26 × 3 tamanhos). Falta: aceite visual de Boni e leitor de tela.
+- [x] Passada completa em 360, 768 e 1440 px; `axe` em todas as telas; leitor de tela nos eventos da Mesa. Axe sem violação em 78 telas (26 × 3 tamanhos) e, em 01/12, nas 15 do aceite. Boni aceitou em 01/12/2026, com o leitor de tela conferido de forma estrutural (etapa 01).
 - [x] Favicon, imagem Open Graph e cores de `theme-color` no tema novo: feitos só para `gelo` ([registro](architecture/2026-11-10-mesa-guiada-execucao.md#v6--favicon-theme-color-imagem-de-prévia-e-passada-completa-no-tema-gelo-18112026)).
 - [x] Gelo e site novo ligados em produção em 28/11/2026. O [recibo de `2f4cc7e`](operations/deploy-receipts/2026-11-28-0134Z-2f4cc7e-publicado.md) registra a troca de tráfego. A autorização e a conferência da página inicial estão no [estado publicado](../PENDENCIAS.md#estado-publicado-atual).
 - [ ] Conferir a evidência de homologação e do teste de reversão. Os comandos de retorno às revisões anteriores estão no recibo. O uso autenticado por Boni (seção 8) permanece sem verificação registrada.

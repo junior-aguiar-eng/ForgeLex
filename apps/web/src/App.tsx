@@ -44,7 +44,7 @@ const AppContent: React.FC = () => {
   const [sidebarOpen, setSidebarOpen] = React.useState(false);
   // A casca nova (V2) existe só no tema gelo; o clássico mantém o cabeçalho e a lateral de sempre.
   const ice = React.useMemo(() => activeTheme() === 'gelo', []);
-  // No gelo a Mesa fica montada desde a entrada: o histórico e a Pasta que ela desenha na lateral aparecem em qualquer tela.
+  // No gelo a Mesa fica montada desde a entrada: o histórico que ela desenha na lateral aparece em qualquer tela.
   const [workVisited, setWorkVisited] = React.useState(visibleTab === 'work' || ice);
   const selectTab = (tab: AppTab, mode?: 'push' | 'replace') => setActiveTab(tab, mode);
   React.useEffect(() => { if (visibleTab === 'work') setWorkVisited(true); }, [visibleTab]);

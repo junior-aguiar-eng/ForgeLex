@@ -21,14 +21,6 @@ const api = 'http://127.0.0.1:3301';
 const apiHeaders = { authorization: 'Bearer phase7-e2e-access-token' };
 const unique = (prefix: string) => `${prefix} ${Date.now()}${Math.floor(Math.random() * 1000)}`;
 
-async function createCase(page: Page, title: string) {
-  await folder(page).getByRole('button', { name: 'Novo caso' }).click();
-  await folder(page).getByLabel('Nome do caso').fill(title);
-  await folder(page).getByRole('button', { name: 'Criar', exact: true }).click();
-  await expect(folder(page).getByRole('button', { name: title, exact: true })).toHaveAttribute('aria-expanded', 'true');
-  await expect(page.getByText(`No caso: ${title}`)).toBeVisible();
-}
-
 async function send(page: Page, text: string) {
   await composer(page).fill(text);
   await page.getByRole('button', { name: 'Enviar', exact: true }).click();
@@ -39,7 +31,7 @@ async function send(page: Page, text: string) {
 
 const accountButton = (page: Page) => sidebar(page).getByRole('button', { name: /^Conta de / });
 
-test('a lateral tem Nova conversa, Pasta e Recentes; Conectar IA, Conta e Sair ficam no menu da conta', async ({
+test('a lateral tem Nova conversa e Recentes, sem Pasta; Conectar IA, Conta e Sair ficam no menu da conta', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -55,7 +47,8 @@ test('a lateral tem Nova conversa, Pasta e Recentes; Conectar IA, Conta e Sair f
   expect(logoBox.height).toBeLessThanOrEqual(36);
   await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', '/brand/forgelex-simbolo.svg');
   await expect(aside.getByRole('button', { name: 'Nova conversa' })).toBeVisible();
-  await expect(folder(page)).toBeVisible();
+  await expect(folder(page)).toHaveCount(0);
+  await expect(aside.getByRole('button', { name: 'Novo caso' })).toHaveCount(0);
   await expect(aside.getByText('Recentes', { exact: true })).toBeVisible();
   await expect(aside.getByRole('navigation', { name: 'Conta e recursos' })).toHaveCount(0);
   await expect(aside.getByRole('button', { name: 'Recolher menu lateral' })).toHaveCount(0);
@@ -160,7 +153,7 @@ test('o pedido é só texto, anexo e Enviar; a barra de cima só tem a peça', a
   expect(sent.matterId).toBeUndefined();
 });
 
-test('a peça é só texto, Salvar e Exportar; salvar sem caso cria o caso na Pasta', async ({ page }) => {
+test('a peça é só texto, Salvar e Exportar; salvar cria o caso só nos bastidores', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await login(page, 'pecaminima@forgelex.test');
   await page.getByRole('button', { name: 'Nova peça' }).click();
@@ -178,97 +171,78 @@ test('a peça é só texto, Salvar e Exportar; salvar sem caso cria o caso na Pa
   await piece.getByRole('button', { name: 'Salvar', exact: true }).click();
   await expect(piece.getByRole('status').filter({ hasText: /^Salvo$/ })).toBeVisible();
   await expect(page).toHaveURL(/matterId=.*draftId=/);
-  await expect(folder(page).getByRole('button', { name: title, exact: true })).toBeVisible();
+  await expect(folder(page)).toHaveCount(0);
 });
 
-test('Pasta: o caso criado recebe o pedido, guarda a conversa fora de Recentes, renomeia e sai com ×', async ({
+test('sem Pasta: a conversa de um caso fica em Recentes; na lixeira, Excluir de vez confirma e leva o caso', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
-  await login(page, 'pasta@forgelex.test');
-  await expect(folder(page)).toContainText('/20');
-  const title = unique('Caso da Pasta');
-  await createCase(page, title);
-
-  const pedido = `Analise o caso ${title}`;
+  await login(page, 'excluirdevez@forgelex.test');
+  // A peça salva cria o caso nos bastidores; o pedido feito com ela aberta nasce nesse caso.
+  await page.getByRole('button', { name: 'Nova peça' }).click();
+  const piece = page.getByRole('region', { name: 'Mesa da peça' });
+  await piece.getByLabel('Título da peça').fill(unique('Peça do caso'));
+  await piece.getByLabel('Texto da seção 1').fill('Texto sintético da peça.');
+  await piece.getByRole('button', { name: 'Salvar', exact: true }).click();
+  await expect(piece.getByRole('status').filter({ hasText: /^Salvo$/ })).toBeVisible();
+  const pedido = unique('Revise a peça do caso');
   await send(page, pedido);
-  await expect(folder(page).getByRole('button', { name: title, exact: true })).toHaveAttribute('aria-expanded', 'true');
-  await expect(folder(page).getByRole('button', { name: pedido })).toBeVisible();
-  await expect(sidebar(page).getByRole('list', { name: 'Recentes' }).getByText(pedido)).toHaveCount(0);
+  const recent = sidebar(page).getByRole('list', { name: 'Recentes' });
+  await expect(recent.getByTitle(pedido, { exact: true })).toBeVisible();
+  await expect(sidebar(page).getByRole('region', { name: 'Pasta' })).toHaveCount(0);
 
-  const renamed = `${title} renomeado`;
-  await folder(page).getByRole('button', { name: 'Renomear', exact: true }).click();
-  await folder(page).getByLabel('Novo nome do caso').fill(renamed);
-  await folder(page).getByRole('button', { name: 'Salvar', exact: true }).click();
-  await expect(folder(page).getByRole('button', { name: renamed, exact: true })).toBeVisible();
+  // Esconder continua reversível; só na lixeira aparece "Excluir de vez", com confirmação.
+  await recent.getByRole('button', { name: `Excluir do histórico: ${pedido}` }).click();
+  await sidebar(page).getByRole('button', { name: 'Conversas excluídas' }).click();
+  const trash = sidebar(page).getByRole('list', { name: 'Conversas excluídas' });
+  const trigger = trash.getByRole('button', { name: `Excluir de vez: ${pedido}` });
+  const matter = page.waitForResponse((response) => /\/api\/v2\/matters\/[^/?]+$/.test(response.url()));
+  await trigger.click();
+  const matterResponse = await matter;
+  const title = (await matterResponse.json()).matter.title;
+  // A confirmação nomeia o caso, avisa que leva as outras conversas dele, começa em Cancelar e fecha com Escape.
+  const confirm = trash.getByRole('alertdialog', { name: `Excluir de vez: ${pedido}` });
+  await expect(confirm).toContainText(`“${title}”`);
+  await expect(confirm).toContainText('inclusive as que estão em Recentes');
+  await expect(confirm).toContainText('Não dá para desfazer');
+  await expect(confirm.getByRole('button', { name: 'Cancelar' })).toBeFocused();
+  expect((await scan(page)).violations).toEqual([]);
+  await page.keyboard.press('Escape');
+  await expect(confirm).toHaveCount(0);
+  await expect(trigger).toBeFocused();
+  await expect(trash.getByTitle(pedido, { exact: true })).toBeVisible();
 
-  await page.getByRole('button', { name: 'Nova conversa' }).first().click();
-  await expect(page.getByText(`No caso: ${renamed}`)).toBeVisible();
-  await page.getByRole('button', { name: 'Sair do caso' }).click();
-  await expect(page.getByText(/^No caso:/)).toHaveCount(0);
-  await expect(folder(page).getByRole('button', { name: renamed, exact: true })).toHaveAttribute(
-    'aria-expanded',
-    'false',
-  );
+  await trigger.click();
+  await expect(confirm).toBeVisible();
+  const toTrash = page.waitForRequest((request) => /\/api\/v2\/matters\/[^/]+\/trash$/.test(request.url()));
+  const purge = page.waitForRequest((request) => /\/api\/v2\/matters\/[^/]+\/purge$/.test(request.url()));
+  const restore = page.waitForRequest((request) => /\/api\/v2\/matters\/[^/]+\/restore$/.test(request.url()));
+  await confirm.getByRole('button', { name: 'Excluir de vez' }).click();
+  await toTrash;
+  expect(JSON.parse((await purge).postData() ?? '{}').confirmation).toBe(title);
+  // Este ambiente não habilita a exclusão definitiva no servidor ("indisponível"): o caso sai da lixeira, volta a
+  // como estava, e a Mesa diz o motivo.
+  await restore;
+  await expect(page.getByRole('alert').filter({ hasText: 'temporariamente indisponível' })).toBeVisible();
 });
 
-test('Pasta: excluir pede confirmação, nada sai antes dela e o pedido de exclusão leva o nome do caso', async ({
+test('celular: a gaveta tem as conversas e o menu da conta, sem repetição na tela; Escape fecha e devolve o foco', async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 1440, height: 1000 });
-  await login(page, 'pastaexcluir@forgelex.test');
-  const title = unique('Caso para excluir');
-  await createCase(page, title);
-  await folder(page).getByRole('button', { name: 'Excluir', exact: true }).click();
-  const confirm = folder(page).getByRole('alertdialog', { name: `Excluir ${title}` });
-  await expect(confirm).toContainText('Não dá para desfazer');
-  await confirm.getByRole('button', { name: 'Cancelar' }).click();
-  await expect(folder(page).getByRole('button', { name: title, exact: true })).toBeVisible();
-
-  await folder(page).getByRole('button', { name: 'Excluir', exact: true }).click();
-  const trash = page.waitForRequest((request) => /\/api\/v2\/matters\/[^/]+\/trash$/.test(request.url()));
-  const purge = page.waitForRequest((request) => /\/api\/v2\/matters\/[^/]+\/purge$/.test(request.url()));
-  await folder(page).getByRole('button', { name: 'Excluir de vez' }).click();
-  await trash;
-  expect(JSON.parse((await purge).postData() ?? '{}').confirmation).toBe(title);
-  // O caso sai da Pasta. Este ambiente não habilita a exclusão definitiva no servidor ("indisponível"): a Pasta
-  // mostra o motivo, e o caso fica na lixeira, fora da lista.
-  await expect(folder(page).getByRole('button', { name: title, exact: true })).toHaveCount(0);
-  await expect(folder(page).getByRole('alert')).toBeVisible();
-  await expect(page.getByText(/^No caso:/)).toHaveCount(0);
-});
-
-test('Pasta: a conversa nova de um caso recebe o histórico das conversas anteriores dele', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 1000 });
-  await login(page, 'historico@forgelex.test');
-  const title = unique('Caso do histórico');
-  await createCase(page, title);
-  await send(page, `Analise os fatos ${title}`);
-  await page.getByRole('button', { name: 'Nova conversa' }).first().click();
-  await expect(page.getByText(`No caso: ${title}`)).toBeVisible();
-  const second = await send(page, `Agora a peça ${title}`);
-  const execution = await (
-    await page.request.get(`${api}/api/agentic/executions/${second}`, { headers: apiHeaders })
-  ).json();
-  const delivery = await (
-    await page.request.get(`${api}/api/agentic/deliveries/${encodeURIComponent(execution.deliveryIds.at(-1))}`, {
-      headers: apiHeaders,
-    })
-  ).json();
-  expect(delivery.delivery.sources.map((source: { id: string }) => source.id)).toEqual(
-    expect.arrayContaining([expect.stringMatching(/^case-history:/)]),
-  );
-});
-
-test('celular: a gaveta tem Pasta e o menu da conta; Escape fecha e devolve o foco', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await login(page);
   const aside = sidebar(page);
   await expect(aside).toBeHidden();
+  // Com uma conversa aberta, "Conversas" e "Nova conversa" não se repetem na tela: ficam só na gaveta.
+  await send(page, unique('Pedido no celular'));
+  await expect(page.getByRole('button', { name: 'Conversas', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Nova conversa' })).toHaveCount(0);
   const toggle = page.getByRole('button', { name: 'Abrir menu lateral' });
   await toggle.click();
   await expect(aside).toBeVisible();
-  await expect(folder(page)).toBeVisible();
+  await expect(aside.getByRole('button', { name: 'Nova conversa' })).toBeVisible();
+  await expect(folder(page)).toHaveCount(0);
   await expect(accountButton(page)).toBeVisible();
   await expect(aside.getByRole('button', { name: 'Jurisprudência', exact: true })).toHaveCount(0);
   await page.keyboard.press('Escape');
@@ -281,11 +255,9 @@ test('celular: a gaveta tem Pasta e o menu da conta; Escape fecha e devolve o fo
   await expect(aside).toBeHidden();
 });
 
-test('acessibilidade da Mesa mínima: Mesa, Pasta aberta, peça, Conta e gaveta, sem violação', async ({ page }) => {
+test('acessibilidade da Mesa mínima: Mesa, peça, Conta e gaveta, sem violação', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await login(page, 'axeminima@forgelex.test');
-  expect((await scan(page)).violations).toEqual([]);
-  await createCase(page, unique('Caso acessível'));
   expect((await scan(page)).violations).toEqual([]);
   await page.getByRole('button', { name: 'Nova peça' }).click();
   await expect(page.getByRole('region', { name: 'Mesa da peça' })).toBeVisible();
@@ -490,9 +462,7 @@ test('no tema gelo o favicon e a cor da barra do navegador seguem a paleta, já 
   expect(await page.locator('meta[name="theme-color"]').count()).toBe(1);
 });
 
-test('Recentes e Pasta aparecem também fora da Mesa; escolher uma conversa ou Nova conversa volta à Mesa', async ({
-  page,
-}) => {
+test('Recentes aparece também fora da Mesa; escolher uma conversa ou Nova conversa volta à Mesa', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await login(page);
   const pedido = unique('Conversa vista da Conta');
@@ -501,7 +471,7 @@ test('Recentes e Pasta aparecem também fora da Mesa; escolher uma conversa ou N
 
   await page.goto('/app/conta');
   await expect(page.getByRole('heading', { level: 1, name: 'Conta e créditos' })).toBeVisible();
-  await expect(folder(page)).toBeVisible();
+  await expect(folder(page)).toHaveCount(0);
   const recent = sidebar(page).getByRole('list', { name: 'Recentes' }).getByTitle(pedido, { exact: true });
   await expect(recent).toBeVisible();
   await recent.click();

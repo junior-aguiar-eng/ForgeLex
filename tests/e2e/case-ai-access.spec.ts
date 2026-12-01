@@ -232,7 +232,7 @@ test('caso arquivado não é lido pelo conector, e caso novo entra sem painel', 
     matter.id,
   );
 
-  // Caso criado depois, ainda sem documento (como nasce na Pasta), entra na próxima chamada.
+  // Caso criado depois, ainda sem documento (como nasce ao salvar a primeira peça), entra na próxima chamada.
   const fresh = await (
     await request.post(api + '/api/v2/matters', { headers: session, data: { title: `Caso novo ${Date.now()}` } })
   ).json();

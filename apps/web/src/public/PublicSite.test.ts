@@ -85,14 +85,10 @@ describe('site público no modelo novo, centrado na Mesa (27/11)', () => {
   });
 
   it('a Mesa é descrita pelo que está no ar, sem o que saiu e sem preço escrito', () => {
-    for (const phrase of [
-      'Descreva e anexe',
-      'PDF, texto ou Markdown',
-      'só o texto extraído acompanha o pedido',
-      'Pasta',
-    ])
+    for (const phrase of ['Descreva e anexe', 'PDF, texto ou Markdown', 'só o texto extraído acompanha o pedido'])
       expect(text, phrase).toContain(phrase);
     for (const absent of [
+      'Pasta',
       'OCR',
       'Word',
       '.docx',

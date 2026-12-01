@@ -1,9 +1,28 @@
 # Progresso (bastão entre sessões)
 
-- **Etapa atual:** retomada da etapa 01, aceite visual do gelo `[local]`, pendente de Boni. A etapa 02 está em conferência pós-publicação.
-- **Branch:** `frente/codex-passagem-modulos` (piloto documental a partir de `ccf866a`).
-- **Feito:** setup integrado na [PR #225](https://github.com/junior-aguiar-eng/ForgeLex/pull/225), com proteção da `main` conferida em 28/11. Gelo e site novo publicados em `2f4cc7e`, com página inicial conferida. O piloto organiza as regras dos cinco módulos e a passagem.
-- **Decisões:** Boni autorizou a publicação registrada. Seu veredito visual sobre as capturas atuais e o título continua em aberto.
-- **Pendências:** leitor de tela nos eventos da Mesa, uso autenticado da seção 8 e evidências de homologação e de teste de reversão. O cadastro do ambiente de nuvem segue sem confirmação.
-- **Próximo passo:** apresentar a Boni as capturas em 360, 768 e 1440 px e o título, conferir o leitor de tela e registrar o veredito da etapa 01. A etapa 02 exige conferir evidências, sem repetir a publicação.
-- **Arquivos-chave:** [plano](PLANO.md), [recibo](operations/deploy-receipts/2026-11-28-0134Z-2f4cc7e-publicado.md), [estado publicado](../PENDENCIAS.md#estado-publicado-atual), [registro de execução](architecture/2026-11-10-mesa-guiada-execucao.md), [regras por módulo](../AGENTS.md#fluxo-de-trabalho).
+- **Etapa atual:** 13 (Pasta de casos fora da Mesa) concluída em 01/12/2026, com as capturas aceitas por Boni. A
+  próxima é a 14, exclusão definitiva de conversa sem caso. A etapa 01 foi concluída antes, e a 02 segue em
+  conferência pós-publicação.
+- **Branch:** `frente/v-aceite-visual-gelo`, a partir do `main` em `674ee88`. Tem os commits das etapas 01 e 13, sem
+  push e sem PR.
+- **Feito:**
+  - No gelo, saíram a Pasta, "Novo caso" e "No caso: …".
+  - "Recentes" lista todas as conversas.
+  - No celular, "Conversas" e "Nova conversa" ficam só na gaveta.
+  - Em "Conversas excluídas", a conversa de um caso tem "Excluir de vez", com confirmação, e leva o caso inteiro
+    (`apps/web/src/desk/case-purge.ts`).
+  - Saiu do site o bloco da Pasta.
+  - Registro: [etapa 13](architecture/2026-11-10-mesa-guiada-execucao.md#etapa-13--pasta-de-casos-fora-da-mesa-01122026).
+- **Decisões:** Boni decidiu em 01/12 pela opção B (exclusão definitiva continua dentro da Mesa) e pelo caminho 1. A
+  conversa sem caso fica para a etapa 14, com o rigor da exclusão de caso.
+- **Pendências:**
+  - Leitura com leitor de tela real.
+  - Região `status` sem nome na Mesa.
+  - `accessibility.spec.ts` exige `docker compose up -d postgres`.
+  - Exclusão definitiva de ponta a ponta não testável localmente (o journal responde "indisponível").
+  - Ainda abertas da etapa 02: homologação, reversão e cadastro do ambiente de nuvem.
+- **Próximo passo:** `/etapa 14` nesta branch, ou `/revisar` e PR da frente se Boni preferir fechar antes. Começar lendo
+  `apps/api/src/matters/matter-purge-service.ts` e `apps/api/src/account/account-closure-purge-service.ts`, que
+  mostram o que se apaga e o que se retém. Revisão do `revisor-seguranca` obrigatória.
+- **Arquivos-chave:** [plano](PLANO.md) (etapas 13 e 14), [regras da Mesa](../apps/web/AGENTS.md),
+  `tests/e2e/shell-gelo.spec.ts`, `apps/web/src/desk/ConversationHistory.tsx`.

@@ -178,7 +178,7 @@ export const IceSidebar: React.FC<{
             </nav>
           )}
           {/* Regra do mínimo: com a Mesa, a conversa ocupa o alto da lateral; Conectar IA e Conta ficam abaixo, sem rótulo. */}
-          {/* Lateral A (27/11): com a Mesa, as conversas e a Pasta ficam na lateral em qualquer tela. */}
+          {/* Lateral A (27/11): com a Mesa, as conversas ficam na lateral em qualquer tela. */}
           {DESK_ENABLED && (
             <div className={collapsed ? 'lg:hidden' : ''} ref={historyArea}>
               <aside aria-label="Histórico de conversas" ref={setHistorySlot} className="min-w-0" />

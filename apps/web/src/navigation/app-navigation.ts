@@ -75,7 +75,7 @@ export function highlightedTab(tab: AppTab, deskEnabled = true): AppTab {
 
 /**
  * Menu da conta no rodapé da lateral do gelo (lateral A, 27/11): os destinos fora da conversa. “Sair” fica à parte porque
- * não é uma tela. Recentes, Pasta, “Nova conversa” e “Conversas excluídas” vivem no histórico da Mesa, acima.
+ * não é uma tela. Recentes, “Nova conversa” e “Conversas excluídas” vivem no histórico da Mesa, acima.
  */
 export function accountMenu(): AccountSection[] {
   return [
