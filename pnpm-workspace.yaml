@@ -22,9 +22,16 @@ overrides:
   postcss-selector-parser@6.1.4: 7.1.6
   # @fastify/static 10.x still asks for glob 13, which carries GHSA-3g3m-2fjr-6pw4 and, through minimatch 10,
   # GHSA-g3hv-75wg-m249. glob 14.0.3 depends on the patched minimatch 11.
-  glob@13.0.6: 14.0.3
-  # ESLint 10 and its helpers still ask for minimatch 10 (GHSA-g3hv-75wg-m249).
-  minimatch@10.2.6: 11.0.3
+  # 01/12/2026: glob 14.0.6 fixes GHSA-qxr8-q827-836c.
+  glob@13.0.6: 14.0.6
+  # ESLint 10 and its helpers still ask for minimatch 10 (GHSA-g3hv-75wg-m249). 11.0.8 fixes GHSA-cf2h-pxjq-68xw,
+  # GHSA-c859-jr93-m5j4 and GHSA-hqmv-qgp3-jx75 (01/12/2026).
+  minimatch@10.2.6: 11.0.8
+  'minimatch@>=11.0.0 <11.0.8': 11.0.8
+  # @modelcontextprotocol/ext-apps pulls cross-spawn 7.0.x (GHSA-ghv9-86vm-4v8m, 01/12/2026).
+  'cross-spawn@>=7.0.0 <7.1.0': 7.1.0
+  # @libsql/isomorphic-ws pulls ws 8.21 (GHSA-37g9-w4hg-h9qr, 01/12/2026).
+  'ws@>=8.0.0 <8.23.0': 8.23.0
 allowBuilds:
   '@modelcontextprotocol/ext-apps': false
   esbuild: true
