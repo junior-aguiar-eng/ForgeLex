@@ -122,16 +122,28 @@ evidência e atualizar a seção de origem.
 
 ### 13 · Tirar a Pasta de casos e o "Nova conversa" duplicado da Mesa `[nuvem]`
 
-- **Status:** pendente (aberta por Boni em 01/12/2026, no aceite da etapa 01)
+- **Status:** concluída em 01/12/2026, com as capturas aceitas por Boni no mesmo dia
+  ([registro](architecture/2026-11-10-mesa-guiada-execucao.md#etapa-13--pasta-de-casos-fora-da-mesa-01122026)).
 - **Origem:** etapa 01; regra do mínimo do `AGENTS.md` ("Não existem casos… Cada conversa é o próprio caso").
-- **Objetivo:** a lateral do gelo fica só com Nova conversa, Recentes e o menu da conta. No celular, "Nova conversa"
-  aparece uma vez só (o "+" da barra de cima).
+- **Objetivo:** a lateral do gelo fica só com Nova conversa, Recentes e o menu da conta. No celular, "Nova conversa" e
+  "Conversas" ficam só na gaveta (o "+" da barra de cima é "Nova peça").
 - **Escopo:** remover a Pasta (criar, abrir, renomear e excluir caso na lateral) e o vínculo a caso na interface. Os
   testes `shell-gelo` passam a cobrir a ausência da Pasta. Antes de editar, conferir o que precisa ficar nos
   bastidores: a peça salva sem caso, o histórico `case-history:` e o acesso da IA conectada aos casos ativos
-  (`CaseAiAccessRepository.syncAutomatic`). A exclusão definitiva continua possível pela conversa ou pela Conta.
+  (`CaseAiAccessRepository.syncAutomatic`). Decisão de Boni de 01/12: em "Conversas excluídas", a conversa de um caso
+  ganha "Excluir de vez", com confirmação, e leva o caso inteiro; a conversa sem caso fica para a etapa 14.
 - **Aceite:** lint, typecheck, Vitest e `shell-gelo` verdes; axe sem violação; capturas em 360, 768 e 1440 px para
   Boni (`[local]`).
+
+### 14 · Exclusão definitiva de conversa sem caso `[nuvem]`
+
+- **Status:** pendente (decisão de Boni de 01/12/2026, caminho 1)
+- **Origem:** etapa 13. Sem a Pasta, a conversa sem caso só pode ser escondida; a exclusão definitiva dela só existe no
+  encerramento da conta.
+- **Objetivo:** "Excluir de vez" também para a conversa sem caso, em "Conversas excluídas", com confirmação.
+- **Escopo:** exclusão no servidor com o rigor da exclusão de caso (`matter-purge-*`): diário, conciliação,
+  verificação de resíduos e retenção de recibos e lançamentos de saldo. Revisão do `revisor-seguranca`.
+- **Aceite:** testes de servidor da exclusão e dos resíduos; `shell-gelo` com a conversa sem caso; axe sem violação.
 
 ## 0. Como usar este plano
 

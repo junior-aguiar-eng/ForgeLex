@@ -10,6 +10,7 @@ export function WorkspaceHeader({
   hasPiece,
   busy,
   onNew,
+  showNew = true,
 }: {
   /** Gelo, Mesa vazia: saudação centrada, na largura da caixa de pedido. */
   centered?: boolean;
@@ -19,6 +20,8 @@ export function WorkspaceHeader({
   hasPiece: boolean;
   busy: boolean;
   onNew: () => void;
+  /** Gelo: "Nova conversa" fica só na gaveta do celular (etapa 13). */
+  showNew?: boolean;
 }) {
   return (
     <header
@@ -47,9 +50,11 @@ export function WorkspaceHeader({
         <>
           <h1 className="font-editorial text-xl text-stone-900">Trabalho</h1>
           <span className="grow" />
-          <button type="button" className="btn-secondary min-h-11 lg:hidden" disabled={busy} onClick={onNew}>
-            Nova conversa
-          </button>
+          {showNew && (
+            <button type="button" className="btn-secondary min-h-11 lg:hidden" disabled={busy} onClick={onNew}>
+              Nova conversa
+            </button>
+          )}
         </>
       )}
     </header>

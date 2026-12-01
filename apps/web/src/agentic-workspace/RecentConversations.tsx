@@ -1,4 +1,4 @@
-import type React from 'react';
+import { useState } from 'react';
 import { RotateCcw, Trash2 } from 'lucide-react';
 
 export interface RecentItem {
@@ -6,7 +6,7 @@ export interface RecentItem {
   title: string;
   status: string;
   updatedAt: string;
-  /** Caso da conversa; sem caso, ela aparece em "Recentes". */
+  /** Caso da conversa, quando houver (a exclusão definitiva leva o caso inteiro). */
   matterId?: string | null;
 }
 
@@ -23,6 +23,7 @@ function List({
   onHistory,
   trash,
   busy,
+  onPurge,
 }: {
   items: RecentItem[];
   currentId: string | null;
@@ -30,7 +31,10 @@ function List({
   onHistory?: (item: RecentItem, hidden: boolean) => void;
   trash?: boolean;
   busy?: boolean;
+  /** Gelo, lixeira: exclui de vez o caso da conversa, depois da confirmação. */
+  onPurge?: (item: RecentItem) => void;
 }) {
+  const [confirming, setConfirming] = useState<string>();
   if (!items.length)
     return (
       <p className="px-3 text-sm text-stone-600">
@@ -40,7 +44,7 @@ function List({
   return (
     <ul aria-label={trash ? 'Conversas excluídas' : 'Recentes'} className="space-y-1">
       {items.map((item) => (
-        <li key={item.executionId} className="group flex min-w-0 items-start rounded-lg hover:bg-ivory-100">
+        <li key={item.executionId} className="group flex min-w-0 flex-wrap items-start rounded-lg hover:bg-ivory-100">
           <button
             type="button"
             aria-current={item.executionId === currentId ? 'page' : undefined}
@@ -63,6 +67,49 @@ function List({
               {trash ? <RotateCcw size={16} /> : <Trash2 size={16} />}
             </button>
           )}
+          {trash && onPurge && item.matterId && confirming !== item.executionId && (
+            <button
+              type="button"
+              disabled={busy}
+              aria-label={`Excluir de vez: ${item.title}`}
+              title="Excluir de vez"
+              className="min-h-11 shrink-0 rounded-lg px-2 text-xs text-stone-600 hover:text-red-700"
+              onClick={() => setConfirming(item.executionId)}
+            >
+              Excluir de vez
+            </button>
+          )}
+          {trash && onPurge && confirming === item.executionId && (
+            <div
+              role="alertdialog"
+              aria-label={`Excluir de vez: ${item.title}`}
+              className="basis-full space-y-1 px-3 pb-2"
+            >
+              <p className="text-xs text-stone-700">
+                Excluir de vez esta conversa e o caso dela, com todas as conversas e peças do caso? Não dá para
+                desfazer.
+              </p>
+              <button
+                type="button"
+                disabled={busy}
+                className="min-h-9 rounded-lg px-2 text-xs font-medium text-red-700"
+                onClick={() => {
+                  setConfirming(undefined);
+                  onPurge(item);
+                }}
+              >
+                Excluir de vez
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                className="min-h-9 rounded-lg px-2 text-xs font-medium text-stone-600"
+                onClick={() => setConfirming(undefined)}
+              >
+                Cancelar
+              </button>
+            </div>
+          )}
         </li>
       ))}
     </ul>
@@ -80,7 +127,7 @@ export function RecentConversations({
   trash = false,
   onTrashToggle,
   busy = false,
-  folder,
+  onPurge,
 }: {
   items: RecentItem[];
   currentId: string | null;
@@ -91,26 +138,39 @@ export function RecentConversations({
   trash?: boolean;
   onTrashToggle?: () => void;
   busy?: boolean;
-  /** Pasta de casos (gelo): fica acima de "Recentes", que então mostra só as conversas fora de casos. */
-  folder?: React.ReactNode;
+  onPurge?: (item: RecentItem) => void;
 }) {
-  if (folder && !trash) items = items.filter((item) => !item.matterId);
   return (
     <nav aria-label="Conversas recentes" className="min-w-0">
       <div className={expanded ? 'space-y-3' : 'hidden space-y-3 lg:block'}>
         <button type="button" disabled={busy} className="btn-secondary min-h-11 w-full" onClick={onNew}>
           Nova conversa
         </button>
-        {!trash && folder}
         <p className="px-3 text-xs font-semibold uppercase tracking-wide text-stone-600">
           {trash ? 'Excluídas do histórico' : 'Recentes'}
         </p>
-        <List items={items} currentId={currentId} onOpen={onOpen} onHistory={onHistory} trash={trash} busy={busy} />
+        <List
+          items={items}
+          currentId={currentId}
+          onOpen={onOpen}
+          onHistory={onHistory}
+          trash={trash}
+          busy={busy}
+          onPurge={onPurge}
+        />
       </div>
       {!expanded && (
         <details className="lg:hidden">
           <summary className="min-h-11 cursor-pointer text-sm text-cognac-700 underline">Conversas recentes</summary>
-          <List items={items} currentId={currentId} onOpen={onOpen} onHistory={onHistory} trash={trash} busy={busy} />
+          <List
+            items={items}
+            currentId={currentId}
+            onOpen={onOpen}
+            onHistory={onHistory}
+            trash={trash}
+            busy={busy}
+            onPurge={onPurge}
+          />
         </details>
       )}
       {onTrashToggle && (

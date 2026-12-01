@@ -56,8 +56,6 @@ export function Composer({
   guidanceBusy = false,
   guidanceEditing = false,
   guidanceError,
-  folderCase,
-  onLeaveCase,
 }: {
   client: WorkspaceClient;
   actions: PublicAction[];
@@ -77,9 +75,6 @@ export function Composer({
   guidanceBusy?: boolean;
   guidanceEditing?: boolean;
   guidanceError?: string;
-  /** Caso escolhido na Pasta (gelo): o pedido novo nasce nele. */
-  folderCase?: { id: string; title: string };
-  onLeaveCase?: () => void;
 }) {
   const [objective, setObjective] = useState<string>();
   const attachments = useAttachments();
@@ -259,7 +254,7 @@ export function Composer({
         : conversation
           ? conversation.matterId
           : minimal
-            ? (folderCase?.id ?? '')
+            ? ''
             : matter;
       if (conversation && (matterId || null) !== conversation.matterId)
         throw new Error('A peça pertence a outro caso.');
@@ -333,14 +328,6 @@ export function Composer({
   const pendingQuestion = guidanceEditing || Boolean(guidanceState?.question);
   return (
     <section aria-label="Novo pedido" className="space-y-3">
-      {minimal && folderCase && !followUp && !piece && (
-        <p className="flex items-center gap-2 text-xs text-stone-600">
-          <span className="truncate">No caso: {folderCase.title}</span>
-          <button type="button" aria-label="Sair do caso" className="min-h-9 px-1 underline" onClick={onLeaveCase}>
-            ×
-          </button>
-        </p>
-      )}
       {piece && !pieceConflict && (!guided || canSendGuide) && (
         <p className="text-xs text-stone-500">{`Sobre a peça: ${piece.title}`} · Ao enviar, uso o texto aberto.</p>
       )}

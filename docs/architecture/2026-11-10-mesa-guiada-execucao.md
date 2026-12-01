@@ -2814,3 +2814,29 @@ exige o PostgreSQL local (`127.0.0.1:55432`). Nada foi publicado.
 **Achados levados à etapa 13:** a Pasta de casos (até 20 casos, "Novo caso") continua na lateral do gelo e nos testes
 `shell-gelo`, em conflito com a regra do mínimo ("Não existem casos… Cada conversa é o próprio caso"). Em 360 px,
 "Nova conversa" aparece duas vezes: o "+" da barra de cima e o botão ao lado de "Trabalho".
+
+## Etapa 13 · Pasta de casos fora da Mesa (01/12/2026)
+
+**Decisões de Boni (01/12/2026):** tirar a Pasta da Mesa (regra do mínimo) e manter a exclusão definitiva dentro da
+Mesa: em "Conversas excluídas", a conversa de um caso ganha "Excluir de vez" e leva o caso inteiro (opção B). A conversa
+sem caso fica para a etapa 14 (caminho 1).
+
+**Entregue (só no gelo; o clássico não mudou):**
+- Lateral: Nova conversa, Recentes, Conversas excluídas e o menu da conta. "Recentes" lista todas as conversas,
+  inclusive as de casos. Saíram a Pasta (`desk/CaseFolder.tsx`), "Novo caso", "No caso: …" e o evento de casos.
+- Celular: "Conversas" e "Nova conversa" saíram da tela da conversa; ficam só na gaveta.
+- Lixeira: "Excluir de vez" na conversa de um caso, com confirmação ("Não dá para desfazer"). Usa a exclusão de caso que
+  já existe (`desk/case-purge.ts`): lê o caso, põe na lixeira e apaga com o nome como confirmação.
+- Bastidores sem mudança: salvar a peça cria o caso; a IA conectada lê os casos ativos. O histórico `case-history:`
+  deixou de ser acionado pela interface (o pedido novo não nasce mais num caso escolhido).
+- Site: saiu o bloco "Seus casos na Pasta"; `PublicSite.test.ts` passa a exigir a ausência de "Pasta".
+
+**Verificação (local):** `tsc` do web e `pnpm -r run typecheck` limpos; `pnpm lint` limpo; Vitest do web e dos testes
+públicos 494/494 (suíte completa: 2.812 passaram; as falhas são só de ambiente Windows, em `export-global-stj` (exige POSIX) e `db-busy-timeout` (EPERM no temporário), fora do código tocado); Playwright `shell-gelo` 20/20, `public-model` 5/5 e `desk-shell` (clássico) 31/31;
+`theme-contrast` sem piora; capturas em 360, 768 e 1440 px e a confirmação da lixeira, axe sem violação.
+
+**Não verificado / limites:** exclusão definitiva de ponta a ponta (o ambiente de teste responde "indisponível"; o teste
+confere a lixeira e a confirmação pelo nome); `pnpm format:check:code` no Windows acusa 824 arquivos por CRLF do
+checkout, não pela mudança; nada publicado.
+
+**Aceite:** Boni aceitou as capturas da etapa 13 em 01/12/2026.

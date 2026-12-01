@@ -1,10 +1,11 @@
-import type React from 'react';
 import { useEffect, useState, type MutableRefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { CanvasDialog } from '../screens/draft-review/DraftCanvas';
 import { UndoNotice } from '../components/UndoNotice';
 import type { WorkspaceClient } from '../agentic-workspace/client';
 import { RecentConversations, type RecentItem } from '../agentic-workspace/RecentConversations';
+import { activeTheme } from '../theme/active-theme';
+import { purgeConversationCase } from './case-purge';
 
 /**
  * Histórico de conversas da Mesa: lista, lixeira, exclusão com "Desfazer" e o diálogo do celular. Excluir é
@@ -62,6 +63,20 @@ export function useConversationHistory({
       setHistoryBusy(false);
     }
   };
+  // Gelo (etapa 13): na lixeira, a conversa de um caso pode ser excluída de vez, com o caso inteiro.
+  const purge = async (item: RecentItem) => {
+    if (historyBusy || !item.matterId) return;
+    setHistoryBusy(true);
+    setError('');
+    try {
+      await purgeConversationCase(item.matterId);
+      setRecent((items) => items.filter((row) => row.matterId !== item.matterId));
+    } catch {
+      setError('Não foi possível excluir de vez. Tente novamente.');
+    } finally {
+      setHistoryBusy(false);
+    }
+  };
   const listProps = (onOpen: (next: string) => void) => ({
     items: recent,
     currentId: id,
@@ -78,6 +93,7 @@ export function useConversationHistory({
       setError('');
       void update(item, hidden);
     },
+    ...(activeTheme() === 'gelo' ? { onPurge: (item: RecentItem) => void purge(item) } : {}),
   });
   return { open, setOpen, pending, setPending, historyBusy, error, update, listProps };
 }
@@ -91,25 +107,21 @@ export function ConversationHistoryView({
   container,
   onNew,
   onOpen,
-  folder,
 }: {
   history: ConversationHistory;
-  /** Pasta de casos (gelo), acima de "Recentes". */
-  folder?: (items: RecentItem[], onOpen: (next: string) => void) => React.ReactNode;
   /** Fora do piloto fechado. */
   enabled: boolean;
   container?: HTMLElement | null;
   onNew: () => void;
   onOpen: (next: string) => void;
 }) {
-  const props = {
-    ...history.listProps(onOpen),
-    ...(folder ? { folder: folder(history.listProps(onOpen).items, onOpen) } : {}),
-  };
+  const props = history.listProps(onOpen);
+  // Gelo: no celular a gaveta já traz as conversas; o botão "Conversas" repetiria a lista.
+  const ice = activeTheme() === 'gelo';
   return (
     <>
       {enabled && container && createPortal(<RecentConversations {...props} expanded />, container)}
-      {enabled && (
+      {enabled && !ice && (
         <button type="button" onClick={() => history.setOpen(true)} className="text-sm text-stone-600 lg:hidden">
           Conversas
         </button>
