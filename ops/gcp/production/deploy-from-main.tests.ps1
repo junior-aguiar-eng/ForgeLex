@@ -229,6 +229,93 @@ Test-Case 'monta o argumento do gcloud e mascara a chave na exibição' {
   Assert-True ($shown -match 'sb_publishable_\*\*\*') 'a máscara não apareceu'
 }
 
+Write-Host 'build-from-main (Resolve-MainBuildSubstitutions)'
+# Build publicado com o gelo e a Mesa completa: o que o build de inspeção de migrations precisa herdar (01/12/2026).
+$script:releasedSubs = @{}
+foreach ($key in $goodSubs.Keys) { $script:releasedSubs[$key] = $goodSubs[$key] }
+$script:releasedSubs['_VITE_FORGELEX_THEME'] = 'gelo'
+$script:releasedSubs['_VITE_FORGELEX_PUBLIC_MODEL'] = 'true'
+$script:releasedSubs['_VITE_FORGELEX_DESK_SHELL'] = 'true'
+$script:releasedSubs['_VITE_FORGELEX_ATTACHMENTS_ENABLED'] = 'true'
+$script:releasedSubs['_VITE_FORGELEX_MATTER_CHIPS_ENABLED'] = 'true'
+$script:releasedSubs['_VITE_FORGELEX_OCR_ENABLED'] = 'true'
+$script:releasedSubs['_VITE_PUBLIC_ORIGIN'] = 'https://forgelex.com.br'
+$script:releasedBuilds = @((New-Build -Id 'falhou' -Status 'FAILURE'), (New-Build -Id 'publicado' -Substitutions $script:releasedSubs))
+Test-Case 'herda do último build bem-sucedido todas as substituições e troca só o SHA' {
+  $resolved = Resolve-MainBuildSubstitutions -Builds $script:releasedBuilds -ImageUri $goodSubs['_IMAGE_URI'] -Sha $sha
+  Assert-Equal $resolved.BaseId 'publicado'
+  $subs = $resolved.Substitutions
+  Assert-Equal $subs.Count $script:releasedSubs.Count
+  foreach ($key in $script:releasedSubs.Keys) {
+    $expected = if ($key -eq '_SOURCE_SHA') { $sha } else { $script:releasedSubs[$key] }
+    Assert-Equal $subs[$key] $expected $key
+  }
+  Assert-True ($script:releasedSubs['_SOURCE_SHA'] -ne $sha) 'a fixture deveria ter outro SHA'
+}
+Test-Case 'sem parâmetro, o build nunca volta ao tema clássico nem desliga a Mesa' {
+  $subs = (Resolve-MainBuildSubstitutions -Builds $script:releasedBuilds -ImageUri $goodSubs['_IMAGE_URI'] -Sha $sha).Substitutions
+  Assert-Equal $subs['_VITE_FORGELEX_THEME'] 'gelo'
+  foreach ($key in '_VITE_FORGELEX_PUBLIC_MODEL', '_VITE_FORGELEX_DESK_SHELL', '_VITE_FORGELEX_ATTACHMENTS_ENABLED', '_VITE_FORGELEX_MATTER_CHIPS_ENABLED', '_VITE_FORGELEX_OCR_ENABLED') {
+    Assert-Equal $subs[$key] 'true' $key
+  }
+}
+Test-Case 'parâmetros informados trocam só a substituição deles' {
+  $overrides = ConvertTo-InterfaceOverrides @{ Theme = 'classico'; CaseWorkspaceEnabled = 'false' }
+  Assert-Equal $overrides.Count 2
+  $subs = (Resolve-MainBuildSubstitutions -Builds $script:releasedBuilds -ImageUri $goodSubs['_IMAGE_URI'] -Sha $sha -Overrides $overrides).Substitutions
+  Assert-Equal $subs['_VITE_FORGELEX_THEME'] 'classico'
+  Assert-Equal $subs['_VITE_FORGELEX_CASE_WORKSPACE_ENABLED'] 'false'
+  Assert-Equal $subs['_VITE_FORGELEX_DESK_SHELL'] 'true'
+  Assert-Equal $subs['_VITE_PUBLIC_ORIGIN'] 'https://forgelex.com.br'
+}
+Test-Case 'cada parâmetro de interface tem sua substituição, e omitido não vira troca' {
+  $all = @{
+    AgenticWorkspaceEnabled = 'true'; CaseWorkspaceEnabled = 'true'; SavedResearchEnabled = 'true'; DeskShellEnabled = 'true'
+    AttachmentsEnabled = 'true'; MatterChipsEnabled = 'true'; OcrEnabled = 'true'; Theme = 'gelo'; PublicModelEnabled = 'true'
+    PublicOrigin = 'https://forgelex.com.br'; ProjectId = 'nao-e-flag'
+  }
+  $overrides = ConvertTo-InterfaceOverrides $all
+  Assert-Equal $overrides.Count 10
+  foreach ($key in @($script:FlagSubstitutions) + @($script:ThemeSubstitution, $script:PublicOriginSubstitution)) {
+    Assert-True ($overrides.ContainsKey($key)) "falta o parâmetro de $key"
+  }
+  Assert-Equal (ConvertTo-InterfaceOverrides @{}).Count 0
+}
+Test-Case 'Supabase informado troca URL, project ref e chave; o resto continua herdado' {
+  $otherRef = 'zyxwvutsrq9876543210'
+  $subs = (Resolve-MainBuildSubstitutions -Builds $script:releasedBuilds -ImageUri $goodSubs['_IMAGE_URI'] -Sha $sha -SupabaseUrl "https://$otherRef.supabase.co" -SupabasePublishableKey 'sb_publishable_OUTRACHAVE1234').Substitutions
+  Assert-Equal $subs['_SUPABASE_PROJECT_REF'] $otherRef
+  Assert-Equal $subs['_VITE_SUPABASE_URL'] "https://$otherRef.supabase.co"
+  Assert-Equal $subs['_VITE_SUPABASE_PUBLISHABLE_KEY'] 'sb_publishable_OUTRACHAVE1234'
+  Assert-Equal $subs['_VITE_FORGELEX_THEME'] 'gelo'
+  Assert-Throws { Resolve-MainBuildSubstitutions -Builds $script:releasedBuilds -ImageUri $goodSubs['_IMAGE_URI'] -Sha $sha -SupabasePublishableKey 'sb_secret_ABCDEFGH1234' } 'publishable'
+}
+Test-Case 'sem build anterior, exige o obrigatório explícito e usa os padrões do cloudbuild.yaml no resto' {
+  Assert-Throws { Resolve-MainBuildSubstitutions -Builds @() -ImageUri $goodSubs['_IMAGE_URI'] -Sha $sha } 'Informe -SupabaseUrl, -SupabasePublishableKey, -SavedResearchEnabled, -AgenticWorkspaceEnabled, -CaseWorkspaceEnabled'
+  $otherImage = @(New-Build -Id 'outra-imagem' -Substitutions $script:releasedSubs)
+  Assert-Throws { Resolve-MainBuildSubstitutions -Builds $otherImage -ImageUri 'registro/outra' -Sha $sha -SupabaseUrl $goodSubs['_VITE_SUPABASE_URL'] } 'Informe -SupabasePublishableKey'
+  $overrides = ConvertTo-InterfaceOverrides @{ SavedResearchEnabled = 'false'; AgenticWorkspaceEnabled = 'true'; CaseWorkspaceEnabled = 'true' }
+  $resolved = Resolve-MainBuildSubstitutions -Builds @() -ImageUri $goodSubs['_IMAGE_URI'] -Sha $sha -SupabaseUrl $goodSubs['_VITE_SUPABASE_URL'] -SupabasePublishableKey $goodSubs['_VITE_SUPABASE_PUBLISHABLE_KEY'] -Overrides $overrides
+  Assert-Equal $resolved.BaseId ''
+  Assert-Equal $resolved.Substitutions['_IMAGE_URI'] $goodSubs['_IMAGE_URI']
+  Assert-Equal $resolved.Substitutions['_SUPABASE_PROJECT_REF'] $ref
+  Assert-Equal $resolved.Substitutions['_SOURCE_SHA'] $sha
+  Assert-Equal $resolved.Substitutions['_VITE_FORGELEX_THEME'] 'classico'
+}
+Test-Case 'build-from-main.ps1 lê o último build e não exige flag nem Supabase' {
+  $buildSource = Get-Content -Raw (Join-Path $PSScriptRoot 'build-from-main.ps1')
+  Assert-True ($buildSource -match 'Resolve-MainBuildSubstitutions') 'o build deixou de herdar do último build'
+  Assert-True ($buildSource -match "'builds', 'list'") 'o build não consulta o último build bem-sucedido'
+  Assert-True ($buildSource -match 'ConvertTo-InterfaceOverrides \$PSBoundParameters') 'os parâmetros deixaram de ser trocas explícitas'
+  Assert-True ($buildSource -notmatch 'Mandatory') 'um parâmetro voltou a ser obrigatório'
+  $deploySource = Get-Content -Raw (Join-Path $PSScriptRoot 'deploy-from-main.ps1')
+  Assert-True ($deploySource -match 'ConvertTo-InterfaceOverrides \$PSBoundParameters') 'deploy e build deixaram de usar o mesmo mapa de parâmetros'
+  foreach ($name in $script:InterfaceParameters.Keys) {
+    Assert-True ($buildSource -match "\[string\]\`$$name\b") "build-from-main.ps1 sem o parâmetro -$name"
+    Assert-True ($deploySource -match "\[string\]\`$$name\b") "deploy-from-main.ps1 sem o parâmetro -$name"
+  }
+}
+
 Write-Host 'Get-TrustedBuildOutput'
 $trustedBuildId = '12345678-1234-4234-9234-123456789abc'
 $trustedProject = 'project-test'

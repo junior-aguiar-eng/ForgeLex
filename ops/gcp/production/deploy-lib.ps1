@@ -208,6 +208,76 @@ function ConvertTo-SubstitutionArgument {
   return (($Substitutions.Keys | ForEach-Object { "$_=$($Substitutions[$_])" }) -join ',')
 }
 
+# Parâmetros de interface comuns ao deploy-from-main.ps1 e ao build-from-main.ps1, e a substituição que cada um troca.
+$script:InterfaceParameters = [ordered]@{
+  AgenticWorkspaceEnabled = '_VITE_FORGELEX_AGENTIC_WORKSPACE_ENABLED'
+  CaseWorkspaceEnabled    = '_VITE_FORGELEX_CASE_WORKSPACE_ENABLED'
+  SavedResearchEnabled    = '_VITE_FORGELEX_SAVED_RESEARCH_ENABLED'
+  DeskShellEnabled        = '_VITE_FORGELEX_DESK_SHELL'
+  AttachmentsEnabled      = '_VITE_FORGELEX_ATTACHMENTS_ENABLED'
+  MatterChipsEnabled      = '_VITE_FORGELEX_MATTER_CHIPS_ENABLED'
+  OcrEnabled              = '_VITE_FORGELEX_OCR_ENABLED'
+  Theme                   = '_VITE_FORGELEX_THEME'
+  PublicModelEnabled      = '_VITE_FORGELEX_PUBLIC_MODEL'
+  PublicOrigin            = '_VITE_PUBLIC_ORIGIN'
+}
+
+function ConvertTo-InterfaceOverrides {
+  # Só os parâmetros informados viram troca; os omitidos continuam vindo do último build.
+  param([Parameter(Mandatory)][System.Collections.IDictionary]$BoundParameters)
+  $overrides = @{}
+  foreach ($name in $script:InterfaceParameters.Keys) {
+    if ($BoundParameters.Contains($name)) { $overrides[$script:InterfaceParameters[$name]] = [string]$BoundParameters[$name] }
+  }
+  return $overrides
+}
+
+function Resolve-MainBuildSubstitutions {
+  # Substituições do build-from-main.ps1. Como no deploy, a base é o último build bem-sucedido da produção e só o SHA
+  # muda: um build gerado só para inspecionar migrations não pode virar base com tema clássico e flags desligadas
+  # (publicação de 01/12/2026). Supabase e flags informados trocam só o que foi informado. Sem build anterior, tudo
+  # o que é obrigatório precisa vir explícito; o resto assume o padrão do cloudbuild.yaml.
+  param(
+    [Parameter(Mandatory)][AllowEmptyCollection()][object[]]$Builds,
+    [Parameter(Mandatory)][string]$ImageUri,
+    [Parameter(Mandatory)][string]$Sha,
+    [string]$SupabaseUrl,
+    [string]$SupabasePublishableKey,
+    [hashtable]$Overrides = @{}
+  )
+  $base = $null
+  $previous = @{}
+  try {
+    $base = Select-ProductionBuild -Builds $Builds -ImageUri $ImageUri
+    foreach ($key in $base.Substitutions.Keys) { $previous[$key] = $base.Substitutions[$key] }
+  }
+  catch {
+    if ($_.Exception.Message -notmatch '^Nenhum build anterior') { throw }
+    $base = $null
+  }
+  if ($SupabaseUrl) {
+    $previous['_VITE_SUPABASE_URL'] = $SupabaseUrl
+    $previous['_SUPABASE_PROJECT_REF'] = ([uri]$SupabaseUrl).Host -replace '\.supabase\.co$', ''
+  }
+  if ($SupabasePublishableKey) { $previous['_VITE_SUPABASE_PUBLISHABLE_KEY'] = $SupabasePublishableKey }
+  if ($null -eq $base) {
+    $previous['_IMAGE_URI'] = $ImageUri
+    $previous['_SOURCE_SHA'] = $Sha
+    $missing = @()
+    if (-not $SupabaseUrl) { $missing += '-SupabaseUrl' }
+    if (-not $SupabasePublishableKey) { $missing += '-SupabasePublishableKey' }
+    foreach ($name in 'SavedResearchEnabled', 'AgenticWorkspaceEnabled', 'CaseWorkspaceEnabled') {
+      $key = $script:InterfaceParameters[$name]
+      if ($Overrides.ContainsKey($key)) { $previous[$key] = $Overrides[$key] } else { $missing += "-$name" }
+    }
+    if ($missing.Count) {
+      throw "Nenhum build anterior bem-sucedido traz todas as substituições da produção. Informe $($missing -join ', ')."
+    }
+  }
+  $substitutions = New-BuildSubstitutions -Previous $previous -Sha $Sha -Overrides $Overrides
+  return [pscustomobject]@{ BaseId = if ($null -ne $base) { $base.Id } else { $null }; Substitutions = $substitutions }
+}
+
 function Format-MaskedSubstitutions {
   # Para exibição: a chave publishable é pública por desenho, mas não há motivo para imprimi-la inteira.
   param([Parameter(Mandatory)][System.Collections.IDictionary]$Substitutions)

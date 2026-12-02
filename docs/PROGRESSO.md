@@ -15,7 +15,7 @@
   - Uso autenticado por Boni em produção (seção 8): Mesa sem Pasta e "Excluir de vez" de conversa.
   - Não reverter para antes de `f3da757` depois da primeira exclusão de conversa.
   - Dívidas da etapa 14: conciliação periódica, compactação do diário e órfãos das tabelas presas à execução.
-  - Fazer o `build-from-main.ps1` herdar as flags do último build, para a armadilha não se repetir.
+  - `build-from-main.ps1` herdando as flags do último build: PR #231 (`frente/y-build-herda-flags`), aguardando integração.
   - Ainda abertos: leitor de tela real e a região `status` sem nome.
   - Contêiner PostgreSQL local de teste ainda no ar (`docker compose down`).
 - **Próximo passo:** Boni confere a produção autenticado. Depois, a etapa 03 (limpeza do tema clássico), que só pode

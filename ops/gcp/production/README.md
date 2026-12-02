@@ -148,10 +148,11 @@ O `deploy-from-main.ps1` **não aplica migrations**. Elas são aplicadas por uma
 ./ops/gcp/production/migrate-production.ps1 -Mode verify  -Image '...@sha256:...'                              # journal completo?
 ```
 
-- **Cuidado (01/12/2026):** o `build-from-main.ps1` não recebe tema, casca, anexos, chips nem modelo público, e o
-  build dele vira o "último bem-sucedido" que o `deploy-from-main.ps1` copia. Depois de gerar a imagem de inspeção,
-  publique informando todas as flags (`-Theme gelo -PublicModelEnabled true -DeskShellEnabled true -AttachmentsEnabled
-  true -MatterChipsEnabled true ...`) e confira o passo 4 do `-DryRun`. Sem isso, a publicação sai com o tema clássico.
+- **Tema e flags do build de inspeção (corrigido após 01/12/2026):** na publicação de `f3da757`, o `build-from-main.ps1`
+  ainda não recebia tema, casca, anexos, chips nem modelo público; o build dele virou o "último bem-sucedido" e o
+  `deploy-from-main.ps1` copiou dele o tema clássico. Agora o `build-from-main.ps1` herda do último build bem-sucedido
+  todas as substituições e troca só o SHA, como o deploy. Mesmo assim, confira no passo 4 do `-DryRun` que tema e flags
+  são os esperados antes de publicar.
 - **`-Image`** é o digest de um build que já contém a ferramenta, obtido sem trocar tráfego: use o `build-from-main.ps1`
   (só gera a imagem). **Não** tire o digest de um `deploy-from-main.ps1 -NoTraffic` quando houver migration pendente: a
   API de produção confere o journal ao subir (`assertMigrationsApplied`) e a revisão nova recusa subir com
@@ -183,12 +184,15 @@ O `deploy-from-main.ps1` **não aplica migrations**. Elas são aplicadas por uma
 
 ## Build por SHA e inspeção do frontend
 
-O `build-from-main.ps1` abaixo só gera a imagem. Ele exige `-AgenticWorkspaceEnabled` e `-CaseWorkspaceEnabled`
-porque o `cloudbuild.yaml` assume `false` para as duas e o front sairia sem a mesa agêntica. No Windows, em
-checkout limpo de `main`:
+O `build-from-main.ps1` abaixo só gera a imagem. Como o deploy, ele herda do último build bem-sucedido da produção
+todas as substituições (Supabase, flags de interface, tema, modelo público, domínio) e troca só o SHA, porque o
+`cloudbuild.yaml` assume `false` para as flags e `classico` para o tema e o build gerado aqui vira a base do próximo
+deploy. Os parâmetros (`-SupabaseUrl`, `-SupabasePublishableKey`, `-AgenticWorkspaceEnabled`, `-Theme` etc., os mesmos
+do deploy) são trocas explícitas e opcionais; só são obrigatórios no primeiro build, quando não há build anterior. No
+Windows, em checkout limpo de `main`:
 
 ```powershell
-./ops/gcp/production/build-from-main.ps1 -ProjectId 'project-bbbe1209-c295-4720-867' -ImageUri 'southamerica-east1-docker.pkg.dev/project-bbbe1209-c295-4720-867/forgelex-prod/forgelex-api' -SupabaseUrl 'https://mmywgqttfthtwntjkqgh.supabase.co' -SupabasePublishableKey '<chave publishable do projeto produtivo>'
+./ops/gcp/production/build-from-main.ps1
 ```
 
 O script recusa branch diferente de `main`, working tree sujo, SHA diferente
