@@ -1,26 +1,24 @@
 # Progresso (bastão entre sessões)
 
-- **Etapa atual:** 14 (exclusão definitiva de conversa sem caso) concluída no código em 01/12/2026, sem publicação. As
-  etapas 01 e 13 entraram no `main` pela PR #229 (`1b3aefd`). A etapa 02 segue em conferência pós-publicação.
-- **Branch:** `frente/x-exclusao-conversa`, a partir do `main` em `1b3aefd`. Tem o commit da etapa 14, sem push e
-  sem PR.
+- **Etapa atual:** etapas 01, 13 e 14 publicadas em 01/12/2026 (`f3da757`, 23:50 UTC), com a `persistence-0044`
+  aplicada. A etapa 02 segue em conferência pós-publicação.
+- **Branch:** `docs/registro-publicacao-f3da757`, a partir do `main` em `f3da757`. Só o registro da publicação, local,
+  sem push e sem PR. Pela regra de PR por bloco, entra no PR do próximo bloco funcional.
 - **Feito:**
-  - Rota `POST /api/agentic/executions/:id/purge`, só pela sessão do site, só o dono, só conversa sem caso e já na
-    lixeira.
-  - Usa o mesmo diário e a mesma reaplicação após backup da exclusão de caso.
-  - Migração `persistence-0044`.
-  - "Excluir de vez" na Mesa também para a conversa sem caso.
-  - Revisão de segurança feita, e os achados corrigidos no mesmo commit.
-  - Registro: [etapa 14](architecture/2026-11-10-mesa-guiada-execucao.md#etapa-14--exclusão-definitiva-de-conversa-sem-caso-01122026).
-- **Decisões:** caminho 1 de Boni (01/12): conversa sem caso com o rigor da exclusão de caso, em etapa própria.
+  - Inspeção, backup `1796167465010`, aplicação e verificação da `persistence-0044`.
+  - Publicação de `f3da757`. A primeira tentativa saiu com o tema clássico, porque o build de inspeção virou a base das
+    flags. O tráfego foi revertido em minutos e a publicação refeita com as flags explícitas.
+  - Registro: [estado publicado](../PENDENCIAS.md#estado-publicado-atual--01122026-sha-f3da757) e os dois recibos de
+    01/12. O cuidado com as flags foi anotado em `ops/gcp/production/README.md`.
+- **Decisões:** Boni autorizou backup, migração e publicação em 01/12.
 - **Pendências:**
-  - Publicar exige aplicar `persistence-0044` antes (a API recusa subir sem ela) e autorização de Boni.
-  - Depois da primeira exclusão de conversa em produção, não voltar o deploy para revisão anterior a esta etapa.
-  - Dívidas: conciliação periódica das operações pendentes, compactação do diário e órfãos das tabelas presas à execução.
-  - Continuam abertos: leitor de tela real, região `status` sem nome e as conferências da etapa 02.
-- **Próximo passo:** push da branch e PR da frente para o `main`, com a CI verde (inclui o `pg_dump`/`pg_restore`
-  que não roda nesta máquina). Depois, a publicação `[local]` com migração, sob autorização de Boni.
-- **Arquivos-chave:** `packages/persistence/src/repositories/conversation-purge-repository.ts`,
-  `apps/api/src/agentic-workspace/conversation-purge-service.ts` e `conversation-purge-routes.ts`,
-  `apps/api/src/matters/purge-recovery.ts` e `matter-purge-journal.ts`, `apps/web/src/desk/case-purge.ts`,
-  [plano](PLANO.md) (etapa 14).
+  - Uso autenticado por Boni em produção (seção 8): Mesa sem Pasta e "Excluir de vez" de conversa.
+  - Não reverter para antes de `f3da757` depois da primeira exclusão de conversa.
+  - Dívidas da etapa 14: conciliação periódica, compactação do diário e órfãos das tabelas presas à execução.
+  - Fazer o `build-from-main.ps1` herdar as flags do último build, para a armadilha não se repetir.
+  - Ainda abertos: leitor de tela real e a região `status` sem nome.
+  - Contêiner PostgreSQL local de teste ainda no ar (`docker compose down`).
+- **Próximo passo:** Boni confere a produção autenticado. Depois, a etapa 03 (limpeza do tema clássico), que só pode
+  começar a partir de 12/12/2026 às 01:34 UTC.
+- **Arquivos-chave:** [PENDENCIAS](../PENDENCIAS.md), `docs/operations/deploy-receipts/2026-12-01-2350Z-f3da757-publicado.md`,
+  `ops/gcp/production/README.md`, [plano](PLANO.md).
