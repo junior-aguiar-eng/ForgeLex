@@ -170,17 +170,7 @@ else {
   $builds = @(Invoke-GcloudJson -Arguments @('builds', 'list', "--project=$ProjectId", '--filter=status=SUCCESS', '--limit=30', '--sort-by=~createTime'))
   $base = Select-ProductionBuild -Builds $builds -ImageUri $ImageUri
 }
-$overrides = @{}
-if ($PSBoundParameters.ContainsKey('AgenticWorkspaceEnabled')) { $overrides['_VITE_FORGELEX_AGENTIC_WORKSPACE_ENABLED'] = $AgenticWorkspaceEnabled }
-if ($PSBoundParameters.ContainsKey('CaseWorkspaceEnabled')) { $overrides['_VITE_FORGELEX_CASE_WORKSPACE_ENABLED'] = $CaseWorkspaceEnabled }
-if ($PSBoundParameters.ContainsKey('SavedResearchEnabled')) { $overrides['_VITE_FORGELEX_SAVED_RESEARCH_ENABLED'] = $SavedResearchEnabled }
-if ($PSBoundParameters.ContainsKey('DeskShellEnabled')) { $overrides['_VITE_FORGELEX_DESK_SHELL'] = $DeskShellEnabled }
-if ($PSBoundParameters.ContainsKey('AttachmentsEnabled')) { $overrides['_VITE_FORGELEX_ATTACHMENTS_ENABLED'] = $AttachmentsEnabled }
-if ($PSBoundParameters.ContainsKey('MatterChipsEnabled')) { $overrides['_VITE_FORGELEX_MATTER_CHIPS_ENABLED'] = $MatterChipsEnabled }
-if ($PSBoundParameters.ContainsKey('OcrEnabled')) { $overrides['_VITE_FORGELEX_OCR_ENABLED'] = $OcrEnabled }
-if ($PSBoundParameters.ContainsKey('Theme')) { $overrides['_VITE_FORGELEX_THEME'] = $Theme }
-if ($PSBoundParameters.ContainsKey('PublicModelEnabled')) { $overrides['_VITE_FORGELEX_PUBLIC_MODEL'] = $PublicModelEnabled }
-if ($PSBoundParameters.ContainsKey('PublicOrigin')) { $overrides['_VITE_PUBLIC_ORIGIN'] = $PublicOrigin }
+$overrides = ConvertTo-InterfaceOverrides $PSBoundParameters
 $substitutions = New-BuildSubstitutions -Previous $base.Substitutions -Sha $sha -Overrides $overrides
 Write-Host "  base: build $($base.Id)$(if ($ReleaseBuildId) { '  (retomada explícita)' } elseif ($overrides.Count) { "  (com $($overrides.Count) flag(s) trocada(s) de propósito)" })"
 Format-MaskedSubstitutions $substitutions | ForEach-Object { Write-Host "  $_" }
