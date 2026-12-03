@@ -280,6 +280,10 @@ Test-Case 'cada parâmetro de interface tem sua substituição, e omitido não v
     Assert-True ($overrides.ContainsKey($key)) "falta o parâmetro de $key"
   }
   Assert-Equal (ConvertTo-InterfaceOverrides @{}).Count 0
+  # O deploy passa o $PSBoundParameters de verdade, que não é um hashtable.
+  function Invoke-WithBoundParameters { param([string]$Theme, [switch]$DryRun) ConvertTo-InterfaceOverrides $PSBoundParameters }
+  Assert-Equal (Invoke-WithBoundParameters -DryRun).Count 0
+  Assert-Equal (Invoke-WithBoundParameters -Theme 'gelo')['_VITE_FORGELEX_THEME'] 'gelo'
 }
 Test-Case 'Supabase informado troca URL, project ref e chave; o resto continua herdado' {
   $otherRef = 'zyxwvutsrq9876543210'

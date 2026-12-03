@@ -228,7 +228,8 @@ function ConvertTo-InterfaceOverrides {
   param([Parameter(Mandatory)][System.Collections.IDictionary]$BoundParameters)
   $overrides = @{}
   foreach ($name in $script:InterfaceParameters.Keys) {
-    if ($BoundParameters.Contains($name)) { $overrides[$script:InterfaceParameters[$name]] = [string]$BoundParameters[$name] }
+    # ContainsKey, e não Contains: o $PSBoundParameters real não expõe Contains com um argumento.
+    if ($BoundParameters.ContainsKey($name)) { $overrides[$script:InterfaceParameters[$name]] = [string]$BoundParameters[$name] }
   }
   return $overrides
 }
