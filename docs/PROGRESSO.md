@@ -8,7 +8,7 @@ _Atualizado em 2026-12-03._
 
 ## Branch
 
-`frente/z-fichas-nos-bastidores`, PR #233 em rascunho.
+`frente/z-fichas-nos-bastidores`, PR #233, merge autorizado por Boni em 03/12/2026 com a CI verde.
 
 ## O que foi feito
 
@@ -29,8 +29,7 @@ _Atualizado em 2026-12-03._
 
 ## Pendências
 
-- Push da correção e descrição da PR #233 (ainda descreve a escolha por palavras), com autorização de Boni.
-- Merge, deploy e flag em produção (`[local]`, autorização de Boni). Desligar vale só para execuções novas; voltar o
+- Deploy e flag em produção (`[local]`, autorização de Boni). Desligar vale só para execuções novas; voltar o
   deploy para antes desta etapa exige não haver execução v17 em andamento.
 - Herdadas: uso autenticado de Boni em produção (Mesa sem Pasta e "Excluir de vez"); não reverter para antes de
   `f3da757` depois da primeira exclusão de conversa; dívidas da etapa 14; leitor de tela real e região `status` sem nome;
@@ -38,7 +37,7 @@ _Atualizado em 2026-12-03._
 
 ## Próximo passo
 
-Com a autorização de Boni: push, descrição da PR #233 atualizada, CI verde e merge; depois, deploy e flag.
+Depois do merge, Boni decide o deploy e quando ligar `FORGELEX_DESK_BACKGROUND_SKILLS_ENABLED=true` na API de produção.
 
 ## Arquivos-chave
 
