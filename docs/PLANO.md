@@ -151,8 +151,7 @@ evidência e atualizar a seção de origem.
 
 ### 15 · Fichas do catálogo aplicadas nos bastidores `[nuvem]`
 
-- **Status:** em andamento (branch `frente/z-fichas-nos-bastidores`): código pronto; falta conferir as escolhas do modelo
-  real. Flag desligada em produção até Boni decidir ligá-la (`[local]`).
+- **Status:** concluída em 03/12/2026 no código (branch `frente/z-fichas-nos-bastidores`). Flag desligada em produção até Boni decidir ligá-la (`[local]`).
 - **Origem:** pergunta de Boni de 03/12/2026 ("os cards estão vinculados à Mesa?"). O catálogo (2.086 fichas, 1.780 de
   Matéria) está montado em produção, mas só era aplicado com a orientação (`guidance`) do botão "Me ajude a começar",
   oculto no gelo pela regra do mínimo. Mesmo no fluxo guiado, a Matéria dependia de o planejador acertar o código
@@ -165,8 +164,9 @@ evidência e atualizar a seção de origem.
   acertou 2 de 7 pedidos. Pedido sem orientação na v10 roda como v17 (v10 mais as fichas, perfil `1.18.0`); nas v11,
   v12, v14 e v15 sem orientação, o mesmo vínculo. Pedido com texto muito longo segue sem a lista. Flag
   `FORGELEX_DESK_BACKGROUND_SKILLS_ENABLED` (API), desligada por padrão: desligada, nada muda.
-- **Antes do merge:** conferir as escolhas do modelo real em pedidos variados, com o catálogo verdadeiro (gasto de
-  provedor, depende de Boni).
+- **Conferência com o modelo real (03/12/2026, 14 pedidos, catálogo verdadeiro):** nos 13 pedidos jurídicos as fichas
+  eram da área e do assunto; na saudação, nenhuma. Em 2 (contestação de alimentos e mandado de segurança) não veio Forma.
+  Planejamento a cerca de US$ 0,034 por pedido, contra US$ 0,006 sem a lista.
 - **Aceite:** testes da escolha, da v17, da v12 sem orientação, da flag na API e da ausência de nome, ID ou conteúdo
   de ficha na entrega; lint, build, typecheck e Vitest verdes; revisão do `revisor-seguranca`. Ligar a flag em
   produção é `[local]`, com autorização de Boni.

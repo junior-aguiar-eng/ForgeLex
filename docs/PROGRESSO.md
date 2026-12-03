@@ -4,7 +4,7 @@ _Atualizado em 2026-12-03._
 
 ## Etapa atual
 
-15 - Fichas do catálogo aplicadas nos bastidores (status: em andamento; código pronto, falta conferir o modelo real)
+15 - Fichas do catálogo aplicadas nos bastidores (status: concluída no código; flag desligada em produção)
 
 ## Branch
 
@@ -18,8 +18,9 @@ _Atualizado em 2026-12-03._
   consulta a lista de fichas da área e indica as que servem, ou nenhuma; o servidor confere a indicação.
 - O guarda de texto público deixou de barrar ficha cujo id é palavra comum (`teletrabalho`), que faria a entrega falhar.
 - Verificação: Vitest de `legal-agents`, `legal-workflows`, `apps/api/src/agentic-workspace` e fronteira, typecheck e lint
-  limpos. Com o catálogo real, a ficha esperada apareceu na lista em 25 de 26 pedidos variados. Isso prova que a ficha
-  certa é oferecida, não que o modelo a escolhe.
+  limpos.
+- Modelo real, catálogo verdadeiro, 14 pedidos: fichas pertinentes nos 13 jurídicos e nenhuma na saudação; 2 sem Forma.
+  Custo extra de cerca de US$ 0,03 por pedido.
 
 ## Decisões
 
@@ -28,7 +29,7 @@ _Atualizado em 2026-12-03._
 
 ## Pendências
 
-- Conferir as escolhas do modelo real (chave do provedor e gasto, com Boni) antes de propor o merge.
+- Push da correção e descrição da PR #233 (ainda descreve a escolha por palavras), com autorização de Boni.
 - Merge, deploy e flag em produção (`[local]`, autorização de Boni). Desligar vale só para execuções novas; voltar o
   deploy para antes desta etapa exige não haver execução v17 em andamento.
 - Herdadas: uso autenticado de Boni em produção (Mesa sem Pasta e "Excluir de vez"); não reverter para antes de
@@ -37,7 +38,7 @@ _Atualizado em 2026-12-03._
 
 ## Próximo passo
 
-Rodar a conferência com o modelo real; se as escolhas forem boas, propor o merge da PR #233 a Boni.
+Com a autorização de Boni: push, descrição da PR #233 atualizada, CI verde e merge; depois, deploy e flag.
 
 ## Arquivos-chave
 
