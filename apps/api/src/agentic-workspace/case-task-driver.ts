@@ -41,6 +41,8 @@ export interface NativeCaseTaskOptions {
   workflowVersion?: CaseTaskOptions['workflowVersion'];
   guidedWorkflow?: boolean;
   skills?: CaseTaskOptions['skills'];
+  /** Etapa 15: server-only lists for the background choice of catalog references (flag of the API). */
+  backgroundSkills?: CaseTaskOptions['backgroundSkills'];
   authorizeNative: AuthorizeNativeTask;
   createProvider: CaseTaskOptions['createProvider'];
   authorizeRealProvider?: CaseTaskOptions['authorizeRealProvider'];
@@ -220,6 +222,7 @@ export function createCaseTaskDriver(
           workflowVersion: options.workflowVersion ?? 10,
           guidedWorkflow: options.guidedWorkflow,
           skills: options.skills,
+          ...(options.skills && options.backgroundSkills ? { backgroundSkills: options.backgroundSkills } : {}),
           context: await (async () => {
             // Em sequência: o banco de desenvolvimento e o de teste têm conexão única (ver E4).
             const structure = await contextSource(owner, binding.matterId, binding.actionId);

@@ -60,6 +60,7 @@ function Get-Prop {
 $script:ApiRuntimeFlags = @(
   [pscustomobject]@{ Name = 'FORGELEX_DESK_GUIDANCE_ENABLED'; Requirement = 'Mesa guiada homologada em homologação (M2)' }
   [pscustomobject]@{ Name = 'FORGELEX_DRAFT_SAVE_COMMANDS_ENABLED'; Requirement = 'migração 0041 aplicada (docs/operations/draft-save-recovery.md); sem a tabela a API recusa subir' }
+  [pscustomobject]@{ Name = 'FORGELEX_DESK_BACKGROUND_SKILLS_ENABLED'; Requirement = 'catálogo montado (FORGELEX_SKILL_CATALOG_DIR) e decisão de Boni de aplicar as fichas nos bastidores (etapa 15)' }
 )
 
 function Get-ApiRuntimeFlagReport {

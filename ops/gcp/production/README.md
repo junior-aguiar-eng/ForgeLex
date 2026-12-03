@@ -112,7 +112,8 @@ Ao terminar, imprime o build ID, os comandos de reversão e o que registrar no `
   `persistence-0041-draft-save-commands` no registro de migrações; (3) só então ligar
   `FORGELEX_DRAFT_SAVE_COMMANDS_ENABLED=true` na API. Com a flag ligada e sem a tabela, a API recusa subir; isso
   é intencional e o deploy reverte sozinho. A Mesa guiada (`FORGELEX_DESK_GUIDANCE_ENABLED`) liga em homologação
-  antes da produção. Para trocar o valor, use um comando separado e autorizado por Boni
+  antes da produção. `FORGELEX_DESK_BACKGROUND_SKILLS_ENABLED` (etapa 15) aplica as fichas do catálogo nos bastidores
+  e só tem efeito com o catálogo montado (`FORGELEX_SKILL_CATALOG_DIR`). Para trocar o valor, use um comando separado e autorizado por Boni
   (`gcloud run services update <serviço> --update-env-vars=NOME=true`) e reverta com `=false`.
 - **Trocar uma flag de interface de propósito:** `-AgenticWorkspaceEnabled`, `-CaseWorkspaceEnabled`,
   `-SavedResearchEnabled`, `-DeskShellEnabled`, `-AttachmentsEnabled`, `-MatterChipsEnabled` ou `-OcrEnabled` (`true`/`false`).

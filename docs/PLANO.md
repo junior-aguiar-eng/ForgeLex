@@ -149,6 +149,27 @@ evidência e atualizar a seção de origem.
   conversa em produção, **não voltar o deploy para revisão anterior a esta etapa**: o diário passa a ter intenção de
   conversa, que a revisão anterior não lê, e o portão de restauração bloquearia toda a API (503).
 
+### 15 · Fichas do catálogo aplicadas nos bastidores `[nuvem]`
+
+- **Status:** concluída em 03/12/2026 no código (branch `frente/z-fichas-nos-bastidores`); flag desligada em produção
+  até Boni decidir ligá-la (`[local]`).
+- **Origem:** pergunta de Boni de 03/12/2026 ("os cards estão vinculados à Mesa?"). O catálogo (2.086 fichas, 1.780 de
+  Matéria) está montado em produção, mas só era aplicado com a orientação (`guidance`) do botão "Me ajude a começar",
+  oculto no gelo pela regra do mínimo. Mesmo no fluxo guiado, a Matéria dependia de o planejador acertar o código
+  interno da ficha sem vê-lo.
+- **Objetivo:** todo pedido da Mesa recebe as fichas de Forma e de Matéria que se aplicam, escolhidas pelo servidor,
+  sem tela, botão, pergunta nem aviso ao usuário (decisão de Boni de 03/12/2026, opção "ligar nos bastidores").
+- **Escopo:** escolha determinística pelo texto (`rankPieces` sobre os rótulos do catálogo): Forma da peça pedida só em
+  `create_document`, desempatada pela área das Matérias; até 3 Matérias, uma por questão do plano. Pedido sem
+  orientação na v10 roda como v17 (v10 mais as fichas, perfil `1.18.0`); nas v11, v12, v14 e v15 sem orientação, o
+  mesmo vínculo. Flag `FORGELEX_DESK_BACKGROUND_SKILLS_ENABLED` (API), desligada por padrão: desligada, nada muda.
+- **Aceite:** testes da escolha, da v17, da v12 sem orientação, da flag na API e da ausência de nome, ID ou conteúdo
+  de ficha na entrega; lint, build, typecheck e Vitest verdes; revisão do `revisor-seguranca`. Ligar a flag em
+  produção é `[local]`, com autorização de Boni.
+- **Ao publicar e reverter:** desligar a flag vale só para execuções novas; a execução v17 já iniciada termina com as
+  fichas que vinculou. Voltar o deploy para revisão anterior a esta etapa exige antes não haver execução v17 em
+  andamento ou aguardando resposta: a revisão anterior não lê a v17 e essa execução falharia.
+
 ## 0. Como usar este plano
 
 1. **Uma PR por frente, um commit por etapa.** Cada etapa tem objetivo, dependências, arquivos, passos, verificação,

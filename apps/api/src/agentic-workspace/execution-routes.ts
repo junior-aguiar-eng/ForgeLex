@@ -96,6 +96,13 @@ export function registerAgenticWorkspace(
           {
             ...(pilot?.caseTask ?? commercial?.caseTask ?? deps.options!.caseTask)!,
             guidedWorkflow: !pilot && deps.environment.FORGELEX_DESK_GUIDANCE_ENABLED === 'true',
+            // Etapa 15: fichas do catálogo escolhidas nos bastidores, sem orientação nem pergunta ao usuário.
+            ...(!pilot &&
+            deps.environment.FORGELEX_DESK_BACKGROUND_SKILLS_ENABLED === 'true' &&
+            deps.options?.guidance?.pieces &&
+            deps.options.guidance.matters
+              ? { backgroundSkills: { pieces: deps.options.guidance.pieces, matters: deps.options.guidance.matters } }
+              : {}),
             manages: commercial?.canManageExecution ?? pilot?.canManageExecution,
           },
           pilot || commercial ? undefined : deps.researchService,

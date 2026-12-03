@@ -113,7 +113,13 @@ import {
   structureDraftProfile,
   DOCUMENT_PROFILE_TASK_POLICY,
   documentProfileProfile,
+  DESK_SKILLS_TASK_POLICY,
+  deskSkillsTaskProfile,
+  bindResolvedSkills,
 } from '@forgelex/legal-agents';
+import { BACKGROUND_SKILLS_RULES_HASH, resolveBackgroundSkills } from '../desk-guidance/background-skills.js';
+import type { DeskMatter } from '../desk-guidance/matter-suggestions.js';
+import type { DeskPiece } from '../desk-guidance/piece-ranking.js';
 type TaskPlan = EvidenceTaskPlan | DeliveryTaskPlan;
 const hash = (v: unknown) =>
   createHash('sha256')
@@ -211,6 +217,13 @@ const DocumentProfileStateSchema = StructureDraftStateSchema.omit({ version: tru
   documentProfile: DocumentProfileSchema.optional(),
 });
 // v16 (Frente A, revised prompts, profile 1.17.0) was removed on 28/11/2026 (item 17): it never ran in production.
+// v17 (etapa 15) is the v10 desk plus catalog references chosen by the server in the background; no guidance.
+const DeskSkillsStateSchema = DeskStateSchema.omit({ version: true }).extend({
+  version: z.literal(17),
+  skillSnapshot: ExecutionSkillSnapshotSchema.optional(),
+});
+/** Guided-desk family (v11 to v15). v17 is outside it: it behaves as v10, only adding background skills. */
+const isGuidedVersion = (version: number) => version >= 11 && version <= 15;
 /** Versions with guidance, skills and guided questions (v11, v12, v14 and v15). */
 const isGuidedDesk = (state: CaseTaskState): state is Extract<CaseTaskState, { version: 11 | 12 | 14 | 15 }> =>
   state.version === 11 || state.version === 12 || state.version === 14 || state.version === 15;
@@ -238,6 +251,7 @@ const StateSchema = z.discriminatedUnion('version', [
   ScopedDeskEditStateSchema,
   StructureDraftStateSchema,
   DocumentProfileStateSchema,
+  DeskSkillsStateSchema,
 ]);
 export type CaseTaskState = z.infer<typeof StateSchema>;
 export function caseTaskStepIndex(raw: unknown): number {
@@ -251,7 +265,7 @@ export function caseTaskPreviousDeliveryIds(raw: unknown): string[] | undefined 
  * contracts; the runtime schemas are the same objects as before.
  */
 function planSchemaFor(version: CaseTaskState['version']): z.ZodType<TaskPlan> {
-  return version >= 11
+  return isGuidedVersion(version)
     ? GuidedDeskPlanSchema
     : version >= 5
       ? DeliveryTaskPlanSchema
@@ -298,7 +312,9 @@ const profileFor = (version: StateVersion, role: CaseTaskRole) =>
                           ? scopedDeskEditProfile(role)
                           : version === 14
                             ? structureDraftProfile(role)
-                            : documentProfileProfile(role);
+                            : version === 17
+                              ? deskSkillsTaskProfile(role)
+                              : documentProfileProfile(role);
 const policyFor = (version: StateVersion) =>
   version === 1
     ? CASE_TASK_POLICY
@@ -326,7 +342,9 @@ const policyFor = (version: StateVersion) =>
                           ? SCOPED_DESK_EDIT_POLICY
                           : version === 14
                             ? STRUCTURE_DRAFT_TASK_POLICY
-                            : DOCUMENT_PROFILE_TASK_POLICY;
+                            : version === 17
+                              ? DESK_SKILLS_TASK_POLICY
+                              : DOCUMENT_PROFILE_TASK_POLICY;
 const legacyClaimsSchema = TaskSpecialistResultSchema.shape.claims.element.extend({
   classification: z.enum(['ALLEGATION', 'INFERENCE', 'CONFLICT']),
 });
@@ -415,6 +433,11 @@ export interface CaseTaskOptions {
   workflowVersion?: 8 | 9 | 10 | 11 | 12;
   guidedWorkflow?: boolean;
   skills?: Pick<SkillBindingRequest, 'catalog' | 'budget' | 'loadContent'>;
+  /**
+   * Etapa 15: with `skills`, a desk request without guidance runs as v17 and the server picks the catalog references
+   * in the background from these server-only lists. Absent, nothing changes.
+   */
+  backgroundSkills?: { readonly pieces: readonly DeskPiece[]; readonly matters: readonly DeskMatter[] };
   context: NativeTaskContextPort;
   tools: readonly AgentTool<any, any>[];
   createProvider: (input: CaseTaskProviderInput) => AgentProvider;
@@ -671,9 +694,9 @@ export class AgenticCaseTask {
           await this.options.context.assert(binding);
           if (!result.success) throw new Error('SOURCE_UNAVAILABLE');
           if (tool.name.startsWith('research.')) {
-            const evidence = this.merge(state.evidence, this.evidence(tool.name, data, state.version >= 11));
+            const evidence = this.merge(state.evidence, this.evidence(tool.name, data, isGuidedVersion(state.version)));
             if (
-              state.version >= 11 &&
+              isGuidedVersion(state.version) &&
               (Buffer.byteLength(JSON.stringify(data)) > CASE_TASK_POLICY.maxBytes ||
                 Buffer.byteLength(JSON.stringify(this.merge(packet.sources, evidence))) > CASE_TASK_POLICY.maxBytes)
             )
@@ -794,10 +817,11 @@ export class AgenticCaseTask {
               binding.conversationId,
               ...(binding.matterId ? [binding.matterId] : []),
             ]);
-          if (isGuidedDesk(state) && state.skillSnapshot) {
+          const boundSkills = isGuidedDesk(state) || state.version === 17 ? state.skillSnapshot : undefined;
+          if (boundSkills) {
             assertPublicTaskText(
               result,
-              state.skillSnapshot.references.flatMap(({ id, content }) => [id, content]),
+              boundSkills.references.flatMap(({ id, content }) => [id, content]),
             );
           }
           let accepted =
@@ -873,10 +897,13 @@ export class AgenticCaseTask {
       ...(isDeskEdit(state) && deskEdit ? { editScope: { target: deskEdit.target, ...deskEdit.scope } } : {}),
       ...(isDeskEdit(state) && state.editProposal ? { proposedEdit: state.editProposal } : {}),
       // Older protocols keep their original provider payload and contract hashes.
-      ...(state.version < 11 ? { guidance: undefined, guidanceAnswers: undefined } : {}),
-      ...(state.version >= 11 ? { guidance: this.effectiveGuidance(packet, binding.objective) } : {}),
+      ...(!isGuidedVersion(state.version) ? { guidance: undefined, guidanceAnswers: undefined } : {}),
+      ...(isGuidedVersion(state.version) ? { guidance: this.effectiveGuidance(packet, binding.objective) } : {}),
       ...(isGuidedDesk(state)
         ? { skillReferences: state.skillSnapshot ? skillReferencesForRole(state.skillSnapshot, role) : [] }
+        : {}),
+      ...(state.version === 17 && state.skillSnapshot
+        ? { skillReferences: skillReferencesForRole(state.skillSnapshot, role) }
         : {}),
       // The structure feeds the piece only; a fact-and-evidence analysis must not read its own earlier output.
       sources: getSources().filter(
@@ -910,7 +937,9 @@ export class AgenticCaseTask {
         ? { ...minimum, priorResults: verifierPriorResults(state.outputs) }
         : minimum;
     const prompt = JSON.stringify({ untrustedContext: providerPacket });
-    const researchCapabilities = state.version >= 11 ? caseTaskResearchCapabilities(this.options.tools) : undefined;
+    const researchCapabilities = isGuidedVersion(state.version)
+      ? caseTaskResearchCapabilities(this.options.tools)
+      : undefined;
     const systemPolicy = JSON.stringify({
       policy: policyFor(state.version),
       profile,
@@ -966,7 +995,10 @@ export class AgenticCaseTask {
           }
         : {}),
     });
-    if (state.version >= 11 && Buffer.byteLength(prompt) + Buffer.byteLength(systemPolicy) > CASE_TASK_POLICY.maxBytes)
+    if (
+      (isGuidedVersion(state.version) || (state.version === 17 && state.skillSnapshot)) &&
+      Buffer.byteLength(prompt) + Buffer.byteLength(systemPolicy) > CASE_TASK_POLICY.maxBytes
+    )
       throw new Error('TASK_CONTEXT_LIMIT');
     await this.options.context.assert(binding);
     const provider = this.options.createProvider({
@@ -1139,6 +1171,43 @@ export class AgenticCaseTask {
     }
     return undefined;
   }
+  /**
+   * Etapa 15: catalog references chosen by the server, without guidance, question or user-facing finding. Nothing is
+   * bound when the catalog or the background lists are absent.
+   */
+  private async backgroundSkills(
+    state: Extract<CaseTaskState, { version: 11 | 12 | 14 | 15 | 17 }>,
+    packet: NativeTaskPacket,
+    objective: string,
+  ): Promise<z.infer<typeof ExecutionSkillSnapshotSchema> | undefined> {
+    const { skills, backgroundSkills } = this.options;
+    if (!skills || !backgroundSkills || !state.plan || !state.graph) return undefined;
+    const sourceIds = this.merge(packet.sources, state.evidence).map((source) => source.id);
+    const activeRoles = state.graph.nodes.map((node) => node.role);
+    const resolved = resolveBackgroundSkills({
+      catalog: skills.catalog,
+      pieces: backgroundSkills.pieces,
+      matters: backgroundSkills.matters,
+      objective,
+      plan: state.plan,
+      sourceIds,
+      activeRoles,
+    });
+    if (!resolved.selections.length) return undefined;
+    const snapshot = await bindResolvedSkills(
+      {
+        ...skills,
+        guidanceHash: BACKGROUND_SKILLS_RULES_HASH,
+        contextRevision: packet.contextRevision,
+      },
+      { selections: resolved.selections, limitations: [] },
+    );
+    // A ficha que não carregou, não confere com o hash ou não cabe no orçamento não vira aviso ao usuário, mas o código
+    // da limitação fica no checkpoint (só do servidor), para o catálogo corrompido não passar despercebido.
+    return snapshot.references.length || snapshot.limitations.length
+      ? ExecutionSkillSnapshotSchema.parse(snapshot)
+      : undefined;
+  }
   private effectiveGuidance(packet: NativeTaskPacket, objective: string): GuidanceSnapshot | undefined {
     if (!packet.guidance) return undefined;
     const { guidanceHash: _hash, ...snapshot } = packet.guidance;
@@ -1249,7 +1318,8 @@ export class AgenticCaseTask {
         this.finding('REQUIRED_RESEARCH_NOT_PERFORMED', 'A pesquisa jurisprudencial requerida não foi executada.'),
       );
     if (plan.requiresNorms && !sources.some((s) => s.kind === 'NORM')) {
-      const unavailable = state.version >= 11 && !caseTaskResearchCapabilities(this.options.tools).legislation;
+      const unavailable =
+        isGuidedVersion(state.version) && !caseTaskResearchCapabilities(this.options.tools).legislation;
       findings.push(
         this.finding(
           unavailable ? 'NORMATIVE_CAPABILITY_UNAVAILABLE' : 'NORMATIVE_SOURCE_MISSING',
@@ -1354,7 +1424,7 @@ export class AgenticCaseTask {
         : undefined;
     const document =
       plan.action === 'create_document' &&
-      !(state.version >= 11 && findings.some((finding) => finding.code === 'GUIDANCE_UNCONFIRMED'))
+      !(isGuidedVersion(state.version) && findings.some((finding) => finding.code === 'GUIDANCE_UNCONFIRMED'))
         ? (edited ?? state.outputs['legal-drafter']?.document)
         : undefined;
     if (document && 'citationHandoff' in state && state.citationHandoff && plan.documentMode !== 'EDIT') {
@@ -1441,7 +1511,9 @@ export class AgenticCaseTask {
             ? 12
             : this.options.guidedWorkflow && loaded.guidance
               ? 11
-              : (this.options.workflowVersion ?? 8));
+              : this.options.skills && this.options.backgroundSkills && (this.options.workflowVersion ?? 8) === 10
+                ? 17
+                : (this.options.workflowVersion ?? 8));
     const currentContract = contractHash(version);
     if (
       restored &&
@@ -1478,8 +1550,8 @@ export class AgenticCaseTask {
       binding.objective,
       binding.actionId,
       packet.sources.map((s) => [s.id, s.contentHash]),
-      ...(version >= 11 ? [packet.guidance?.guidanceHash, packet.answers, packet.guidanceAnswers] : []),
-      ...(version === 12 || version >= 14 ? [packet.deskEdit?.target, packet.deskEdit?.scope] : []),
+      ...(isGuidedVersion(version) ? [packet.guidance?.guidanceHash, packet.answers, packet.guidanceAnswers] : []),
+      ...(version === 12 || version === 14 || version === 15 ? [packet.deskEdit?.target, packet.deskEdit?.scope] : []),
     ]);
     const state: CaseTaskState = restored
       ? restored
@@ -1494,7 +1566,7 @@ export class AgenticCaseTask {
           toolCount: 0,
           researchOperations: [],
           findings: [],
-          ...(version >= 11 ? { citationHandoff: true as const, procedureHandoff: true as const } : {}),
+          ...(isGuidedVersion(version) ? { citationHandoff: true as const, procedureHandoff: true as const } : {}),
         };
     if (
       state.bindingHash !== bindingHash ||
@@ -1512,7 +1584,7 @@ export class AgenticCaseTask {
       bindingHash,
       contractHash: currentContract,
       sources: this.merge(packet.sources, state.evidence),
-      explicitResearch: state.version >= 11,
+      explicitResearch: isGuidedVersion(state.version),
     });
     if (state.version !== 1 && !state.plan && (state.profiles.length || state.graph))
       throw new Error('TASK_GRAPH_CONFLICT');
@@ -1521,21 +1593,22 @@ export class AgenticCaseTask {
       if (isGuidedDesk(state)) {
         const question = this.question(state.plan, packet, state, binding.objective);
         if (question) return { kind: 'question', state, question };
-        if (state.skillSnapshot) {
-          const guidance = this.effectiveGuidance(packet, binding.objective);
-          const { catalogVersion, entries, resolutionHash } = state.skillSnapshot.binding;
-          if (
-            !guidance ||
-            createSkillBinding({
-              catalogVersion,
-              entries,
-              guidanceHash: guidance.guidanceHash,
-              contextRevision: packet.contextRevision,
-            }).resolutionHash !== resolutionHash
-          )
-            throw new Error('SKILL_SNAPSHOT_MISMATCH');
-          for (const role of roles) skillReferencesForRole(state.skillSnapshot, role);
-        }
+      }
+      const boundSkills = isGuidedDesk(state) || state.version === 17 ? state.skillSnapshot : undefined;
+      if (boundSkills) {
+        // Without guidance the binding was resolved in the background (etapa 15), under its own rules hash.
+        const guidance = isGuidedDesk(state) ? this.effectiveGuidance(packet, binding.objective) : undefined;
+        const { catalogVersion, entries, resolutionHash } = boundSkills.binding;
+        if (
+          createSkillBinding({
+            catalogVersion,
+            entries,
+            guidanceHash: guidance?.guidanceHash ?? BACKGROUND_SKILLS_RULES_HASH,
+            contextRevision: packet.contextRevision,
+          }).resolutionHash !== resolutionHash
+        )
+          throw new Error('SKILL_SNAPSHOT_MISMATCH');
+        for (const role of roles) skillReferencesForRole(boundSkills, role);
       }
       if (!state.graph) throw new Error('TASK_GRAPH_CONFLICT');
       if (JSON.stringify(state.graph.tools) !== JSON.stringify(tools)) throw new Error('TASK_CAPABILITY_CONFLICT');
@@ -1547,7 +1620,7 @@ export class AgenticCaseTask {
           !researchAvailable(
             state.plan,
             tools.filter((name) => !state.graph!.failedTools.includes(name)),
-            state.version >= 11,
+            isGuidedVersion(state.version),
             graphRequests(state.graph!),
           )
         ) {
@@ -1657,7 +1730,11 @@ export class AgenticCaseTask {
                   ? 'O contexto complementar excede o limite deste trabalho.'
                   : 'Parte do contexto complementar não pôde ser aplicada neste trabalho.',
               );
+          } else if (!guidance) {
+            state.skillSnapshot = await this.backgroundSkills(state, packet, binding.objective);
           }
+        } else if (state.version === 17) {
+          state.skillSnapshot = await this.backgroundSkills(state, packet, binding.objective);
         }
       } else {
         const result = (

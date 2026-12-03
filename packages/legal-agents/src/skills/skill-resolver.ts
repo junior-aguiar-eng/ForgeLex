@@ -31,20 +31,21 @@ export type SkillResolutionLimitation =
   | { code: 'MATTER_UNAVAILABLE'; issueId: string }
   | { code: 'MATTER_CONFLICT'; issueId: string; skillIds: string[] };
 
-type Selection = {
+/** One chosen skill, the roles that read it and why it was chosen. */
+export type SkillSelection = {
   skill: SkillCatalogEntry;
   roles: CaseTaskRole[];
   reason: SkillReason;
 };
 
 export function resolveDeskSkills(input: DeskSkillRequest): {
-  selections: Selection[];
+  selections: SkillSelection[];
   limitations: SkillResolutionLimitation[];
 } {
   const guidance = GuidanceSnapshotSchema.parse(input.guidance);
   const activeRoles = new Set(input.activeRoles);
   const sources = new Set(input.sourceIds);
-  const selections = new Map<string, Selection>();
+  const selections = new Map<string, SkillSelection>();
   const limitations: SkillResolutionLimitation[] = [];
   const eligible = input.catalog.entries.filter(
     (skill) => skill.status === 'eligible' && skill.roles.some((role) => activeRoles.has(role)),
