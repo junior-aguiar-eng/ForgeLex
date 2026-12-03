@@ -33,7 +33,6 @@ _Atualizado em 2026-12-03._
 
 ## Pendências
 
-- Incluir `FORGELEX_DESK_BACKGROUND_SKILLS_ENABLED=false` no `.env.example` (Boni: o `deny` do projeto bloqueia `.env*`).
 - Push da branch e PR da frente, com autorização de Boni.
 - Ligar a flag em produção (`[local]`, autorização de Boni). Desligar vale só para execuções novas; voltar o deploy
   para antes desta etapa exige não haver execução v17 em andamento.
