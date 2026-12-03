@@ -1,21 +1,26 @@
 import { describe, expect, it } from 'vitest';
 import { createSkillCatalog } from '@forgelex/legal-agents';
-import { MAX_BACKGROUND_MATTERS, resolveBackgroundSkills } from './background-skills.js';
+import {
+  MAX_BACKGROUND_MATTERS,
+  backgroundSkillAreas,
+  listBackgroundSkills,
+  resolveBackgroundSkills,
+} from './background-skills.js';
 
-const hash = 'a'.repeat(64);
-const matter = (topic: string, area = 'familia') => ({
+const contentHash = 'a'.repeat(64);
+const matter = (topic: string, area: string, status: 'eligible' | 'pending' = 'eligible') => ({
   id: `m-${topic}`,
   version: 1,
-  status: 'eligible' as const,
+  status,
   kind: 'MATTER' as const,
   area,
   topic,
   roles: ['matter-analyst'],
-  contentHash: hash,
+  contentHash,
   byteLength: 10,
 });
-const form = (id: string, documentType: string, areas: string[], transversal = false) => ({
-  id,
+const form = (documentType: string, areas: string[], transversal = false) => ({
+  id: `f-${documentType}`,
   version: 1,
   status: 'eligible' as const,
   kind: 'FORM' as const,
@@ -23,180 +28,87 @@ const form = (id: string, documentType: string, areas: string[], transversal = f
   documentType,
   ...(transversal ? { transversal: true } : {}),
   roles: ['legal-drafter'],
-  contentHash: hash,
+  contentHash,
   byteLength: 10,
 });
 const matters = [
-  { id: 'alimentos-gravidicos', label: 'Alimentos gravídicos', area: 'familia' },
-  { id: 'guarda-compartilhada', label: 'Guarda compartilhada', area: 'familia' },
-  { id: 'usucapiao-extraordinaria', label: 'Usucapião extraordinária', area: 'civel' },
-  { id: 'dano-moral-bancario', label: 'Dano moral bancário', area: 'consumidor' },
+  { id: 'vicio-produto', label: 'Vício do produto', area: 'consumidor' },
+  { id: 'voo-cancelado', label: 'Voo cancelado', area: 'consumidor' },
+  { id: 'negativacao', label: 'Negativação indevida', area: 'consumidor' },
+  { id: 'cobranca', label: 'Cobrança indevida', area: 'consumidor' },
+  { id: 'horas-extras', label: 'Horas extras', area: 'trabalho' },
 ];
 const catalog = createSkillCatalog({
   version: 'v1',
   entries: [
-    ...matters.map((item) => matter(item.id, item.area)),
-    form('f-inicial-familia', 'peticao-inicial', ['familia']),
-    form('f-inicial-civel', 'peticao-inicial', ['civel']),
-    form('f-contestacao', 'contestacao', [], true),
+    ...matters.map(({ id, area }) => matter(id, area)),
+    matter('pendente', 'consumidor', 'pending'),
+    form('inicial-consumo', ['consumidor']),
+    form('reclamacao', ['trabalho']),
+    form('replica', [], true),
   ],
 });
 const pieces = [
-  { id: 'peticao-inicial', label: 'Petição inicial', areas: ['familia', 'civel'], transversal: false, triggers: [] },
-  { id: 'contestacao', label: 'Contestação', areas: [], transversal: true, triggers: [] },
-];
-const base = {
-  catalog,
-  pieces,
-  matters,
-  sourceIds: ['user:1'],
-  activeRoles: ['matter-analyst', 'legal-drafter'] as const,
-};
-const ids = (result: ReturnType<typeof resolveBackgroundSkills>) => result.selections.map(({ skill }) => skill.id);
+  { id: 'inicial-consumo', label: 'Petição inicial consumerista' },
+  { id: 'reclamacao', label: 'Reclamação trabalhista' },
+  { id: 'replica', label: 'Réplica' },
+].map((piece) => ({ ...piece, areas: [], transversal: false, triggers: [] }));
+const list = (areas: string[], maxBytes = 10_000) =>
+  listBackgroundSkills({ catalog, pieces, matters, areas, maxBytes });
+const resolve = (skillIds: string[], input: Partial<Parameters<typeof resolveBackgroundSkills>[0]> = {}) =>
+  resolveBackgroundSkills({
+    catalog,
+    skillIds,
+    plan: { action: 'create_document', issues: [{ id: 'q1', sourceIds: ['user:1', 'fora'] }] },
+    sourceIds: ['user:1'],
+    activeRoles: ['matter-analyst', 'legal-drafter'],
+    ...input,
+  }).selections;
+const ids = (selections: ReturnType<typeof resolve>) => selections.map(({ skill }) => skill.id);
 
-describe('resolveBackgroundSkills (etapa 15)', () => {
-  it('liga a Matéria à questão do plano, com as fontes autorizadas', () => {
-    const result = resolveBackgroundSkills({
-      ...base,
-      objective: 'Quero entender o caso',
-      plan: {
-        action: 'research_question',
-        issues: [{ id: 'q1', statement: 'Cabem alimentos gravídicos?', sourceIds: ['user:1', 'fora'] }],
-      },
-    });
-    expect(ids(result)).toEqual(['m-alimentos-gravidicos']);
-    expect(result.selections[0].reason).toEqual({
-      kind: 'MATTER',
-      area: 'familia',
-      topic: 'alimentos-gravidicos',
-      issues: [{ id: 'q1', sourceIds: ['user:1'] }],
-    });
-    expect(result.selections[0].roles).toEqual(['matter-analyst']);
+describe('fichas nos bastidores (etapa 15)', () => {
+  it('lista só as fichas elegíveis da área, com as Formas transversais', () => {
+    expect(backgroundSkillAreas(catalog)).toEqual(['consumidor', 'trabalho']);
+    const result = list(['consumidor', 'consumidor', 'inexistente']);
+    expect([...result.matters].sort()).toEqual([
+      'm-cobranca: Cobrança indevida',
+      'm-negativacao: Negativação indevida',
+      'm-vicio-produto: Vício do produto',
+      'm-voo-cancelado: Voo cancelado',
+    ]);
+    expect([...result.forms].sort()).toEqual(['f-inicial-consumo: Petição inicial consumerista', 'f-replica: Réplica']);
+    expect(list(['inexistente'])).toEqual({ matters: [], forms: [] });
   });
 
-  it('desempata a Forma pela área das Matérias escolhidas', () => {
-    const result = resolveBackgroundSkills({
-      ...base,
-      objective: 'Petição inicial de usucapião extraordinária',
-      plan: {
-        action: 'create_document',
-        documentType: 'Petição inicial',
-        issues: [{ id: 'q1', statement: 'Usucapião extraordinária do imóvel', sourceIds: ['user:1'] }],
-      },
-    });
-    expect(ids(result)).toEqual(['f-inicial-civel', 'm-usucapiao-extraordinaria']);
-  });
-
-  it('sem área que desempate, não escolhe Forma entre duas da mesma peça', () => {
-    const result = resolveBackgroundSkills({
-      ...base,
-      objective: 'Petição inicial',
-      plan: { action: 'create_document', issues: [] },
-    });
-    expect(ids(result)).toEqual([]);
-  });
-
-  it('sem área conhecida, não usa a única Forma de outra área', () => {
-    const single = createSkillCatalog({
-      version: 'v3',
-      entries: [form('f-inicial-trabalhista', 'peticao-inicial', ['trabalho'])],
-    });
-    const result = resolveBackgroundSkills({
-      ...base,
-      catalog: single,
-      objective: 'Petição inicial',
-      plan: { action: 'create_document', issues: [] },
-    });
-    expect(ids(result)).toEqual([]);
-  });
-
-  it('usa a Forma transversal quando é a única da peça', () => {
-    const result = resolveBackgroundSkills({
-      ...base,
-      objective: 'Preciso de uma contestação',
-      plan: { action: 'create_document', issues: [] },
-    });
-    expect(ids(result)).toEqual(['f-contestacao']);
-    expect(result.selections[0].reason).toEqual({
-      kind: 'FORM',
-      area: 'transversal',
-      documentType: 'contestacao',
-      transversal: true,
+  it('deixa de fora, inteira, a área que não cabe', () => {
+    expect(list(['consumidor', 'trabalho'], 130)).toEqual({
+      matters: ['m-horas-extras: Horas extras'],
+      forms: ['f-reclamacao: Reclamação trabalhista', 'f-replica: Réplica'],
     });
   });
 
-  it('não escolhe Forma quando o trabalho não redige peça', () => {
-    const result = resolveBackgroundSkills({
-      ...base,
-      objective: 'Revisar a contestação',
-      plan: { action: 'review_text', issues: [] },
+  it('vincula as fichas indicadas às questões do plano, só com fontes autorizadas', () => {
+    const selections = resolve(['m-vicio-produto', 'f-inicial-consumo']);
+    expect(ids(selections)).toEqual(['f-inicial-consumo', 'm-vicio-produto']);
+    expect(selections[0]).toMatchObject({ roles: ['legal-drafter'], reason: { kind: 'FORM', area: 'consumidor' } });
+    expect(selections[1]).toMatchObject({
+      roles: ['matter-analyst'],
+      reason: { kind: 'MATTER', area: 'consumidor', issues: [{ id: 'q1', sourceIds: ['user:1'] }] },
     });
-    expect(ids(result)).toEqual([]);
   });
 
-  it(`limita a ${MAX_BACKGROUND_MATTERS} Matérias e junta questões da mesma Matéria`, () => {
-    const result = resolveBackgroundSkills({
-      ...base,
-      objective: 'Vários temas',
-      plan: {
-        action: 'research_question',
-        issues: [
-          { id: 'q1', statement: 'Alimentos gravídicos', sourceIds: ['user:1'] },
-          { id: 'q2', statement: 'Valor dos alimentos gravídicos', sourceIds: [] },
-          { id: 'q3', statement: 'Guarda compartilhada', sourceIds: [] },
-          { id: 'q4', statement: 'Usucapião extraordinária', sourceIds: [] },
-          { id: 'q5', statement: 'Dano moral bancário', sourceIds: [] },
-        ],
-      },
-    });
-    expect(result.selections.filter(({ skill }) => skill.kind === 'MATTER')).toHaveLength(MAX_BACKGROUND_MATTERS);
-    const alimentos = result.selections.find(({ skill }) => skill.id === 'm-alimentos-gravidicos')!;
-    expect(alimentos.reason).toMatchObject({ issues: [{ id: 'q1' }, { id: 'q2' }] });
-    expect(ids(result)).not.toContain('m-dano-moral-bancario');
+  it('ignora ficha inventada, pendente, repetida ou de papel inativo', () => {
+    expect(ids(resolve(['x', 'm-pendente', ' m-voo-cancelado', 'm-voo-cancelado']))).toEqual(['m-voo-cancelado']);
+    expect(resolve(['m-voo-cancelado'], { activeRoles: ['legal-drafter'] })).toEqual([]);
   });
 
-  it('sem questões no plano, o próprio pedido serve de questão', () => {
-    const result = resolveBackgroundSkills({
-      ...base,
-      objective: 'Dúvida sobre guarda compartilhada',
-      plan: { action: 'research_question', issues: [] },
-    });
-    expect(ids(result)).toEqual(['m-guarda-compartilhada']);
-  });
-
-  it('ignora ficha pendente e ficha de papel inativo', () => {
-    const pending = createSkillCatalog({
-      version: 'v2',
-      entries: [{ ...matter('alimentos-gravidicos'), status: 'pending' }, matter('guarda-compartilhada')],
-    });
-    expect(
-      ids(
-        resolveBackgroundSkills({
-          ...base,
-          catalog: pending,
-          objective: 'Alimentos gravídicos',
-          plan: { action: 'research_question', issues: [] },
-        }),
-      ),
-    ).toEqual([]);
-    expect(
-      ids(
-        resolveBackgroundSkills({
-          ...base,
-          activeRoles: ['legal-drafter'],
-          objective: 'Guarda compartilhada',
-          plan: { action: 'research_question', issues: [] },
-        }),
-      ),
-    ).toEqual([]);
-  });
-
-  it('pedido sem relação com o catálogo não traz ficha', () => {
-    const result = resolveBackgroundSkills({
-      ...base,
-      objective: 'Qual o prazo do recurso ordinário trabalhista?',
-      plan: { action: 'research_question', issues: [] },
-    });
-    expect(ids(result)).toEqual([]);
+  it('limita as Matérias e aceita uma única Forma, só para redigir', () => {
+    const all = [...matters.map(({ id }) => `m-${id}`), 'f-inicial-consumo', 'f-replica'];
+    const selections = resolve(all);
+    expect(selections.filter(({ skill }) => skill.kind === 'MATTER')).toHaveLength(MAX_BACKGROUND_MATTERS);
+    expect(selections.filter(({ skill }) => skill.kind === 'FORM').map(({ skill }) => skill.id)).toEqual([
+      'f-inicial-consumo',
+    ]);
+    expect(resolve(['f-replica'], { plan: { action: 'review_text', issues: [] } })).toEqual([]);
   });
 });

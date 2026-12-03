@@ -104,6 +104,10 @@ async function fixture(
             requiresNorms: false,
             requiresProcedure: ask,
             issues: [{ id: 'goal', statement: 'Objetivo', sourceIds: sourceId ? [sourceId] : [] }],
+            // Só há o que indicar quando o planejador recebe a lista de fichas.
+            ...(registry.list().some((tool: any) => tool.name === 'task.list_references')
+              ? { referenceIds: ['materia-objetivo'] }
+              : {}),
             gaps:
               ask && !packet.answers.length
                 ? [

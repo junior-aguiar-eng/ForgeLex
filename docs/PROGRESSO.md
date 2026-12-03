@@ -4,51 +4,45 @@ _Atualizado em 2026-12-03._
 
 ## Etapa atual
 
-15 - Fichas do catálogo aplicadas nos bastidores (status: concluída no código; flag desligada em produção)
+15 - Fichas do catálogo aplicadas nos bastidores (status: em andamento; código pronto, falta conferir o modelo real)
 
 ## Branch
 
-`frente/z-fichas-nos-bastidores`, a partir do `main` em `1b8d51b`. Local, sem push e sem PR.
+`frente/z-fichas-nos-bastidores`, PR #233 em rascunho.
 
 ## O que foi feito
 
-- Diagnóstico (03/12): o catálogo (2.086 fichas, 1.780 de Matéria) está montado em produção, mas não chegava à Mesa do
-  gelo, porque só era aplicado com a orientação do botão "Me ajude a começar", oculto pela regra do mínimo.
-- Etapa 15: o servidor escolhe as fichas sem perguntar nada (`desk-guidance/background-skills.ts`): a Forma da peça só
-  em `create_document`, desempatada pela área das Matérias e, sem área, só a transversal; até 3 Matérias, uma por
-  questão do plano. Pedido sem orientação na v10 roda como v17 (perfil `1.18.0`); nas v11, v12, v14 e v15 sem
-  orientação, o mesmo vínculo. Flag `FORGELEX_DESK_BACKGROUND_SKILLS_ENABLED` (API), no relatório de flags do deploy.
-- Revisão de segurança (agente com as regras do `revisor-seguranca`): 7 achados; corrigidos o guarda de texto público
-  na v17, a retomada das guiadas sem orientação, a conferência do vínculo na v17, o limite de tamanho, a Forma de outra
-  área e o rastro da ficha que falha (código no checkpoint). O cuidado com reversão foi registrado no plano.
-- Verificação: build, typecheck, lint e formatação limpos; Vitest de `legal-agents`, `legal-workflows`, `apps/api` e
-  fronteira com 1.416 testes passando (um estouro de tempo sob carga em `execution-routes.test.ts`, que passa isolado);
-  roteiro de deploy 68/68. Na suíte completa no Windows, `scripts/phase8/export-global-stj.test.ts` falha por exigir
-  POSIX; o arquivo não foi tocado.
+- Etapa 15: pedido sem orientação recebe fichas do catálogo sem tela, botão nem pergunta (v17 e guiadas sem orientação),
+  atrás de `FORGELEX_DESK_BACKGROUND_SKILLS_ENABLED`.
+- Correção da escolha (03/12): a seleção por palavras acertou 2 de 7 pedidos com o catálogo real. Agora o planejador
+  consulta a lista de fichas da área e indica as que servem, ou nenhuma; o servidor confere a indicação.
+- O guarda de texto público deixou de barrar ficha cujo id é palavra comum (`teletrabalho`), que faria a entrega falhar.
+- Verificação: Vitest de `legal-agents`, `legal-workflows`, `apps/api/src/agentic-workspace` e fronteira, typecheck e lint
+  limpos. Com o catálogo real, a ficha esperada apareceu na lista em 25 de 26 pedidos variados. Isso prova que a ficha
+  certa é oferecida, não que o modelo a escolhe.
 
 ## Decisões
 
-- Boni, 03/12/2026: aplicar as fichas nos bastidores (opção 2), sem tela, botão, pergunta nem aviso ao usuário.
-- v17 nova, e não reaproveitar a v11: a v11 faz perguntas guiadas, que a regra do mínimo proíbe.
+- Boni, 03/12/2026: aplicar as fichas nos bastidores, sem tela, botão, pergunta nem aviso ao usuário; e deixar a escolha
+  com a IA que planeja o pedido.
 
 ## Pendências
 
-- Push da branch e PR da frente, com autorização de Boni.
-- Ligar a flag em produção (`[local]`, autorização de Boni). Desligar vale só para execuções novas; voltar o deploy
-  para antes desta etapa exige não haver execução v17 em andamento.
+- Conferir as escolhas do modelo real (chave do provedor e gasto, com Boni) antes de propor o merge.
+- Merge, deploy e flag em produção (`[local]`, autorização de Boni). Desligar vale só para execuções novas; voltar o
+  deploy para antes desta etapa exige não haver execução v17 em andamento.
 - Herdadas: uso autenticado de Boni em produção (Mesa sem Pasta e "Excluir de vez"); não reverter para antes de
   `f3da757` depois da primeira exclusão de conversa; dívidas da etapa 14; leitor de tela real e região `status` sem nome;
   contêiner PostgreSQL local de teste (`docker compose down`); etapa 03 só a partir de 12/12/2026 às 01:34 UTC.
 
 ## Próximo passo
 
-Boni autoriza o push de `frente/z-fichas-nos-bastidores` e a abertura da PR; com a CI verde e o merge, decide quando
-ligar `FORGELEX_DESK_BACKGROUND_SKILLS_ENABLED=true` na API de produção.
+Rodar a conferência com o modelo real; se as escolhas forem boas, propor o merge da PR #233 a Boni.
 
 ## Arquivos-chave
 
-- `packages/legal-workflows/src/desk-guidance/background-skills.ts`: a escolha das fichas.
-- `packages/legal-workflows/src/agentic-case-task/case-task.ts`: v17, vínculo, retomada e guarda do texto público.
+- `packages/legal-workflows/src/desk-guidance/background-skills.ts`: lista e conferência das fichas.
+- `packages/legal-workflows/src/agentic-case-task/case-task.ts`: `task.list_references`, `referencePolicy` e vínculo.
 - `packages/legal-agents/src/agentic-desk-skills.ts`: perfil `1.18.0`.
 - `apps/api/src/agentic-workspace/execution-routes.ts`: a flag.
 - [plano](PLANO.md), etapa 15.

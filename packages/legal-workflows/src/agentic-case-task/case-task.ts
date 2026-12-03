@@ -59,6 +59,7 @@ import {
   type DocumentProfile,
   StructureUseSchema,
   type StructureUse,
+  MAX_COMMERCIAL_REQUEST_BYTES,
 } from '@forgelex/domain';
 import {
   DESK_TASK_POLICY,
@@ -117,7 +118,13 @@ import {
   deskSkillsTaskProfile,
   bindResolvedSkills,
 } from '@forgelex/legal-agents';
-import { BACKGROUND_SKILLS_RULES_HASH, resolveBackgroundSkills } from '../desk-guidance/background-skills.js';
+import {
+  BACKGROUND_SKILLS_RULES_HASH,
+  MAX_BACKGROUND_LIST_BYTES,
+  backgroundSkillAreas,
+  listBackgroundSkills,
+  resolveBackgroundSkills,
+} from '../desk-guidance/background-skills.js';
 import type { DeskMatter } from '../desk-guidance/matter-suggestions.js';
 import type { DeskPiece } from '../desk-guidance/piece-ranking.js';
 type TaskPlan = EvidenceTaskPlan | DeliveryTaskPlan;
@@ -222,6 +229,10 @@ const DeskSkillsStateSchema = DeskStateSchema.omit({ version: true }).extend({
   version: z.literal(17),
   skillSnapshot: ExecutionSkillSnapshotSchema.optional(),
 });
+/** Room kept in the provider request for instructions, tool schemas and the planner's own turns. */
+const REFERENCE_REQUEST_RESERVE_BYTES = 24_000;
+/** A one-word id ("teletrabalho") is ordinary vocabulary, not a leak: guarding it would refuse a legitimate text. */
+const privateSkillIds = (ids: readonly string[]) => ids.filter((id) => id.includes('-'));
 /** Guided-desk family (v11 to v15). v17 is outside it: it behaves as v10, only adding background skills. */
 const isGuidedVersion = (version: number) => version >= 11 && version <= 15;
 /** Versions with guidance, skills and guided questions (v11, v12, v14 and v15). */
@@ -575,7 +586,10 @@ export class AgenticCaseTask {
     packet: NativeTaskPacket,
     signal: AbortSignal,
     node?: GraphNode,
+    /** Filled with the catalog references the planner picked; never stored in the plan (etapa 15). */
+    pickedSkillIds: string[] = [],
   ) {
+    const references = role === 'legal-orchestrator' ? this.backgroundCatalog(state, packet) : undefined;
     const supportTargets = eligibleSupportTargets(
       state.outputs,
       this.merge(packet.sources, state.evidence),
@@ -638,7 +652,12 @@ export class AgenticCaseTask {
             : resultFor(state.version),
       schema =
         role === 'legal-orchestrator'
-          ? planSchemaFor(state.version)
+          ? references
+            ? // Lenient on purpose: an invalid pick is dropped by the server, never an error for the user.
+              (isGuidedVersion(state.version) ? GuidedDeskPlanSchema : DeliveryTaskPlanSchema).extend({
+                referenceIds: z.array(z.string()).optional(),
+              })
+            : planSchemaFor(state.version)
           : role === 'legal-drafter'
             ? scopedEdit
               ? z
@@ -781,6 +800,7 @@ export class AgenticCaseTask {
             procedureChecks: checks,
             structureUse: proposedUse,
             documentProfile: proposedProfile,
+            referenceIds,
             ...parsed
           } = result as typeof result & {
             editProposal?: DeskEditProposal;
@@ -788,6 +808,7 @@ export class AgenticCaseTask {
             procedureChecks?: z.infer<typeof ProcedureChecksSchema>;
             structureUse?: StructureUse;
             documentProfile?: DocumentProfile;
+            referenceIds?: string[];
           };
           if (state.version === 15 && role === 'matter-analyst' && proposedProfile) documentProfile = proposedProfile;
           if (state.version === 14 && role === 'legal-drafter' && proposedUse?.length) {
@@ -821,9 +842,10 @@ export class AgenticCaseTask {
           if (boundSkills) {
             assertPublicTaskText(
               result,
-              boundSkills.references.flatMap(({ id, content }) => [id, content]),
+              boundSkills.references.flatMap(({ id, content }) => [...privateSkillIds([id]), content]),
             );
           }
+          if (referenceIds) assertPublicTaskText(parsed, privateSkillIds(referenceIds));
           let accepted =
             state.version >= 7 && role !== 'legal-orchestrator'
               ? scopeTaskResult(
@@ -886,6 +908,7 @@ export class AgenticCaseTask {
               throw new Error('SUPPORT_CHECK_INVALID');
           }
           submitted = accepted;
+          if (references) pickedSkillIds.push(...(referenceIds ?? []));
           if (procedureTargets.length) procedureChecks = checks ?? [];
           return { success: true, data: { accepted: true as const } };
         },
@@ -937,6 +960,28 @@ export class AgenticCaseTask {
         ? { ...minimum, priorResults: verifierPriorResults(state.outputs) }
         : minimum;
     const prompt = JSON.stringify({ untrustedContext: providerPacket });
+    // What is left of the provider request once the context, the instructions and the tool schemas are in it.
+    let referenceRoom = references
+      ? Math.min(
+          MAX_BACKGROUND_LIST_BYTES,
+          MAX_COMMERCIAL_REQUEST_BYTES - REFERENCE_REQUEST_RESERVE_BYTES - Buffer.byteLength(JSON.stringify(prompt)),
+        )
+      : 0;
+    if (references && referenceRoom > 0)
+      registry.register(
+        wrap({
+          name: 'task.list_references',
+          description: `Lista as fichas internas de apoio (id e assunto) das áreas pedidas, da mais importante para a menos. Áreas: ${backgroundSkillAreas(references.catalog).join(', ')}.`,
+          impactLevel: 'L0_OBSERVATION',
+          inputSchema: z.strictObject({ areas: z.array(z.string()) }),
+          outputSchema: z.strictObject({ matters: z.array(z.string()), forms: z.array(z.string()) }),
+          execute: async ({ areas }: { areas: string[] }) => {
+            const data = listBackgroundSkills({ ...references, areas, maxBytes: referenceRoom });
+            referenceRoom -= Buffer.byteLength(JSON.stringify(data));
+            return { success: true, data };
+          },
+        }),
+      );
     const researchCapabilities = isGuidedVersion(state.version)
       ? caseTaskResearchCapabilities(this.options.tools)
       : undefined;
@@ -981,6 +1026,12 @@ export class AgenticCaseTask {
             researchCapabilities,
             researchPolicy:
               'Classifique as necessidades do pedido. Declare limitações de ferramentas indisponíveis e preserve as necessidades no plano. Não substitua texto normativo por jurisprudência ou conhecimento de memória.',
+          }
+        : {}),
+      ...(references && referenceRoom > 0
+        ? {
+            referencePolicy:
+              'Antes de task.submit, se o pedido tratar de tema jurídico, chame task.list_references uma única vez com a área do direito material do caso e, para redigir peça, também a área processual (no máximo duas áreas). Em referenceIds informe os ids exatos das fichas que tratam diretamente do caso: até três de matters e, somente para redigir peça, uma de forms, a mais específica para a peça e a área. Na dúvida, ou se nenhuma servir, deixe referenceIds vazio: ficha errada é pior do que nenhuma. Não pergunte nada ao usuário sobre isso e não cite fichas nem ids em nenhum outro campo.',
           }
         : {}),
       ...(role === 'legal-orchestrator' && binding.actionId === 'research_question' && researchCapabilities?.caseLaw
@@ -1171,14 +1222,21 @@ export class AgenticCaseTask {
     }
     return undefined;
   }
+  /** Catalog the planner may consult: only for desk requests without guidance (etapa 15). */
+  private backgroundCatalog(state: CaseTaskState, packet: NativeTaskPacket) {
+    const { skills, backgroundSkills } = this.options;
+    if (!skills || !backgroundSkills) return undefined;
+    if (state.version !== 17 && !(isGuidedDesk(state) && !packet.guidance)) return undefined;
+    return { ...backgroundSkills, catalog: skills.catalog };
+  }
   /**
-   * Etapa 15: catalog references chosen by the server, without guidance, question or user-facing finding. Nothing is
-   * bound when the catalog or the background lists are absent.
+   * Etapa 15: binds the catalog references the planner picked, without guidance, question or user-facing finding.
+   * Nothing is bound when the catalog or the background lists are absent.
    */
   private async backgroundSkills(
     state: Extract<CaseTaskState, { version: 11 | 12 | 14 | 15 | 17 }>,
     packet: NativeTaskPacket,
-    objective: string,
+    skillIds: readonly string[],
   ): Promise<z.infer<typeof ExecutionSkillSnapshotSchema> | undefined> {
     const { skills, backgroundSkills } = this.options;
     if (!skills || !backgroundSkills || !state.plan || !state.graph) return undefined;
@@ -1186,9 +1244,7 @@ export class AgenticCaseTask {
     const activeRoles = state.graph.nodes.map((node) => node.role);
     const resolved = resolveBackgroundSkills({
       catalog: skills.catalog,
-      pieces: backgroundSkills.pieces,
-      matters: backgroundSkills.matters,
-      objective,
+      skillIds,
       plan: state.plan,
       sourceIds,
       activeRoles,
@@ -1653,7 +1709,8 @@ export class AgenticCaseTask {
         state.version !== 1 && node ? captureGraphInput(state.graph!, node, state.plan!, graphContext()) : undefined;
       await this.options.context.assert(binding);
       await this.options.persistCheckpoint?.(binding, structuredClone(state));
-      const output = await this.run(role, binding, state, packet, signal, node);
+      const pickedSkillIds: string[] = [];
+      const output = await this.run(role, binding, state, packet, signal, node, pickedSkillIds);
       if (role === 'legal-orchestrator') {
         const plan = planSchemaFor(state.version).parse(output);
         if (
@@ -1731,10 +1788,10 @@ export class AgenticCaseTask {
                   : 'Parte do contexto complementar não pôde ser aplicada neste trabalho.',
               );
           } else if (!guidance) {
-            state.skillSnapshot = await this.backgroundSkills(state, packet, binding.objective);
+            state.skillSnapshot = await this.backgroundSkills(state, packet, pickedSkillIds);
           }
         } else if (state.version === 17) {
-          state.skillSnapshot = await this.backgroundSkills(state, packet, binding.objective);
+          state.skillSnapshot = await this.backgroundSkills(state, packet, pickedSkillIds);
         }
       } else {
         const result = (

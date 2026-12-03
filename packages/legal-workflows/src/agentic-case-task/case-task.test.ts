@@ -1533,7 +1533,9 @@ describe('etapa 15: fichas do catálogo nos bastidores (v17)', () => {
     action: 'create_document',
     documentType: 'Petição inicial',
     issues: [{ id: 'i1', statement: 'Cabimento de alimentos gravídicos', sourceIds: ['user:1'] }],
+    referenceIds: ['materia-alimentos-gravidicos', 'forma-peticao-inicial-familia'],
   };
+  const steps = { 'legal-orchestrator': [{ name: 'task.list_references', input: { areas: ['familia'] } }] };
   const drafted = {
     ...empty,
     document: {
@@ -1549,10 +1551,13 @@ describe('etapa 15: fichas do catálogo nos bastidores (v17)', () => {
       workflowVersion: 10,
       skills,
       backgroundSkills,
+      steps,
       outputs: { 'legal-drafter': drafted },
     });
     const first = await f.task.step(request, undefined, new AbortController().signal);
     expect((first.state as any).version).toBe(17);
+    // A escolha do planejador não fica no plano, que os demais papéis leem.
+    expect((first.state as any).plan).not.toHaveProperty('referenceIds');
     expect((first.state as any).skillSnapshot.binding.catalogVersion).toBe('bg-v1');
     expect(f.packets[0]).not.toHaveProperty('skillReferences');
     expect(f.packets[0].guidance).toBeUndefined();
@@ -1570,15 +1575,62 @@ describe('etapa 15: fichas do catálogo nos bastidores (v17)', () => {
   });
 
   it('sem as listas dos bastidores (flag desligada), segue na v10 sem fichas', async () => {
-    const f = fixture(documentPlan as any, { workflowVersion: 10, skills, outputs: { 'legal-drafter': drafted } });
+    const { referenceIds: _picked, ...plain } = documentPlan;
+    const names: string[] = [];
+    const f = fixture(plain as any, {
+      workflowVersion: 10,
+      skills,
+      outputs: { 'legal-drafter': drafted },
+      onRegistry: (_role, registry) => names.push(...registry.list().map((tool: any) => tool.name)),
+    });
     const first = await f.task.step(request, undefined, new AbortController().signal);
     expect((first.state as any).version).toBe(10);
     expect(await f.finish(request)).toMatchObject({ kind: 'completed' });
     expect(f.packets.every((packet) => !('skillReferences' in packet))).toBe(true);
+    expect(names).not.toContain('task.list_references');
+  });
+
+  it('a lista de fichas é só do planejador', async () => {
+    const tools: Record<string, string[]> = {};
+    const f = fixture(documentPlan as any, {
+      workflowVersion: 10,
+      skills,
+      backgroundSkills,
+      outputs: { 'legal-drafter': drafted },
+      onRegistry: (role, registry) => (tools[role] = registry.list().map((tool: any) => tool.name)),
+    });
+    await f.finish(request);
+    for (const [role, names] of Object.entries(tools))
+      expect(names.includes('task.list_references')).toBe(role === 'legal-orchestrator');
+  });
+
+  it('pedido que já ocupa a chamada ao provedor segue sem a lista, e sem erro', async () => {
+    const names: string[] = [];
+    const f = fixture(basicPlan, {
+      workflowVersion: 10,
+      skills,
+      backgroundSkills,
+      text: 'é'.repeat(55_000),
+      onRegistry: (_role, registry) => names.push(...registry.list().map((tool: any) => tool.name)),
+    });
+    await f.task.step(binding, undefined, new AbortController().signal);
+    expect(names).not.toContain('task.list_references');
+  });
+
+  it('indicação inexistente é ignorada, sem erro', async () => {
+    const f = fixture({ ...basicPlan, referenceIds: ['ficha-inventada'] } as any, {
+      workflowVersion: 10,
+      skills,
+      backgroundSkills,
+    });
+    const first = await f.task.step(binding, undefined, new AbortController().signal);
+    expect((first.state as any).skillSnapshot).toBeUndefined();
+    expect((await f.finish()).kind).toBe('completed');
   });
 
   it('sem catálogo, as listas sozinhas não mudam a versão', async () => {
-    const f = fixture(documentPlan as any, { workflowVersion: 10, backgroundSkills });
+    const { referenceIds: _picked, ...plain } = documentPlan;
+    const f = fixture(plain as any, { workflowVersion: 10, backgroundSkills });
     const first = await f.task.step(request, undefined, new AbortController().signal);
     expect((first.state as any).version).toBe(10);
   });
@@ -1604,7 +1656,11 @@ describe('etapa 15: fichas do catálogo nos bastidores (v17)', () => {
   });
 
   it('com a peça aberta (v12) e sem orientação, a Matéria entra nos bastidores e a execução conclui', async () => {
-    const plan = { ...basicPlan, issues: [{ id: 'i1', statement: 'Alimentos gravídicos', sourceIds: ['user:1'] }] };
+    const plan = {
+      ...basicPlan,
+      issues: [{ id: 'i1', statement: 'Alimentos gravídicos', sourceIds: ['user:1'] }],
+      referenceIds: ['materia-alimentos-gravidicos'],
+    };
     const f = fixture(plan, { workflowVersion: 12, skills, backgroundSkills });
     const first = await f.task.step(binding, undefined, new AbortController().signal);
     expect((first.state as any).version).toBe(12);
