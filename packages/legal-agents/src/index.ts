@@ -27,10 +27,17 @@ export {
 
 export * from './agentic-desk.js';
 export * from './agentic-guided-desk.js';
+export * from './agentic-desk-skills.js';
 export * from './agentic-structure-draft.js';
 export * from './agentic-document-profile.js';
 export { createSkillCatalog, type SkillCatalog } from './skills/skill-catalog.js';
-export { resolveDeskSkills, type ClassifiedSkillIssue, type DeskSkillRequest } from './skills/skill-resolver.js';
+export {
+  resolveDeskSkills,
+  type ClassifiedSkillIssue,
+  type DeskSkillRequest,
+  type SkillResolutionLimitation,
+  type SkillSelection,
+} from './skills/skill-resolver.js';
 export {
   manifestToCatalog,
   parseSkillManifest,
@@ -47,8 +54,10 @@ export {
 } from './skills/skill-candidates.js';
 export {
   bindDeskSkills,
+  bindResolvedSkills,
   skillReferencesForRole,
   ExecutionSkillSnapshotSchema,
   type ExecutionSkillSnapshot,
+  type ResolvedSkillBindingRequest,
   type SkillBindingRequest,
 } from './skills/skill-binding.js';

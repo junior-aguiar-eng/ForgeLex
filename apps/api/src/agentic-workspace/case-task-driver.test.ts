@@ -10,6 +10,8 @@ import {
 } from '@forgelex/persistence';
 import { InferenceBudgetService, LedgerService } from '@forgelex/billing-ledger';
 import { createFixtureResearchService } from '@forgelex/legal-tools';
+import { createSkillCatalog } from '@forgelex/legal-agents';
+import { createHash } from 'node:crypto';
 import { AuthAdapter } from '../auth/fastify-auth.js';
 import { registerAgenticWorkspace } from './execution-routes.js';
 
@@ -19,7 +21,37 @@ const cleanup: (() => Promise<void>)[] = [];
 afterEach(async () => {
   for (const run of cleanup.splice(0)) await run();
 });
-async function fixture(research = false, ask = false, guided = false) {
+const skillText = 'Ficha interna sintética.';
+const backgroundOptions = (flag: boolean) => ({
+  environment: { FORGELEX_DESK_BACKGROUND_SKILLS_ENABLED: String(flag) },
+  skills: {
+    catalog: createSkillCatalog({
+      version: 'bg-test',
+      entries: [
+        {
+          id: 'materia-objetivo',
+          version: 1,
+          status: 'eligible',
+          kind: 'MATTER',
+          area: 'civel',
+          topic: 'objetivo',
+          roles: ['matter-analyst'],
+          contentHash: createHash('sha256').update(skillText).digest('hex'),
+          byteLength: Buffer.byteLength(skillText),
+        },
+      ],
+    }),
+    budget: { maxBytesPerRole: 1000, maxBytesTotal: 1000 },
+    loadContent: async () => skillText,
+  },
+  guidance: { pieces: [], matters: [{ id: 'objetivo', label: 'Objetivo', area: 'civel' }] },
+});
+async function fixture(
+  research = false,
+  ask = false,
+  guided = false,
+  background?: ReturnType<typeof backgroundOptions>,
+) {
   const researchService = createFixtureResearchService();
   const authority = research
     ? (await researchService.searchCaseLaw({ query: 'vazamento', court: 'STJ', limit: 1 })).items[0]
@@ -49,10 +81,16 @@ async function fixture(research = false, ask = false, guided = false) {
     database: c.db,
     client: c.client,
     auth,
-    environment: { FORGELEX_AGENTIC_WORKSPACE_ENABLED: 'true', FORGELEX_DESK_GUIDANCE_ENABLED: String(guided) },
+    environment: {
+      FORGELEX_AGENTIC_WORKSPACE_ENABLED: 'true',
+      FORGELEX_DESK_GUIDANCE_ENABLED: String(guided),
+      ...background?.environment,
+    },
     options: {
       scheduler: false,
+      ...(background ? { guidance: background.guidance } : {}),
       caseTask: {
+        ...(background ? { skills: background.skills } : {}),
         authorizeNative: async () => {},
         researchService,
         createProvider: ({ role, registry, packet }: any) => {
@@ -66,6 +104,10 @@ async function fixture(research = false, ask = false, guided = false) {
             requiresNorms: false,
             requiresProcedure: ask,
             issues: [{ id: 'goal', statement: 'Objetivo', sourceIds: sourceId ? [sourceId] : [] }],
+            // Só há o que indicar quando o planejador recebe a lista de fichas.
+            ...(registry.list().some((tool: any) => tool.name === 'task.list_references')
+              ? { referenceIds: ['materia-objetivo'] }
+              : {}),
             gaps:
               ask && !packet.answers.length
                 ? [
@@ -147,6 +189,30 @@ async function fixture(research = false, ask = false, guided = false) {
   return { ...c, app, ...runtime, ledger, roles, seenAnswers, packets };
 }
 describe('driver jurídico integrado ao serviço durável', () => {
+  for (const flag of [true, false])
+    it(`fichas nos bastidores com a flag ${flag ? 'ligada' : 'desligada'} (etapa 15)`, async () => {
+      const f = await fixture(false, false, true, backgroundOptions(flag));
+      const response = await f.app.inject({
+        method: 'POST',
+        url: '/api/agentic/executions',
+        headers,
+        payload: {
+          objective: 'Entender o material',
+          actionId: 'analyze_documents',
+          context: { text: 'Objetivo do cliente.', origin: 'USER', documents: [] },
+        },
+      });
+      expect(response.statusCode).toBe(202);
+      await f.worker!.runOnce();
+      expect((await f.service!.getExecution(owner, response.json().id)).status).toBe('COMPLETED');
+      const analyst = f.packets[f.roles.indexOf('matter-analyst')];
+      expect(analyst).toBeDefined();
+      if (flag) expect(analyst.skillReferences).toEqual([{ id: 'materia-objetivo', version: 1, content: skillText }]);
+      else expect(analyst).not.toHaveProperty('skillReferences');
+      const execution = JSON.stringify(await f.service!.getExecution(owner, response.json().id));
+      expect(execution).not.toMatch(/materia-objetivo|skillSnapshot|Ficha interna/);
+    });
+
   it('retoma o trabalho guiado com as respostas em texto e esclarecimentos já registrados', async () => {
     const f = await fixture(false, true, true);
     const post = async (url: string, payload: unknown, status: number) => {

@@ -1,24 +1,48 @@
-# Progresso (bastão entre sessões)
+# Progresso
 
-- **Etapa atual:** etapas 01, 13 e 14 publicadas em 01/12/2026 (`f3da757`, 23:50 UTC), com a `persistence-0044`
-  aplicada. A etapa 02 segue em conferência pós-publicação.
-- **Branch:** `docs/registro-publicacao-f3da757`, a partir do `main` em `f3da757`. Só o registro da publicação, local,
-  sem push e sem PR. Pela regra de PR por bloco, entra no PR do próximo bloco funcional.
-- **Feito:**
-  - Inspeção, backup `1796167465010`, aplicação e verificação da `persistence-0044`.
-  - Publicação de `f3da757`. A primeira tentativa saiu com o tema clássico, porque o build de inspeção virou a base das
-    flags. O tráfego foi revertido em minutos e a publicação refeita com as flags explícitas.
-  - Registro: [estado publicado](../PENDENCIAS.md#estado-publicado-atual--01122026-sha-f3da757) e os dois recibos de
-    01/12. O cuidado com as flags foi anotado em `ops/gcp/production/README.md`.
-- **Decisões:** Boni autorizou backup, migração e publicação em 01/12.
-- **Pendências:**
-  - Uso autenticado por Boni em produção (seção 8): Mesa sem Pasta e "Excluir de vez" de conversa.
-  - Não reverter para antes de `f3da757` depois da primeira exclusão de conversa.
-  - Dívidas da etapa 14: conciliação periódica, compactação do diário e órfãos das tabelas presas à execução.
-  - `build-from-main.ps1` herdando as flags do último build: PR #231 (`frente/y-build-herda-flags`), aguardando integração.
-  - Ainda abertos: leitor de tela real e a região `status` sem nome.
-  - Contêiner PostgreSQL local de teste ainda no ar (`docker compose down`).
-- **Próximo passo:** Boni confere a produção autenticado. Depois, a etapa 03 (limpeza do tema clássico), que só pode
-  começar a partir de 12/12/2026 às 01:34 UTC.
-- **Arquivos-chave:** [PENDENCIAS](../PENDENCIAS.md), `docs/operations/deploy-receipts/2026-12-01-2350Z-f3da757-publicado.md`,
-  `ops/gcp/production/README.md`, [plano](PLANO.md).
+_Atualizado em 2026-12-03._
+
+## Etapa atual
+
+15 - Fichas do catálogo aplicadas nos bastidores (status: concluída no código; flag desligada em produção)
+
+## Branch
+
+`frente/z-fichas-nos-bastidores`, PR #233, merge autorizado por Boni em 03/12/2026 com a CI verde.
+
+## O que foi feito
+
+- Etapa 15: pedido sem orientação recebe fichas do catálogo sem tela, botão nem pergunta (v17 e guiadas sem orientação),
+  atrás de `FORGELEX_DESK_BACKGROUND_SKILLS_ENABLED`.
+- Correção da escolha (03/12): a seleção por palavras acertou 2 de 7 pedidos com o catálogo real. Agora o planejador
+  consulta a lista de fichas da área e indica as que servem, ou nenhuma; o servidor confere a indicação.
+- O guarda de texto público deixou de barrar ficha cujo id é palavra comum (`teletrabalho`), que faria a entrega falhar.
+- Verificação: Vitest de `legal-agents`, `legal-workflows`, `apps/api/src/agentic-workspace` e fronteira, typecheck e lint
+  limpos.
+- Modelo real, catálogo verdadeiro, 14 pedidos: fichas pertinentes nos 13 jurídicos e nenhuma na saudação; 2 sem Forma.
+  Custo extra de cerca de US$ 0,03 por pedido.
+
+## Decisões
+
+- Boni, 03/12/2026: aplicar as fichas nos bastidores, sem tela, botão, pergunta nem aviso ao usuário; e deixar a escolha
+  com a IA que planeja o pedido.
+
+## Pendências
+
+- Deploy e flag em produção (`[local]`, autorização de Boni). Desligar vale só para execuções novas; voltar o
+  deploy para antes desta etapa exige não haver execução v17 em andamento.
+- Herdadas: uso autenticado de Boni em produção (Mesa sem Pasta e "Excluir de vez"); não reverter para antes de
+  `f3da757` depois da primeira exclusão de conversa; dívidas da etapa 14; leitor de tela real e região `status` sem nome;
+  contêiner PostgreSQL local de teste (`docker compose down`); etapa 03 só a partir de 12/12/2026 às 01:34 UTC.
+
+## Próximo passo
+
+Depois do merge, Boni decide o deploy e quando ligar `FORGELEX_DESK_BACKGROUND_SKILLS_ENABLED=true` na API de produção.
+
+## Arquivos-chave
+
+- `packages/legal-workflows/src/desk-guidance/background-skills.ts`: lista e conferência das fichas.
+- `packages/legal-workflows/src/agentic-case-task/case-task.ts`: `task.list_references`, `referencePolicy` e vínculo.
+- `packages/legal-agents/src/agentic-desk-skills.ts`: perfil `1.18.0`.
+- `apps/api/src/agentic-workspace/execution-routes.ts`: a flag.
+- [plano](PLANO.md), etapa 15.

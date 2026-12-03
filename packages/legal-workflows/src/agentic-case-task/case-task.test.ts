@@ -72,6 +72,7 @@ function fixture(
     sources?: any[];
     onRegistry?: (role: string, registry: any) => void;
     skills?: any;
+    backgroundSkills?: any;
     planner?: (packet: any) => Record<string, unknown> | undefined;
   } = {},
 ) {
@@ -106,6 +107,7 @@ function fixture(
     context,
     tools: options.tools ?? [],
     skills: options.skills,
+    backgroundSkills: options.backgroundSkills,
     createProvider: ({ role, registry, packet: p }: any) => {
       options.onRegistry?.(role, registry);
       roles.push(role);
@@ -1481,4 +1483,243 @@ it('mesa v10 revisa a soma sem produzir documento e vincula edição à versão 
   );
   await edit.finish({ ...binding, actionId: undefined });
   expect(edit.deliveries[0].replacesVersionId).toBe('v1');
+});
+
+describe('etapa 15: fichas do catálogo nos bastidores (v17)', () => {
+  const matterText = 'Ficha interna de matéria: alimentos gravídicos.';
+  const formText = 'Ficha interna de forma: petição inicial.';
+  const catalog = createSkillCatalog({
+    version: 'bg-v1',
+    entries: [
+      {
+        id: 'materia-alimentos-gravidicos',
+        version: 1,
+        status: 'eligible',
+        kind: 'MATTER',
+        area: 'familia',
+        topic: 'alimentos-gravidicos',
+        roles: ['matter-analyst'],
+        contentHash: hash(matterText),
+        byteLength: Buffer.byteLength(matterText),
+      },
+      {
+        id: 'forma-peticao-inicial-familia',
+        version: 1,
+        status: 'eligible',
+        kind: 'FORM',
+        areas: ['familia'],
+        documentType: 'peticao-inicial',
+        roles: ['legal-drafter'],
+        contentHash: hash(formText),
+        byteLength: Buffer.byteLength(formText),
+      },
+    ],
+  });
+  const contents: Record<string, string> = {
+    'materia-alimentos-gravidicos': matterText,
+    'forma-peticao-inicial-familia': formText,
+  };
+  const skills = {
+    catalog,
+    budget: { maxBytesPerRole: 10_000, maxBytesTotal: 10_000 },
+    loadContent: async ({ id }: { id: string }) => contents[id],
+  };
+  const backgroundSkills = {
+    pieces: [{ id: 'peticao-inicial', label: 'Petição inicial', areas: ['familia'], transversal: false, triggers: [] }],
+    matters: [{ id: 'alimentos-gravidicos', label: 'Alimentos gravídicos', area: 'familia' }],
+  };
+  const documentPlan = {
+    ...basicPlan,
+    action: 'create_document',
+    documentType: 'Petição inicial',
+    issues: [{ id: 'i1', statement: 'Cabimento de alimentos gravídicos', sourceIds: ['user:1'] }],
+    referenceIds: ['materia-alimentos-gravidicos', 'forma-peticao-inicial-familia'],
+  };
+  const steps = { 'legal-orchestrator': [{ name: 'task.list_references', input: { areas: ['familia'] } }] };
+  const drafted = {
+    ...empty,
+    document: {
+      title: 'Petição inicial',
+      documentType: 'Petição inicial',
+      sections: [{ title: 'Fatos', content: 'Texto da peça.', sourceIds: ['user:1'] }],
+    },
+  };
+  const request = { ...binding, actionId: 'create_document' as const, objective: 'Petição inicial de alimentos' };
+
+  it('sem orientação, escolhe Forma e Matéria e entrega cada ficha só ao papel dela', async () => {
+    const f = fixture(documentPlan as any, {
+      workflowVersion: 10,
+      skills,
+      backgroundSkills,
+      steps,
+      outputs: { 'legal-drafter': drafted },
+    });
+    const first = await f.task.step(request, undefined, new AbortController().signal);
+    expect((first.state as any).version).toBe(17);
+    // A escolha do planejador não fica no plano, que os demais papéis leem.
+    expect((first.state as any).plan).not.toHaveProperty('referenceIds');
+    expect((first.state as any).skillSnapshot.binding.catalogVersion).toBe('bg-v1');
+    expect(f.packets[0]).not.toHaveProperty('skillReferences');
+    expect(f.packets[0].guidance).toBeUndefined();
+    const result = await f.finish(request);
+    expect(result.kind).toBe('completed');
+    const byRole = Object.fromEntries(f.roles.map((role, index) => [role, f.packets[index].skillReferences]));
+    expect(byRole['matter-analyst']).toEqual([{ id: 'materia-alimentos-gravidicos', version: 1, content: matterText }]);
+    expect(byRole['legal-drafter']).toEqual([{ id: 'forma-peticao-inicial-familia', version: 1, content: formText }]);
+    const delivery = JSON.stringify(f.deliveries);
+    for (const secret of ['materia-alimentos-gravidicos', 'forma-peticao-inicial-familia', matterText, formText])
+      expect(delivery).not.toContain(secret);
+    expect(f.deliveries[0].findings).not.toContainEqual(
+      expect.objectContaining({ code: 'SUPPORTING_CONTEXT_LIMITED' }),
+    );
+  });
+
+  it('sem as listas dos bastidores (flag desligada), segue na v10 sem fichas', async () => {
+    const { referenceIds: _picked, ...plain } = documentPlan;
+    const names: string[] = [];
+    const f = fixture(plain as any, {
+      workflowVersion: 10,
+      skills,
+      outputs: { 'legal-drafter': drafted },
+      onRegistry: (_role, registry) => names.push(...registry.list().map((tool: any) => tool.name)),
+    });
+    const first = await f.task.step(request, undefined, new AbortController().signal);
+    expect((first.state as any).version).toBe(10);
+    expect(await f.finish(request)).toMatchObject({ kind: 'completed' });
+    expect(f.packets.every((packet) => !('skillReferences' in packet))).toBe(true);
+    expect(names).not.toContain('task.list_references');
+  });
+
+  it('a lista de fichas é só do planejador', async () => {
+    const tools: Record<string, string[]> = {};
+    const f = fixture(documentPlan as any, {
+      workflowVersion: 10,
+      skills,
+      backgroundSkills,
+      outputs: { 'legal-drafter': drafted },
+      onRegistry: (role, registry) => (tools[role] = registry.list().map((tool: any) => tool.name)),
+    });
+    await f.finish(request);
+    for (const [role, names] of Object.entries(tools))
+      expect(names.includes('task.list_references')).toBe(role === 'legal-orchestrator');
+  });
+
+  it('pedido que já ocupa a chamada ao provedor segue sem a lista, e sem erro', async () => {
+    const names: string[] = [];
+    const f = fixture(basicPlan, {
+      workflowVersion: 10,
+      skills,
+      backgroundSkills,
+      text: 'é'.repeat(55_000),
+      onRegistry: (_role, registry) => names.push(...registry.list().map((tool: any) => tool.name)),
+    });
+    await f.task.step(binding, undefined, new AbortController().signal);
+    expect(names).not.toContain('task.list_references');
+  });
+
+  it('indicação inexistente é ignorada, sem erro', async () => {
+    const f = fixture({ ...basicPlan, referenceIds: ['ficha-inventada'] } as any, {
+      workflowVersion: 10,
+      skills,
+      backgroundSkills,
+    });
+    const first = await f.task.step(binding, undefined, new AbortController().signal);
+    expect((first.state as any).skillSnapshot).toBeUndefined();
+    expect((await f.finish()).kind).toBe('completed');
+  });
+
+  it('sem catálogo, as listas sozinhas não mudam a versão', async () => {
+    const { referenceIds: _picked, ...plain } = documentPlan;
+    const f = fixture(plain as any, { workflowVersion: 10, backgroundSkills });
+    const first = await f.task.step(request, undefined, new AbortController().signal);
+    expect((first.state as any).version).toBe(10);
+  });
+
+  it('sem ficha que se aplique, não vincula nada nem avisa o usuário', async () => {
+    const f = fixture(
+      { ...basicPlan, issues: [{ id: 'i1', statement: 'Prazo de recurso trabalhista', sourceIds: ['user:1'] }] },
+      { workflowVersion: 10, skills, backgroundSkills },
+    );
+    const first = await f.task.step(
+      { ...binding, objective: 'Prazo do recurso' },
+      undefined,
+      new AbortController().signal,
+    );
+    expect((first.state as any).version).toBe(17);
+    expect((first.state as any).skillSnapshot).toBeUndefined();
+    const result = await f.finish({ ...binding, objective: 'Prazo do recurso' });
+    expect(result.kind).toBe('completed');
+    expect(f.packets.every((packet) => !('skillReferences' in packet))).toBe(true);
+    expect(f.deliveries[0].findings).not.toContainEqual(
+      expect.objectContaining({ code: 'SUPPORTING_CONTEXT_LIMITED' }),
+    );
+  });
+
+  it('com a peça aberta (v12) e sem orientação, a Matéria entra nos bastidores e a execução conclui', async () => {
+    const plan = {
+      ...basicPlan,
+      issues: [{ id: 'i1', statement: 'Alimentos gravídicos', sourceIds: ['user:1'] }],
+      referenceIds: ['materia-alimentos-gravidicos'],
+    };
+    const f = fixture(plan, { workflowVersion: 12, skills, backgroundSkills });
+    const first = await f.task.step(binding, undefined, new AbortController().signal);
+    expect((first.state as any).version).toBe(12);
+    expect((first.state as any).skillSnapshot.references).toEqual([
+      { id: 'materia-alimentos-gravidicos', version: 1, content: matterText },
+    ]);
+    expect((await f.finish()).kind).toBe('completed');
+    expect(f.packets[f.roles.lastIndexOf('matter-analyst')].skillReferences).toEqual([
+      { id: 'materia-alimentos-gravidicos', version: 1, content: matterText },
+    ]);
+  });
+
+  it('recusa resultado que repete o nome ou o conteúdo da ficha (v17)', async () => {
+    for (const leak of ['materia-alimentos-gravidicos', matterText]) {
+      const f = fixture(documentPlan as any, {
+        workflowVersion: 10,
+        skills,
+        backgroundSkills,
+        outputs: {
+          'legal-drafter': drafted,
+          'matter-analyst': {
+            ...empty,
+            claims: [{ id: 'c1', classification: 'INFERENCE', statement: `Ver ${leak}`, sourceIds: ['user:1'] }],
+          },
+        },
+      });
+      await expect(f.finish(request)).rejects.toThrow('INTERNAL_IDENTIFIER_IN_OUTPUT');
+      expect(f.deliveries).toEqual([]);
+    }
+  });
+
+  it('ficha adulterada no checkpoint é recusada', async () => {
+    const f = fixture(documentPlan as any, {
+      workflowVersion: 10,
+      skills,
+      backgroundSkills,
+      outputs: { 'legal-drafter': drafted },
+    });
+    const first = await f.task.step(request, undefined, new AbortController().signal);
+    const tampered = JSON.parse(JSON.stringify(first.state));
+    tampered.skillSnapshot.references[0].content = 'Conteúdo adulterado';
+    let state: any = tampered;
+    // Conteúdo e hash trocados juntos também são recusados: o vínculo é conferido pelo hash de resolução.
+    const consistent = JSON.parse(JSON.stringify(first.state));
+    consistent.skillSnapshot.references[0].content = 'Conteúdo adulterado';
+    for (const entry of consistent.skillSnapshot.binding.entries)
+      if (entry.id === consistent.skillSnapshot.references[0].id) entry.contentHash = hash('Conteúdo adulterado');
+    await expect(f.task.step(request, consistent, new AbortController().signal)).rejects.toThrow(
+      'SKILL_SNAPSHOT_MISMATCH',
+    );
+    await expect(
+      (async () => {
+        for (let i = 0; i < 10; i++) {
+          const result = await f.task.step(request, state, new AbortController().signal);
+          state = result.state;
+          if (result.kind !== 'checkpoint') break;
+        }
+      })(),
+    ).rejects.toThrow('SKILL_SNAPSHOT_MISMATCH');
+    expect(f.deliveries).toEqual([]);
+  });
 });

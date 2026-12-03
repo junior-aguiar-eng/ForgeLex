@@ -7,6 +7,7 @@ import {
   resolveDeskSkills,
   type DeskSkillRequest,
   type SkillReason,
+  type SkillSelection,
   type SkillResolutionLimitation,
 } from './skill-resolver.js';
 
@@ -88,11 +89,27 @@ export const ExecutionSkillSnapshotSchema = z.strictObject({
 });
 
 export async function bindDeskSkills(input: SkillBindingRequest): Promise<ExecutionSkillSnapshot> {
+  return bindResolvedSkills({ ...input, guidanceHash: input.guidance.guidanceHash }, resolveDeskSkills(input));
+}
+
+/** Binds a selection already resolved, by the guided resolver or by the server in the background (etapa 15). */
+export interface ResolvedSkillBindingRequest {
+  readonly catalog: Pick<SkillBindingRequest['catalog'], 'version'>;
+  /** Hash of what the selection was resolved from; part of the binding's resolution hash. */
+  readonly guidanceHash: string;
+  readonly contextRevision: number;
+  readonly budget: SkillBindingRequest['budget'];
+  readonly loadContent: SkillBindingRequest['loadContent'];
+}
+
+export async function bindResolvedSkills(
+  input: ResolvedSkillBindingRequest,
+  resolved: { selections: SkillSelection[]; limitations: SkillResolutionLimitation[] },
+): Promise<ExecutionSkillSnapshot> {
   const { maxBytesPerRole, maxBytesTotal } = input.budget;
   if ([maxBytesPerRole, maxBytesTotal].some((value) => !Number.isSafeInteger(value) || value < 0)) {
     throw new Error('INVALID_SKILL_BUDGET');
   }
-  const resolved = resolveDeskSkills(input);
   const limitations: SkillBindingLimitation[] = [...resolved.limitations];
   // Seleção parcial: a Forma entra primeiro, depois a Matéria com mais fontes selecionadas (desempate pelo id). O que
   // não cabe no orçamento é omitido e registrado; só quando nada cabe a seleção fica vazia.
@@ -137,7 +154,7 @@ export async function bindDeskSkills(input: SkillBindingRequest): Promise<Execut
   const everyOmitted = resolved.selections.length > 0 && !selections.length;
   if (omitted.length && !everyOmitted) limitations.push({ code: 'SKILL_BUDGET_PARTIAL', skillIds: omitted.sort() });
   const hashInput = {
-    guidanceHash: input.guidance.guidanceHash,
+    guidanceHash: input.guidanceHash,
     contextRevision: input.contextRevision,
     catalogVersion: input.catalog.version,
   };
