@@ -26,8 +26,9 @@ overrides:
   glob@13.0.6: 14.0.6
   # ESLint 10 and its helpers still ask for minimatch 10 (GHSA-g3hv-75wg-m249). 11.0.8 fixes GHSA-cf2h-pxjq-68xw,
   # GHSA-c859-jr93-m5j4 and GHSA-hqmv-qgp3-jx75 (01/12/2026).
-  minimatch@10.2.6: 11.0.8
-  'minimatch@>=11.0.0 <11.0.8': 11.0.8
+  # 04/12/2026: 11.0.10 fixes GHSA-3924-r96c-gp9w.
+  minimatch@10.2.6: 11.0.10
+  'minimatch@>=11.0.0 <11.0.10': 11.0.10
   # @modelcontextprotocol/ext-apps pulls cross-spawn 7.0.x (GHSA-ghv9-86vm-4v8m, 01/12/2026).
   # 04/12/2026: 7.1.1 fixes GHSA-w3gc-668g-rf8f.
   'cross-spawn@>=7.0.0 <7.1.1': 7.1.1

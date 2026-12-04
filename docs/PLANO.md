@@ -151,7 +151,7 @@ evidência e atualizar a seção de origem.
 
 ### 15 · Fichas do catálogo aplicadas nos bastidores `[nuvem]`
 
-- **Status:** concluída em 03/12/2026 no código (branch `frente/z-fichas-nos-bastidores`). Flag desligada em produção até Boni decidir ligá-la (`[local]`).
+- **Status:** concluída em 03/12/2026 no código (branch `frente/z-fichas-nos-bastidores`). Publicada em 04/12/2026 (`d7d262a`) com a flag ligada.
 - **Origem:** pergunta de Boni de 03/12/2026 ("os cards estão vinculados à Mesa?"). O catálogo (2.086 fichas, 1.780 de
   Matéria) está montado em produção, mas só era aplicado com a orientação (`guidance`) do botão "Me ajude a começar",
   oculto no gelo pela regra do mínimo. Mesmo no fluxo guiado, a Matéria dependia de o planejador acertar o código
