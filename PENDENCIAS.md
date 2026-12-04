@@ -2,7 +2,28 @@
 
 <a id="estado-publicado-atual"></a>
 
-## Estado publicado atual — 01/12/2026: SHA `f3da757`
+## Estado publicado atual — 04/12/2026: SHA `d7d262a` (fichas nos bastidores ligadas)
+
+**Aprovação.** Boni autorizou em 03/12/2026 a publicação e a ligação das fichas ("pode publicar e ligar as fichas").
+Inclui #231 (flags do build), #233 (etapa 15), #234 (correção do roteiro de publicação) e #235 (`cross-spawn` 7.1.1).
+Sem migração entre `f3da757` e `d7d262a`. CI de `main` verde em `d7d262a` e `-DryRun` sem impedimentos.
+
+**Publicação (22:49 UTC).** `deploy-from-main.ps1`, flags de build iguais às anteriores: build
+`ebb637d7-c4ac-4467-9d0b-c633716d33ad`, digest `sha256:c202aee1…`
+([recibo](docs/operations/deploy-receipts/2026-12-04-2249Z-d7d262a-publicado.md)).
+
+**Fichas ligadas (22:50 UTC).** Revisão `forgelex-api-prod-d7d262a-fichas`, igual à `forgelex-api-prod-d7d262a-ebb637d7`
+exceto por `FORGELEX_DESK_BACKGROUND_SKILLS_ENABLED=true`; recebe 100%. O encerramento está em
+`forgelex-closure-hml-private-d7d262a-ebb637d7`.
+
+**Verificação feita.** `/health` e `/readyz` 200, Mesa aberta no navegador sem erro de console e logs da revisão sem erro.
+**Não verificado:** um pedido real na Mesa com as fichas em produção.
+
+**Desligar.** `gcloud run services update-traffic forgelex-api-prod --to-revisions=forgelex-api-prod-d7d262a-ebb637d7=100`
+volta à mesma versão sem as fichas (vale para execuções novas). Voltar para `f3da757` exige não haver execução v17 em
+andamento nem aguardando resposta.
+
+## Publicação anterior — 01/12/2026: SHA `f3da757`
 
 **Aprovação.** Boni autorizou em 01/12/2026, depois de ler a inspeção das migrações e o `deploy-from-main.ps1 -DryRun`
 (CI de `main` verde em `f3da757`), o backup, a aplicação da `persistence-0044` e a publicação. Inclui #229 (aceite do
