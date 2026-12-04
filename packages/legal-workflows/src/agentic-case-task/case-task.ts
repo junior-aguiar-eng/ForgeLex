@@ -231,6 +231,36 @@ const DeskSkillsStateSchema = DeskStateSchema.omit({ version: true }).extend({
 });
 /** Room kept in the provider request for instructions, tool schemas and the planner's own turns. */
 const REFERENCE_REQUEST_RESERVE_BYTES = 24_000;
+/**
+ * Case law kept per search and per work, in UTF-8 bytes of syllabus. Every later role reads these texts again and each
+ * provider request has a ceiling (MAX_COMMERCIAL_REQUEST_BYTES), so ten full decisions would not fit.
+ */
+export const MAX_CASE_LAW_SEARCH_BYTES = 16_000;
+export const MAX_CASE_LAW_BYTES = 32_000;
+/** Whole decisions in the order of the search; the first one of the work always stays, so a long one is not lost. */
+function fitCaseLaw(items: any[], evidence: readonly TaskSource[]) {
+  const known = new Map(evidence.map((source) => [source.id, source.text]));
+  const used = evidence.reduce((sum, { kind, text }) => sum + (kind === 'AUTHORITY' ? Buffer.byteLength(text) : 0), 0);
+  let room = Math.min(MAX_CASE_LAW_SEARCH_BYTES, MAX_CASE_LAW_BYTES - used);
+  return items.filter((item, index) => {
+    const bytes = known.get(item.id) === item.syllabus ? 0 : Buffer.byteLength(item.syllabus);
+    if (bytes > room && (used || index)) return false;
+    room -= bytes;
+    return true;
+  });
+}
+/** What the model reads of a decision: the syllabus once, or not at all when the text is already in its context. */
+function authorityForModel(authority: any, before: readonly TaskSource[], after: readonly TaskSource[]) {
+  const { syllabus, provenance, ...rest } = authority;
+  const text = after.find((source) => source.id === authority.id)?.text ?? syllabus;
+  const known = before.some((source) => source.id === authority.id && source.text === text);
+  const { snippet, ...origin } = provenance ?? {};
+  return {
+    ...rest,
+    ...(known ? {} : { syllabus: text }),
+    ...(provenance ? { provenance: snippet === syllabus ? origin : provenance } : {}),
+  };
+}
 /** A one-word id ("teletrabalho") is ordinary vocabulary, not a leak: guarding it would refuse a legitimate text. */
 const privateSkillIds = (ids: readonly string[]) => ids.filter((id) => id.includes('-'));
 /** Guided-desk family (v11 to v15). v17 is outside it: it behaves as v10, only adding background skills. */
@@ -703,15 +733,23 @@ export class AgenticCaseTask {
     const getSources = () => this.merge(packet.sources, state.evidence);
     const wrap = (tool: AgentTool<any, any>): AgentTool<any, any> => ({
       ...tool,
+      // The real output is checked below, before the shorter version the model reads.
+      ...(tool.name.startsWith('research.') ? { outputSchema: z.any() } : {}),
       execute: async (input, context) => {
         if (++count > CASE_TASK_POLICY.maxToolsPerStep || state.toolCount + count > CASE_TASK_POLICY.maxTools)
           throw new Error('TASK_TOOL_LIMIT');
         await this.options.context.assert(binding);
         try {
           const result = await tool.execute(input, context);
-          const data = tool.outputSchema.parse(result.data);
+          let data = tool.outputSchema.parse(result.data);
           await this.options.context.assert(binding);
           if (!result.success) throw new Error('SOURCE_UNAVAILABLE');
+          const known = getSources();
+          if (tool.name === 'research.search_case_law' && data.items.length) {
+            const items = fitCaseLaw(data.items, state.evidence);
+            const omitted = data.items.length - items.length;
+            data = { ...data, items, ...(omitted ? { omitted } : {}) };
+          }
           if (tool.name.startsWith('research.')) {
             const evidence = this.merge(state.evidence, this.evidence(tool.name, data, isGuidedVersion(state.version)));
             if (
@@ -722,7 +760,7 @@ export class AgenticCaseTask {
               throw new Error('TASK_CONTEXT_LIMIT');
             state.researchOperations.push(tool.name);
             state.evidence = evidence;
-            if (tool.name === 'research.search_case_law' && data.items.length === 0)
+            if (tool.name === 'research.search_case_law' && data.items.length === 0 && !data.omitted)
               state.findings.push(
                 this.finding(
                   'SEARCH_NO_RESULTS',
@@ -741,6 +779,10 @@ export class AgenticCaseTask {
                 this.finding('AUTHORITY_UNCONFIRMED', 'Identidade/proveniência não confirmadas pela consulta.'),
               );
           }
+          if (tool.name === 'research.search_case_law')
+            data = { ...data, items: data.items.map((item: any) => authorityForModel(item, known, getSources())) };
+          else if (tool.name.startsWith('research.') && data.authority)
+            data = { ...data, authority: authorityForModel(data.authority, known, getSources()) };
           return { ...result, data };
         } catch (error) {
           const message = error instanceof Error ? error.message : '';
@@ -779,8 +821,9 @@ export class AgenticCaseTask {
             'Lista somente fontes já autorizadas/recuperadas e seus IDs para o handoff; não pesquisa novas fontes.',
           impactLevel: 'L0_OBSERVATION',
           inputSchema: z.strictObject({}),
-          outputSchema: z.array(TaskSourceSchema),
-          execute: async () => ({ success: true, data: getSources() }),
+          outputSchema: z.array(TaskSourceSchema.omit({ text: true })),
+          // The texts are already in the context or in the result that retrieved them.
+          execute: async () => ({ success: true, data: getSources().map(({ text: _text, ...source }) => source) }),
         }),
       );
     registry.register(
