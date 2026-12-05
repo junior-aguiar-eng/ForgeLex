@@ -9,7 +9,7 @@ import { billingOperations, ledgerAccounts, ledgerEntries, usageEvents } from '.
 import { billingCreditLots } from './schema/billing-schema.js';
 import { commercialCalls, commercialExecutions } from './schema/commercial-inference-schema.js';
 
-export const COMMERCIAL_POLICY_VERSION = 'commercial-brl-2026-11-10-v2';
+export const COMMERCIAL_POLICY_VERSION = 'commercial-brl-2026-12-05-v3';
 export const COMMERCIAL_POLICY = Object.freeze({
   version: COMMERCIAL_POLICY_VERSION,
   currency: 'BRL' as const,
@@ -19,7 +19,8 @@ export const COMMERCIAL_POLICY = Object.freeze({
   maxCalls: 24,
   dailyLimitCents: 2000,
   monthlyLimitCents: 10000,
-  maxOutputTokens: 2048,
+  /** Ceiling of a single call. Only the drafter asks for all of it; see the commercial provider. */
+  maxOutputTokens: 4096,
   maxDurationMs: 300000,
   provider: 'openai',
   model: 'gpt-6.1-sol',

@@ -2,7 +2,23 @@
 
 <a id="estado-publicado-atual"></a>
 
-## Estado publicado atual — 04/12/2026: SHA `d7d262a` (fichas nos bastidores ligadas)
+## Estado publicado atual — 05/12/2026, 00:25 UTC: SHA `b6474ee` (busca de jurisprudência no limite)
+
+**Aprovação.** Boni autorizou em 04/12/2026 a PR #237, o merge e a publicação. Sem migração desde `d7d262a`. CI de `main`
+verde em `b6474ee` e `-DryRun` sem impedimentos.
+
+**Publicação.** `deploy-from-main.ps1`: build `0a277ea3-6857-4427-9aa0-f64fcec88f49`, digest `sha256:9111872b…`. As
+revisões `forgelex-api-prod-b6474ee-0a277ea3` e `forgelex-closure-hml-private-b6474ee-0a277ea3` recebem 100%
+([recibo](docs/operations/deploy-receipts/2026-12-05-0025Z-b6474ee-publicado.md)). As fichas nos bastidores seguem ligadas.
+
+**Verificação feita.** `/health`, `/readyz` e `/app` 200.
+**Não verificado:** um pedido real de petição até a entrega, com as fichas ligadas.
+
+**Desligar as fichas.** `gcloud run services update forgelex-api-prod
+--update-env-vars=FORGELEX_DESK_BACKGROUND_SKILLS_ENABLED=false` e conferir se a revisão nova recebe o tráfego. Vale para
+execuções novas.
+
+## Publicação anterior — 04/12/2026: SHA `d7d262a` (fichas nos bastidores ligadas)
 
 **Aprovação.** Boni autorizou em 03/12/2026 a publicação e a ligação das fichas ("pode publicar e ligar as fichas").
 Inclui #231 (flags do build), #233 (etapa 15), #234 (correção do roteiro de publicação) e #235 (`cross-spawn` 7.1.1).

@@ -748,7 +748,14 @@ export class AgenticCaseTask {
           if (tool.name === 'research.search_case_law' && data.items.length) {
             const items = fitCaseLaw(data.items, state.evidence);
             const omitted = data.items.length - items.length;
-            data = { ...data, items, ...(omitted ? { omitted } : {}) };
+            data = {
+              ...data,
+              items,
+              ...(omitted ? { omitted } : {}),
+              ...(items.length
+                ? {}
+                : { note: 'Limite de jurisprudência deste trabalho atingido. Conclua com as decisões já recebidas.' }),
+            };
           }
           if (tool.name.startsWith('research.')) {
             const evidence = this.merge(state.evidence, this.evidence(tool.name, data, isGuidedVersion(state.version)));
