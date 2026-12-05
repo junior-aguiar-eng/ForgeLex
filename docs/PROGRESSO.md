@@ -1,6 +1,6 @@
 # Progresso
 
-_Atualizado em 2026-12-04._
+_Atualizado em 2026-12-05._
 
 ## Etapa atual
 
@@ -8,7 +8,7 @@ _Atualizado em 2026-12-04._
 
 ## Branch
 
-`frente/z-busca-no-limite`: correção do pedido que estourava o limite depois da busca de jurisprudência.
+`frente/z-registro-busca`, só local: registro da publicação de `b6474ee`. Vai na próxima PR temática.
 
 ## O que foi feito
 
@@ -25,7 +25,7 @@ _Atualizado em 2026-12-04._
 
 ## Pendências
 
-- Publicar a correção e repetir o pedido real de Boni. As etapas depois da pesquisa (redação, revisão e conferência)
+- Boni repetir o pedido real (correção publicada em `b6474ee`). As etapas depois da pesquisa (redação, revisão e conferência)
   ainda não foram vistas com modelo real e fichas; o teto de custo por trabalho é o próximo limite a observar.
 - `e2e-public` (`datajud.spec.ts:138`) falhou uma vez no `main` em 04/12 e passou na execução seguinte; observar.
 - Herdadas: uso autenticado de Boni em produção (Mesa sem Pasta e "Excluir de vez"); não reverter para antes de
@@ -34,7 +34,7 @@ _Atualizado em 2026-12-04._
 
 ## Próximo passo
 
-Publicar a correção; Boni repete o pedido real na Mesa. A etapa 03 fica para 12/12/2026.
+Boni repete o pedido real na Mesa. A etapa 03 fica para 12/12/2026.
 
 ## Arquivos-chave
 
