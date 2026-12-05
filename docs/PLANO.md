@@ -173,6 +173,9 @@ evidência e atualizar a seção de origem.
 - **Ao publicar e reverter:** desligar a flag vale só para execuções novas; a execução v17 já iniciada termina com as
   fichas que vinculou. Voltar o deploy para revisão anterior a esta etapa exige antes não haver execução v17 em
   andamento ou aguardando resposta: a revisão anterior não lê a v17 e essa execução falharia.
+- **Política comercial v3 (decisão de Boni, 05/12/2026):** no pedido real, a redação da peça passou de 30 s e foi cortada.
+  O redator passa a ter até 4.096 tokens de saída (os demais seguem em 2.048) e cada chamada, até 90 s. Preço, reserva de
+  R$ 11,50, tetos diário e mensal e teto de inferência por trabalho não mudam. Versão `commercial-brl-2026-12-05-v3`.
 
 ## 0. Como usar este plano
 

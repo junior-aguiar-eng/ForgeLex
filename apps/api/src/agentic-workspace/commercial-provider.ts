@@ -10,6 +10,10 @@ import { AGENT_TOOL_NAMES, readBounded, responseUsage, sdkCompatibleSse } from '
 
 /** The commercial policy is the single source of truth for the model, its rates and its output ceiling. */
 export const COMMERCIAL_MODEL = COMMERCIAL_POLICY.model;
+/** Every role but the drafter, which writes the whole piece in one answer. */
+const ROLE_OUTPUT_TOKENS = 2048;
+/** The model writes about 64 tokens per second: a full draft takes over a minute. */
+const CALL_TIMEOUT_MS = 90_000;
 export interface CommercialCallRecord {
   phase: 'RESERVED' | 'RESPONSE' | 'USAGE' | 'SETTLED' | 'FAILED';
   executionId: string;
@@ -57,9 +61,10 @@ function createBudgetedOpenAIRuntime(
       executionId: string,
       packet?: CaseTaskProviderInput['selectedPacket'],
       allowedTools = toolNames,
+      maxOutputTokens = ROLE_OUTPUT_TOKENS,
     ): typeof globalThis.fetch =>
     async (url, init) => {
-      const settings = { ...COMMERCIAL_POLICY, effort: 'low' };
+      const settings = { ...COMMERCIAL_POLICY, maxOutputTokens, effort: 'low' };
       if (String(url) !== 'https://api.openai.com/v1/responses') throw new Error('COMMERCIAL_DESTINATION_INVALID');
       if (init?.signal?.aborted) throw new Error('SESSION_CANCELLED');
       let body: any;
@@ -165,7 +170,7 @@ function createBudgetedOpenAIRuntime(
           body: serialized,
           headers,
           redirect: 'error',
-          signal: AbortSignal.any([...(init?.signal ? [init.signal] : []), AbortSignal.timeout(30000)]),
+          signal: AbortSignal.any([...(init?.signal ? [init.signal] : []), AbortSignal.timeout(CALL_TIMEOUT_MS)]),
         });
         httpStatus = response.status;
         const receivedId = response.headers.get('x-request-id');
@@ -240,7 +245,12 @@ function createBudgetedOpenAIRuntime(
       const provider = new OpenAIAgentProvider({
         apiKey: options.apiKey,
         model: COMMERCIAL_MODEL,
-        fetch: fetchFor(input.binding.executionId, input.selectedPacket, openAIWireToolNames(input.registry.list())),
+        fetch: fetchFor(
+          input.binding.executionId,
+          input.selectedPacket,
+          openAIWireToolNames(input.registry.list()),
+          input.role === 'legal-drafter' ? COMMERCIAL_POLICY.maxOutputTokens : ROLE_OUTPUT_TOKENS,
+        ),
       });
       providers.add(provider);
       return provider;

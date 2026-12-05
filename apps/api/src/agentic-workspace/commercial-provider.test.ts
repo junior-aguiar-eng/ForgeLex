@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest';
 import { createCommercialOpenAIRuntime } from './commercial-provider.js';
-import { safeAgentFailure, ToolRegistry } from '@forgelex/agent-core';
+import { AgentRuntime, safeAgentFailure, ToolRegistry } from '@forgelex/agent-core';
 
 const owner = { tenantId: 'commercial', userId: 'boni' };
 function fixture() {
@@ -311,4 +311,19 @@ it('admits a request of about 100 KB and reserves bytes plus the provider framin
   expect(reserved.inputTokens).toBe(Buffer.byteLength(sent) + 8192);
   expect(reserved.upperBoundMicroUsd).toBe(Math.ceil((reserved.inputTokens * 2000000 + 2048 * 10000000) / 1_000_000));
   expect(reserved.upperBoundMicroUsd).toBeLessThan(300000);
+});
+it.each([
+  ['legal-drafter', 4096],
+  ['matter-analyst', 2048],
+] as const)('asks for the output size of the role: %s', async (role, tokens) => {
+  const f = fixture();
+  const registry = new ToolRegistry();
+  const provider = f.runtime.createProvider({ binding: { executionId: 'execution' }, role, registry } as any);
+  const input = { sessionId: 's', ...owner, systemPolicy: 'p', prompt: 'p', maxTurns: 1 };
+  for await (const _event of new AgentRuntime({ provider, toolRegistry: registry }).run(
+    input,
+    new AbortController().signal,
+  ));
+  expect(JSON.parse(String(f.transport.mock.calls[0]?.[1]?.body)).max_output_tokens).toBe(tokens);
+  expect((f.finance.authorizeCall.mock.calls as any)[0][2].maxOutputTokens).toBe(tokens);
 });
