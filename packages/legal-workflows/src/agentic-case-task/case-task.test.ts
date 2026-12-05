@@ -4,7 +4,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { createDeskEditSnapshot } from '@forgelex/domain';
 import { readFileSync } from 'node:fs';
 import { z } from 'zod';
-import { AgenticCaseTask } from './case-task.js';
+import { AgenticCaseTask, MAX_CASE_LAW_BYTES, MAX_CASE_LAW_SEARCH_BYTES } from './case-task.js';
 import { createSearchCaseLawTool, createVerifyAuthorityTool, ResearchService } from '@forgelex/legal-tools';
 import { SourceRouter, CanonicalFixtureProvider } from '@forgelex/source-providers';
 import { IndexedLegislationProvider } from '@forgelex/source-providers';
@@ -1104,6 +1104,72 @@ describe('orquestração jurídica interna com especialistas', () => {
       unavailable ? 'SOURCE_UNAVAILABLE' : 'SEARCH_NO_RESULTS',
     );
     expect(JSON.stringify(f.deliveries)).not.toContain('private-source-error');
+  });
+  it('a busca leva ao modelo só as decisões que cabem, com a ementa uma única vez', async () => {
+    const router = new SourceRouter();
+    router.registerProvider(new CanonicalFixtureProvider());
+    const base = (await new ResearchService(router).searchCaseLaw({ query: 'vazamento', court: 'STJ', limit: 1 }))
+      .items[0];
+    const decisions = (prefix: string, size: number) =>
+      Array.from({ length: 10 }, (_, index) => {
+        const syllabus = `${prefix}${index} `.padEnd(size, 'ementa ');
+        return { ...base, id: randomUUID(), syllabus, provenance: { ...base.provenance, snippet: syllabus } };
+      });
+    const searches = [decisions('a', 5000), decisions('b', 5000), decisions('c', 5000)];
+    const returned: any[] = [];
+    let call = 0;
+    const search = createSearchCaseLawTool({
+      searchCaseLaw: async () => ({ items: searches[call++], total: 10, queryExecuted: 'q' }),
+    } as any);
+    const input = { query: 'compra não entregue' };
+    const f = fixture(
+      { ...basicPlan, action: 'research_question', requiresCaseLaw: true },
+      {
+        tools: [search],
+        steps: { 'legal-researcher': searches.map(() => ({ name: search.name, input })) },
+        onRegistry: (role, registry) => {
+          if (role !== 'legal-researcher') return;
+          const tool = registry.get(search.name);
+          const execute = tool.execute;
+          tool.execute = async (...args: any[]) => {
+            const result = await execute(...args);
+            returned.push(result.data);
+            return result;
+          };
+        },
+      },
+    );
+    await f.finish({ ...binding, actionId: 'research_question' });
+    expect(returned.map(({ items, omitted }) => [items.length, omitted])).toEqual([
+      [3, 7],
+      [3, 7],
+      [0, 10],
+    ]);
+    expect(returned[0].items.map((item: any) => item.id)).toEqual(searches[0].slice(0, 3).map(({ id }) => id));
+    for (const { items } of returned)
+      expect(Buffer.byteLength(JSON.stringify(items))).toBeLessThan(MAX_CASE_LAW_SEARCH_BYTES + 4000);
+    const saved = f.deliveries[0].sources.filter((item: any) => item.kind === 'AUTHORITY');
+    expect(saved).toHaveLength(6);
+    expect(saved.length * 5000).toBeLessThanOrEqual(MAX_CASE_LAW_BYTES);
+    expect(f.deliveries[0].findings.map((item: any) => item.code)).not.toContain('SEARCH_NO_RESULTS');
+  });
+  it('mantém a primeira decisão encontrada mesmo quando ela é mais longa que o limite da busca', async () => {
+    const router = new SourceRouter();
+    router.registerProvider(new CanonicalFixtureProvider());
+    const found = await new ResearchService(router).searchCaseLaw({ query: 'vazamento', court: 'STJ', limit: 1 });
+    const items = [0, 1].map(() => ({
+      ...found.items[0],
+      id: randomUUID(),
+      syllabus: 'x'.repeat(MAX_CASE_LAW_SEARCH_BYTES + 1),
+    }));
+    const search = createSearchCaseLawTool({ searchCaseLaw: async () => ({ ...found, items }) } as any);
+    const f = fixture(
+      { ...basicPlan, action: 'research_question', requiresCaseLaw: true },
+      { tools: [search], steps: { 'legal-researcher': [{ name: search.name, input: { query: 'vazamento' } }] } },
+    );
+    await f.finish({ ...binding, actionId: 'research_question' });
+    const saved = f.deliveries[0].sources.filter((item: any) => item.kind === 'AUTHORITY');
+    expect(saved.map(({ id }: any) => id)).toEqual([items[0].id]);
   });
   it.each(['SUPPORTED', 'NONE'])('identidade existente é distinta de suporte à afirmação: %s', async (assessment) => {
     const router = new SourceRouter();
