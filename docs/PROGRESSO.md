@@ -1,6 +1,6 @@
 # Progresso
 
-_Atualizado em 2026-12-05._
+_Atualizado em 2026-12-07._
 
 ## Etapa atual
 
@@ -8,17 +8,23 @@ _Atualizado em 2026-12-05._
 
 ## Branch
 
-`frente/z-redacao-completa`: redação da peça sem corte, política comercial v3 e registro da publicação de `b6474ee`.
+Sem frente aberta. `frente/z-redacao-completa` já está no `main` (PR #238, `a8ab660`); a sessão atual parte dele.
 
 ## O que foi feito
 
 - PRs #233, #234 e #235 no `main`; produção em `d7d262a` com `FORGELEX_DESK_BACKGROUND_SKILLS_ENABLED=true`.
+- PR #237 (`b6474ee`): busca de jurisprudência cabe no pedido da Mesa; publicada em 05/12 às 00:25 UTC
+  ([recibo](operations/deploy-receipts/2026-12-05-0025Z-b6474ee-publicado.md)).
+- PR #238 (`a8ab660`), no `main` em 04/12: redação da peça sem corte aos 30 s e política comercial v3
+  (`commercial-brl-2026-12-05-v3`) junto do registro da publicação de `b6474ee`. **Não há recibo de publicação:** o
+  estado publicado em `PENDENCIAS.md` segue em `b6474ee`, sem a v3.
 - `minimatch` 11.0.10 (alerta 27 do Dependabot, gravidade baixa); auditoria local sem vulnerabilidades.
 - Primeiro pedido real (04/12): `COMMERCIAL_REQUEST_TOO_LARGE` no pesquisador (134.588 de 128.000 bytes). Causa: o
   resultado da busca levava dez ementas, cada uma duas vezes. As fichas não vão para esse agente. Agora cada busca leva só
   as decisões que cabem, com a ementa uma vez, e o agente não recebe de novo texto que já tem.
 - Segundo pedido real (05/12): a pesquisa passou; a redação foi cortada aos 30 s e a chamada ficou UNCERTAIN, o que
-  bloqueia novos trabalhos da conta. Correção: 90 s por chamada e 4.096 tokens de saída para o redator.
+  bloqueia novos trabalhos da conta. Correção (#238): 90 s por chamada e 4.096 tokens de saída para o redator; preço,
+  reserva de R$ 11,50 e tetos não mudam. Em produção ainda vale o limite de 30 s até a publicação do `a8ab660`.
 
 ## Decisões
 
@@ -30,6 +36,8 @@ _Atualizado em 2026-12-05._
 
 - Conciliar a chamada UNCERTAIN da execução `c279c1ab` com a evidência de uso da OpenAI (decisão de Boni; roteiro em
   `docs/operations/agentic-workspace/commercial-execution.md`). Sem isso, a conta não aceita novo trabalho.
+- Publicar o `a8ab660` (`-DryRun` antes, sem migração desde `d7d262a`), com autorização de Boni. Sem isso a v3 não
+  vale em produção e o novo pedido real esbarraria no mesmo corte.
 - Depois, Boni repete o pedido real. A redação, a revisão e a conferência
   ainda não foram vistas com modelo real e fichas; o teto de custo por trabalho é o próximo limite a observar.
 - `e2e-public` (`datajud.spec.ts:138`) falhou uma vez no `main` em 04/12 e passou na execução seguinte; observar.
@@ -39,7 +47,7 @@ _Atualizado em 2026-12-05._
 
 ## Próximo passo
 
-Conciliar a chamada, e Boni repete o pedido real na Mesa. A etapa 03 fica para 12/12/2026.
+Conciliar a chamada, publicar o `a8ab660` e Boni repetir o pedido real na Mesa. A etapa 03 fica para 12/12/2026.
 
 ## Arquivos-chave
 
