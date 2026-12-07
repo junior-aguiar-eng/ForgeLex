@@ -34,8 +34,19 @@ Sem frente aberta. `frente/z-redacao-completa` já está no `main` (PR #238, `a8
 
 ## Pendências
 
-- Conciliar a chamada UNCERTAIN da execução `c279c1ab` com a evidência de uso da OpenAI (decisão de Boni; roteiro em
-  `docs/operations/agentic-workspace/commercial-execution.md`). Sem isso, a conta não aceita novo trabalho.
+- Conciliar a chamada UNCERTAIN da execução `c279c1ab` com a evidência de uso da OpenAI (decisão de Boni; seção
+  "Conciliação de chamada incerta" de `docs/operations/agentic-workspace/commercial-execution.md`). Sem isso, a conta
+  não aceita novo trabalho. `[local]`, não depende da publicação do `a8ab660`. Roteiro:
+  1. Backup e conferência de que `DATABASE_URL` aponta para o banco de produção.
+  2. Listar sem alterar: `node scripts/reconcile-commercial-call.mjs --tenant <tenant>`. Confirmar a chamada
+     UNCERTAIN de `c279c1ab` e que não há outra pendente; anotar `userId`, `executionId` e `callId`.
+  3. Buscar no painel de uso da OpenAI a requisição do redator em 05/12, no horário do corte (cerca de 30 s).
+  4. Resolver, sempre com `--evidence <referência da prova>`. Com requisição e tokens: `--resolve usage` mais
+     `--input <n>`, `--output <n>` e, se houver, `--cached <n>`. Com prova de que nada chegou ao provedor:
+     `--resolve not-dispatched`. Na dúvida, não usar `not-dispatched`. O corte foi do nosso lado, então `usage` é o
+     desfecho mais provável.
+  5. Rodar sem `--apply`, ler o plano e repetir com `--apply`. O script não chama a OpenAI nem cobra o cliente.
+  6. Listar de novo (deve vir vazio) e testar um pedido novo na Mesa. Registrar aqui a evidência e o resultado.
 - Publicar o `a8ab660` (`-DryRun` antes, sem migração desde `d7d262a`), com autorização de Boni. Sem isso a v3 não
   vale em produção e o novo pedido real esbarraria no mesmo corte.
 - Depois, Boni repete o pedido real. A redação, a revisão e a conferência
