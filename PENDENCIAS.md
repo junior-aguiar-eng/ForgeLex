@@ -48,9 +48,10 @@ vigente para os comandos de execução. Antes de publicar ou reverter, [concluir
 
 ### Simulação de consumo · etapa 18
 
-O [script de conciliação](scripts/reconcile-commercial-call.mjs) emitiu uma prévia para 2.000 tokens de saída
-quando o limite era 1.000. A aplicação rejeitou `COMMERCIAL_USAGE_INVALID`. Com 900 tokens, o teste sem entrega
-liberou R$ 11,50 e cobrou R$ 0,00. O erro observado está na prévia. Esses valores são do teste.
+**Corrigida localmente em 16/12, sem publicação.** O [comando](scripts/reconcile-commercial-call.mjs) antes
+emitia prévia para 2.000 tokens de saída com limite de 1.000. Agora ambos os modos recusam o excesso.
+A [validação em SQLite e PostgreSQL](docs/architecture/2026-11-10-mesa-guiada-execucao.md#etapa-18) usou
+dados sintéticos. O incidente de 05/12 continua separado e requer evidência do provedor.
 
 <a id="exclusao"></a>
 

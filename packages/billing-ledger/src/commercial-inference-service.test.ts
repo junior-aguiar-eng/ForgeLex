@@ -490,6 +490,39 @@ it('starts time cap at first call, measures cached tokens and preserves promotio
   expect(expired.rows[0]?.amount_cents).toBe(400);
 });
 
+it('preview and apply reject the same invalid usage and evidence without resolving the call', async () => {
+  const f = await fixture();
+  const a = await f.execution();
+  const { executionId } = a;
+  await f.service.reserve(owner, a);
+  await f.service.authorizeCall(owner, executionId, quote);
+  const request = {
+    evidenceRef: 'synthetic-provider-log',
+    resolution: { kind: 'USAGE' as const, usage },
+  };
+  await expect(f.service.previewReconciliation(owner, executionId, quote.callId, request)).rejects.toThrow(
+    'COMMERCIAL_CALL_NOT_UNCERTAIN',
+  );
+  await f.service.markUncertain(owner, executionId, quote.callId);
+  for (const method of ['previewReconciliation', 'reconcileCall'] as const) {
+    const check = (raw: typeof request) => f.service[method](owner, executionId, quote.callId, raw);
+    await expect(check({ ...request, evidenceRef: '   short   ' })).rejects.toThrow();
+    for (const invalid of [{ inputTokens: 1001 }, { outputTokens: 2000 }, { cachedInputTokens: 1001 }]) {
+      await expect(
+        check({ ...request, resolution: { kind: 'USAGE', usage: { ...usage, ...invalid } } }),
+      ).rejects.toThrow('COMMERCIAL_USAGE_INVALID');
+    }
+  }
+  expect(await f.service.listUnresolvedCalls(owner.tenantId)).toMatchObject([{ status: 'UNCERTAIN' }]);
+  await f.client.execute({
+    sql: 'UPDATE agentic_tenant_guards SET closed=1 WHERE tenant_key=?',
+    args: [agenticTenantKey(owner.tenantId)],
+  });
+  await expect(f.service.previewReconciliation(owner, executionId, quote.callId, request)).rejects.toThrow(
+    'AGENTIC_TENANT_CLOSED',
+  );
+});
+
 it.each([
   ['NOT_DISPATCHED', { kind: 'NOT_DISPATCHED' as const }, 0],
   ['USAGE', { kind: 'USAGE' as const, usage }, 12000],
@@ -507,10 +540,24 @@ it.each([
     ]);
     const b = await f.execution();
     await expect(f.service.reserve(owner, b)).rejects.toThrow('COMMERCIAL_RECONCILIATION_REQUIRED');
-    const call = await f.service.reconcileCall(owner, a.executionId, quote.callId, {
-      evidenceRef: 'openai-usage-2026-10-30',
-      resolution,
-    });
+    const request = { evidenceRef: 'openai-usage-2026-10-30', resolution };
+    const before = await f.service.getReceipt(owner, a.executionId);
+    await f.client.execute('PRAGMA query_only = ON');
+    try {
+      const preview = await f.service.previewReconciliation(owner, a.executionId, quote.callId, request);
+      expect(preview).toEqual({ status: measured ? 'SETTLED' : 'VOID', actualMicroUsd: measured });
+    } finally {
+      await f.client.execute('PRAGMA query_only = OFF');
+    }
+    expect(await f.service.getReceipt(owner, a.executionId)).toEqual(before);
+    expect(await f.service.listUnresolvedCalls(owner.tenantId)).toMatchObject([{ status: 'UNCERTAIN' }]);
+    const call = await f.service.reconcileCall(owner, a.executionId, quote.callId, request);
+    await expect(f.service.reconcileCall(owner, a.executionId, quote.callId, request)).rejects.toThrow(
+      'COMMERCIAL_CALL_NOT_UNCERTAIN',
+    );
+    await expect(f.service.previewReconciliation(owner, a.executionId, quote.callId, request)).rejects.toThrow(
+      'COMMERCIAL_CALL_NOT_UNCERTAIN',
+    );
     expect(call.reconciliation).toMatchObject({ evidenceRef: 'openai-usage-2026-10-30' });
     expect(await f.service.listUnresolvedCalls(owner.tenantId)).toEqual([]);
     expect(await f.service.getReceipt(owner, a.executionId)).toMatchObject({

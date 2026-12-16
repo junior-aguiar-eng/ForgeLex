@@ -2944,3 +2944,34 @@ a impressão física, a imagem original de produção nem uma migração de banc
 **Limite operacional.** Não há transferência automática de trabalhos ou reservas entre versões. Concluir ou
 cancelar na revisão de origem conforme o [procedimento](../operations/agentic-workspace/commercial-execution.md#troca-de-política-comercial-e-reversão).
 A imagem antiga não inclui o leitor novo. Conferir a candidata e a reversão antes da promoção da etapa 21.
+
+<a id="etapa-18"></a>
+
+## Etapa 18 · Simulação de conciliação comercial (16/12/2026)
+
+**Base e escopo.** Boni autorizou a etapa 18. Base `1cb9063` com as etapas 16 e 17 locais. Antes da mudança,
+o comando aceitou na prévia 2.000 tokens de saída sob limite de 1.000. A aplicação recusou os mesmos dados
+com `COMMERCIAL_USAGE_INVALID`. Reprodução com SQLite sintético.
+
+**Mudança.** O serviço em `packages/billing-ledger/src/commercial-inference-service.ts` compartilha a validação
+da referência, do estado da chamada e do custo calculado pela política original. O comando
+`scripts/reconcile-commercial-call.mjs` mostra o resultado projetado sem gravar. A aplicação relê a situação
+sob bloqueio da conta. A revisão estática de segurança não encontrou impedimentos. Valores e tetos mantidos.
+
+**Verificações locais.**
+
+- Build e tipos do pacote, ESLint dos arquivos TypeScript, Prettier dos quatro arquivos e `git diff --check`.
+- `pnpm exec vitest run packages/billing-ledger/src apps/api/src/auth tests/fronteira-analise-juridica.test.ts packages/analise-juridica/src/independencia.test.ts --maxWorkers=2 --testTimeout=20000` passou nos 132 testes de 16 arquivos.
+  Inclui execução da prévia sob `PRAGMA query_only`, recusa de chamada em voo, encerrada ou já conciliada e
+  verificação de recibo sem cobrança retroativa.
+- No comando com SQLite descartável, os dois modos recusaram saída excessiva, cache acima da entrada, referência
+  curta, contagem vazia e contagem junto com declaração de não envio. As duas prévias válidas preservaram o
+  conteúdo do banco. Com 1.000 tokens de entrada, 100 em cache e 900 de saída, a projeção e o custo liquidado
+  coincidiram em 10.810 microdólares. O recibo permaneceu com R$ 11,50 liberados e R$ 0,00 cobrados.
+- `node scripts/smoke-commercial-inference-postgres.mjs` passou em 11 verificações com PostgreSQL 16 local
+  descartável e zero chamadas ao provedor. O comando recusou o excesso. Duas conexões obtiveram a mesma prévia
+  válida e só uma liquidou a chamada. A outra recebeu `COMMERCIAL_CALL_NOT_UNCERTAIN`.
+
+**Limites.** A prévia não verifica a autenticidade da prova externa nem garante que a conta não mude depois.
+O ensaio de concorrência usou banco descartável. Nenhuma operação sobre a conta real ou publicação.
+A exclusão após conciliação ainda exige a etapa 19.

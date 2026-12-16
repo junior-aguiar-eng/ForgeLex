@@ -3,7 +3,13 @@ import type { Client } from '@libsql/client';
 import { and, asc, eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { AgenticOwnerSchema, type AgenticOwner, type AgenticExecution } from '@forgelex/domain';
-import { AgenticWorkspaceRepository, lockAgenticTenant, type ForgeLexDatabase } from '@forgelex/persistence';
+import {
+  AgenticWorkspaceRepository,
+  agenticTenantGuards,
+  agenticTenantKey,
+  lockAgenticTenant,
+  type ForgeLexDatabase,
+} from '@forgelex/persistence';
 import { LedgerService } from './ledger-service.js';
 import { billingOperations, ledgerAccounts, ledgerEntries, usageEvents } from './schema/ledger-schema.js';
 import { billingCreditLots } from './schema/billing-schema.js';
@@ -41,6 +47,15 @@ const callInput = z.object({
   upperBoundMicroUsd: integer.positive(),
 });
 const usageInput = z.object({ inputTokens: integer, outputTokens: integer, cachedInputTokens: integer.optional() });
+const reconciliationInput = z.object({
+  evidenceRef: z.string().trim().min(8).max(200),
+  resolution: z.discriminatedUnion('kind', [
+    z.object({ kind: z.literal('NOT_DISPATCHED') }),
+    z.object({ kind: z.literal('USAGE'), usage: usageInput }),
+  ]),
+});
+type ReconciliationInput = z.infer<typeof reconciliationInput>;
+
 export interface CommercialCall {
   id: string;
   tenantId: string;
@@ -143,6 +158,17 @@ export function commercialProviderPrice(
     BigInt(output) * BigInt(policy.outputMicroUsdPerMillion);
   return Number((cost + 999999n) / 1000000n);
 }
+function validatedUsageCost(record: CommercialRecord, call: CommercialCall, usage: z.infer<typeof usageInput>) {
+  const actual = commercialProviderPrice(record.policy, usage.inputTokens, usage.outputTokens, usage.cachedInputTokens);
+  if (
+    usage.inputTokens > call.inputTokens ||
+    usage.outputTokens > call.maxOutputTokens ||
+    actual > call.upperBoundMicroUsd
+  )
+    throw new Error('COMMERCIAL_USAGE_INVALID');
+  return actual;
+}
+
 export function commercialCallUpperBound(
   profile: Parameters<typeof commercialProviderPrice>[0],
   inputTokens: number,
@@ -562,18 +588,7 @@ export class CommercialInferenceService {
       if (call.usageHash !== usageHash) throw new Error('IDEMPOTENCY_CONFLICT');
       return call;
     }
-    const actual = commercialProviderPrice(
-      record.policy,
-      usage.inputTokens,
-      usage.outputTokens,
-      usage.cachedInputTokens,
-    );
-    if (
-      usage.inputTokens > call.inputTokens ||
-      usage.outputTokens > call.maxOutputTokens ||
-      actual > call.upperBoundMicroUsd
-    )
-      throw new Error('COMMERCIAL_USAGE_INVALID');
+    const actual = validatedUsageCost(record, call, usage);
     call.status = 'SETTLED';
     call.actualMicroUsd = actual;
     call.usageHash = usageHash;
@@ -652,32 +667,44 @@ export class CommercialInferenceService {
         };
       });
   }
-  /**
-   * Operator-only resolution of an UNCERTAIN call, backed by external evidence (provider usage records).
-   * Never reachable from a client route. In-flight AUTHORIZED calls cannot be resolved here.
-   */
+  private async uncertainCall(db: ForgeLexDatabase, owner: AgenticOwner, executionId: string, callId: string) {
+    const call = (await this.calls(db, owner, executionId)).find((c) => c.callId === callId);
+    if (!call) throw new Error('COMMERCIAL_CALL_NOT_FOUND');
+    if (call.status !== 'UNCERTAIN') throw new Error('COMMERCIAL_CALL_NOT_UNCERTAIN');
+    return call;
+  }
+
+  /** Operator-only projection. Even taking the wallet lock would write to the database. */
+  async previewReconciliation(owner: AgenticOwner, executionId: string, callId: string, raw: ReconciliationInput) {
+    const { resolution } = reconciliationInput.parse(raw);
+    AgenticOwnerSchema.parse(owner);
+    const [guard] = await this.db
+      .select({ closed: agenticTenantGuards.closed })
+      .from(agenticTenantGuards)
+      .where(eq(agenticTenantGuards.tenantKey, agenticTenantKey(owner.tenantId)));
+    if (guard && guard.closed !== 0) throw new Error('AGENTIC_TENANT_CLOSED');
+    const [account] = await this.db
+      .select({ id: ledgerAccounts.id })
+      .from(ledgerAccounts)
+      .where(eq(ledgerAccounts.tenantId, owner.tenantId));
+    if (!account) throw new Error('BILLING_ACCOUNT_NOT_PROVISIONED');
+    const call = await this.uncertainCall(this.db, owner, executionId, callId);
+    const record = await this.record(this.db, owner, executionId);
+    return resolution.kind === 'NOT_DISPATCHED'
+      ? { status: 'VOID' as const, actualMicroUsd: 0 }
+      : { status: 'SETTLED' as const, actualMicroUsd: validatedUsageCost(record, call, resolution.usage) };
+  }
+
+  /** Operator-only. Re-read under the wallet lock, never trust a previous preview. */
   async reconcileCall(
     owner: AgenticOwner,
     executionId: string,
     callId: string,
-    raw: {
-      evidenceRef: string;
-      resolution: { kind: 'NOT_DISPATCHED' } | { kind: 'USAGE'; usage: z.infer<typeof usageInput> };
-    },
+    raw: ReconciliationInput,
   ): Promise<CommercialCall> {
-    const input = z
-      .object({
-        evidenceRef: z.string().trim().min(8).max(200),
-        resolution: z.discriminatedUnion('kind', [
-          z.object({ kind: z.literal('NOT_DISPATCHED') }),
-          z.object({ kind: z.literal('USAGE'), usage: usageInput }),
-        ]),
-      })
-      .parse(raw);
+    const input = reconciliationInput.parse(raw);
     return this.locked(owner, async (db) => {
-      const call = (await this.calls(db, owner, executionId)).find((c) => c.callId === callId);
-      if (!call) throw new Error('COMMERCIAL_CALL_NOT_FOUND');
-      if (call.status !== 'UNCERTAIN') throw new Error('COMMERCIAL_CALL_NOT_UNCERTAIN');
+      await this.uncertainCall(db, owner, executionId, callId);
       return input.resolution.kind === 'NOT_DISPATCHED'
         ? this.applyVoid(db, owner, executionId, callId, input.evidenceRef)
         : this.applySettle(db, owner, executionId, callId, input.resolution.usage, input.evidenceRef);

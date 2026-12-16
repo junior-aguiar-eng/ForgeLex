@@ -7,12 +7,13 @@ conferir as fontes, exportar o resultado e entender o recibo. Ainda falta demons
 ativas e um modelo real.
 
 [Progresso](PROGRESSO.md) · [Pendências e produção](../PENDENCIAS.md) · [Regras](../AGENTS.md) ·
-[Registro de execução](architecture/2026-11-10-mesa-guiada-execucao.md#etapa-17)
+[Registro de execução](architecture/2026-11-10-mesa-guiada-execucao.md#etapa-18)
 
 ## Índice de etapas abertas
 
-**Situação.** Boni aprovou o plano e autorizou a etapa 17. A compatibilidade do histórico foi corrigida e
-testada localmente. A etapa 18 é a próxima frente técnica. A publicação permanece na etapa 21.
+**Situação.** Boni aprovou o plano e autorizou as etapas 17 e 18. A compatibilidade do histórico e a prévia
+de conciliação foram corrigidas e testadas localmente. A etapa 19 é a próxima frente técnica. A conferência
+da conta real continua na etapa 20 e a publicação na etapa 21.
 
 | Fase | Etapas | Resultado esperado |
 | --- | --- | --- |
@@ -47,7 +48,7 @@ registro histórico não cria uma tarefa. As regras de aprovação, publicação
 
 ### 18 · Tornar confiável a simulação de conciliação `[nuvem]`
 
-- **Status:** pendente de autorização. Etapa 17 verificada localmente.
+- **Status:** concluída localmente em 16/12. [Evidências](architecture/2026-11-10-mesa-guiada-execucao.md#etapa-18).
 - **Origem:** [simulação divergente](../PENDENCIAS.md#simulacao). Compartilhar as validações de consumo e
   evidência entre a prévia e a aplicação. Revalidar dentro da transação para detectar mudanças concorrentes.
 - **Aceite:** com o mesmo estado, ambas rejeitam consumo acima do autorizado, cache inválido e prova insuficiente.
@@ -55,7 +56,7 @@ registro histórico não cria uma tarefa. As regras de aprovação, publicação
 
 ### 19 · Destravar a exclusão após conciliação `[nuvem]`
 
-- **Status:** pendente. Usar os cenários financeiros da 18.
+- **Status:** pendente de autorização. Usar os cenários financeiros da 18.
 - **Origem:** [exclusão e retenção](../PENDENCIAS.md#exclusao). Reproduzir a interrupção entre envio e resposta.
   Tratar também trabalhos já conciliados. Conferir exclusão com e sem caso, recuperação após reinício e restauração.
 - **Aceite:** só concluir o trabalho após término, liberação da reserva e resolução da última chamada, sem trabalhador
@@ -356,7 +357,7 @@ bloqueiam os de código.
 
 ## 2. Decisões de Boni
 
-**16/12/2026.** Boni autorizou a revisão documental e a reformulação do plano existente antes de executar as correções. Em seguida, aprovou o plano v4 e autorizou iniciar a etapa 17.
+**16/12/2026.** Boni autorizou a revisão documental e a reformulação do plano existente antes de executar as correções. Em seguida, aprovou o plano v4 e autorizou as etapas 17 e 18 em pedidos sucessivos.
 
 > **TRAVA DE PRODUTO (19/11/2026, inegociável):** a Mesa agêntica é a única superfície; agentes nos bastidores; visual limpo, poucos botões. Texto completo em `AGENTS.md`. Nenhuma fatia pode adicionar tela, painel ou controle que a conversa possa substituir. "Dados do caso" e a tela Casos saem do gelo (a exclusão definitiva fica na lixeira da Mesa).
 

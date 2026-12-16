@@ -120,9 +120,16 @@ Cancelar durante uma chamada ao provedor **não a aborta**. O pedido é gravado 
 listar primeiro em leitura e confrontar identificadores e horário com o consumo do redator no provedor.
 Se já estiver resolvida, não repetir a operação. Sem prova suficiente, manter a pendência.
 
-**Limite conhecido da prévia.** Em 16/12, o modo sem `--apply` aceitou um plano de 2.000 tokens de saída
-para uma chamada limitada a 1.000. Só a aplicação o recusou. Conferir evidência, limites e contagens de
-entrada, saída e cache antes de qualquer aplicação. Uma prévia emitida não garante que a liquidação será aceita.
+**Prévia corrigida na etapa 18.** Usar o script e o pacote compilado da mesma revisão. Sem `--apply`, a
+simulação retorna `DRY_RUN`, o plano e `projectedCall`. O campo `actualMicroUsd` nessa projeção representa o
+custo estimado do provedor segundo a política gravada, em milionésimos de dólar. A prévia não altera o recibo,
+não libera a conta e não cobra o cliente. Uma operação concorrente pode invalidá-la antes da aplicação.
+
+Informar contagens inteiras não negativas em base decimal para `usage`. O cache não pode superar a entrada.
+A referência da evidência deve ter de 8 a 200 caracteres após remover espaços nas pontas. A validação confere o
+formato da referência e os limites da chamada. A confirmação do conteúdo da prova cabe a Boni. Para
+`not-dispatched`, omitir contagens. Se a aplicação indicar que a chamada já foi resolvida, consultar a lista
+e o recibo antes de tomar outra decisão.
 
 Quem decide e executa é Boni, com evidência externa do uso (registro do provedor). Timeout, queda de rede ou reinício no meio do envio, ou cancelamento que estoure o teto da chamada, deixam a chamada UNCERTAIN e bloqueiam novos trabalhos de todo o tenant. O comando abaixo lista (somente leitura) e, só com `--apply`, resolve uma chamada UNCERTAIN; nunca chama o provedor nem cobra o cliente, e recusa chamadas AUTHORIZED, que podem estar em voo.
 
