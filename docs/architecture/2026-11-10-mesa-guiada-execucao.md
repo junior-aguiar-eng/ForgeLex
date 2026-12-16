@@ -2909,3 +2909,38 @@ ser incorporados às respectivas correções. O resultado da suíte existente n�
 **Verificação documental.** `git diff --check`, conferência dos destinos dos links adicionados e dos identificadores
 das etapas. `node_modules/.bin/vitest run tests/public-copy.test.ts` passou nos seis casos. Nenhuma mudança de código,
 operação no banco publicado, chamada paga ou publicação. Etapas 17–24 propostas para avaliação de Boni.
+
+<a id="etapa-17"></a>
+
+## Etapa 17 · Compatibilidade do histórico comercial (16/12/2026)
+
+**Base e decisão.** Boni aprovou o plano v4 e autorizou a etapa 17. Base `1cb9063`, alterações locais.
+O teste inicial em `commercial-runtime.test.ts` falhou antes da correção. O histórico passou de um item a zero
+quando a autorização da execução cancelada foi alterada para v2. A consulta direta retornou 200 em ambos os casos.
+
+**Correção.** Em `apps/api/src/agentic-workspace/commercial-runtime.ts`, a permissão de histórico reconhece as
+versões v2 e v3 do provedor e modelo originais. Em `execution-routes.ts`, a lista e o comando de ocultar/restaurar
+usam essa permissão. O repositório continua filtrando por usuário e tenant. A sessão e o escopo de caso continuam
+obrigatórios quando aplicáveis. Execução, recuperação financeira e revisão comercial mantêm a autorização anterior.
+
+**Testes.** A suíte comercial passou nos 43 casos. A seleção ampliada abaixo inclui esses testes e passou nos
+444 casos de 33 arquivos. Build e verificação de tipos da API, ESLint e formatação dos três arquivos passaram.
+
+```bash
+pnpm exec vitest run apps/api/src/agentic-workspace packages/billing-ledger/src/commercial-inference-service.test.ts \
+  apps/web/src/documents/draft-docx.test.ts apps/web/src/documents/draft-print.test.ts \
+  packages/persistence/src/repositories/agentic-workspace-repository.test.ts --maxWorkers=2 --testTimeout=20000
+```
+
+Os testes usam SQLite em memória e simulam versão e limite de saída nos registros persistidos. Cobrem execução
+cancelada, concluída, em fila, em curso e aguardando resposta. Verificam titular, outro usuário, outro tenant,
+ocultar/restaurar, entrega, recibo e recusa de comandos incompatíveis. As leituras não acionaram o provedor.
+
+**Ensaio adicional.** Em configuração temporária do Vitest, 13 cenários passaram em cada direção. Na volta,
+o leitor corrigido foi combinado com a política e o provedor de `b6474ee` e registros sintéticos v3. O texto
+da entrega apareceu no XML do DOCX gerado e no HTML de impressão nas duas direções. O ensaio não avaliou
+a impressão física, a imagem original de produção nem uma migração de banco real.
+
+**Limite operacional.** Não há transferência automática de trabalhos ou reservas entre versões. Concluir ou
+cancelar na revisão de origem conforme o [procedimento](../operations/agentic-workspace/commercial-execution.md#troca-de-política-comercial-e-reversão).
+A imagem antiga não inclui o leitor novo. Conferir a candidata e a reversão antes da promoção da etapa 21.

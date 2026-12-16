@@ -1,19 +1,18 @@
 # ForgeLex — Plano unificado de execução
 
-**Versão 4 · Retomada de 16/12/2026 · Proposta para avaliação de Boni**
+**Versão 4 · Retomada de 16/12/2026 · Aprovado por Boni**
 
 A retomada começa pela estabilidade. A primeira demonstração que interessa é abrir a Mesa, pedir uma peça,
 conferir as fontes, exportar o resultado e entender o recibo. Ainda falta demonstrar esse percurso com as fichas
 ativas e um modelo real.
 
 [Progresso](PROGRESSO.md) · [Pendências e produção](../PENDENCIAS.md) · [Regras](../AGENTS.md) ·
-[Registro de execução](architecture/2026-11-10-mesa-guiada-execucao.md#etapa-16)
+[Registro de execução](architecture/2026-11-10-mesa-guiada-execucao.md#etapa-17)
 
 ## Índice de etapas abertas
 
-**Ponto de decisão.** Boni autorizou a revisão documental e a reformulação deste plano. A etapa 16 encerra esse
-escopo. A próxima decisão é aprovar ou ajustar a ordem proposta e autorizar a etapa 17. Nenhuma alteração funcional,
-conciliação, chamada paga ou publicação foi executada nesta etapa.
+**Situação.** Boni aprovou o plano e autorizou a etapa 17. A compatibilidade do histórico foi corrigida e
+testada localmente. A etapa 18 é a próxima frente técnica. A publicação permanece na etapa 21.
 
 | Fase | Etapas | Resultado esperado |
 | --- | --- | --- |
@@ -29,14 +28,16 @@ registro histórico não cria uma tarefa. As regras de aprovação, publicação
 
 ### 16 · Reconciliar a documentação `[nuvem]`
 
-- **Status:** concluída no espaço de trabalho em 16/12. Proposta de retomada em avaliação.
+- **Status:** concluída no espaço de trabalho em 16/12. Plano aprovado.
 - **Origem:** avaliação da main `1cb9063` e conferência dos recibos de 01 a 05/12.
 - **Aceite:** documentação distingue o que foi publicado, o que está no código e o que foi reproduzido localmente.
   [Evidência](architecture/2026-11-10-mesa-guiada-execucao.md#etapa-16).
 
 ### 17 · Preservar o histórico na transição comercial v2 → v3 `[nuvem]`
 
-- **Status:** pendente de autorização. Primeira correção proposta.
+- **Status:** concluída localmente em 16/12. [Evidência](architecture/2026-11-10-mesa-guiada-execucao.md#etapa-17) e
+  [procedimento de troca](operations/agentic-workspace/commercial-execution.md#troca-de-política-comercial-e-reversão).
+  Publicação e conferência da imagem exata permanecem na etapa 21.
 - **Origem:** [histórico e política comercial](../PENDENCIAS.md#historico-v2). Começar com um teste que falhe na versão atual.
 - **Escopo:** separar a leitura de trabalhos próprios da autorização para gastar. Verificar Recentes, lixeira,
   detalhe, entrega e exportação. Incluir execuções concluídas, canceladas, aguardando resposta e em andamento.
@@ -46,7 +47,7 @@ registro histórico não cria uma tarefa. As regras de aprovação, publicação
 
 ### 18 · Tornar confiável a simulação de conciliação `[nuvem]`
 
-- **Status:** pendente. Depende da conclusão da 17 na ordem proposta.
+- **Status:** pendente de autorização. Etapa 17 verificada localmente.
 - **Origem:** [simulação divergente](../PENDENCIAS.md#simulacao). Compartilhar as validações de consumo e
   evidência entre a prévia e a aplicação. Revalidar dentro da transação para detectar mudanças concorrentes.
 - **Aceite:** com o mesmo estado, ambas rejeitam consumo acima do autorizado, cache inválido e prova insuficiente.
@@ -355,7 +356,7 @@ bloqueiam os de código.
 
 ## 2. Decisões de Boni
 
-**16/12/2026.** Boni autorizou a revisão documental e a reformulação do plano existente antes de executar as correções. A sequência das etapas 17–24 aguarda avaliação.
+**16/12/2026.** Boni autorizou a revisão documental e a reformulação do plano existente antes de executar as correções. Em seguida, aprovou o plano v4 e autorizou iniciar a etapa 17.
 
 > **TRAVA DE PRODUTO (19/11/2026, inegociável):** a Mesa agêntica é a única superfície; agentes nos bastidores; visual limpo, poucos botões. Texto completo em `AGENTS.md`. Nenhuma fatia pode adicionar tela, painel ou controle que a conversa possa substituir. "Dados do caso" e a tela Casos saem do gelo (a exclusão definitiva fica na lixeira da Mesa).
 

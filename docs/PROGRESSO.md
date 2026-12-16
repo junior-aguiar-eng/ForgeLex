@@ -1,32 +1,27 @@
 # Progresso do ForgeLex
 
-**16/12/2026 · Etapa 16 concluída localmente · Aguardando avaliação de Boni**
+**16/12/2026 · Plano v4 aprovado por Boni · Etapa 17 concluída localmente**
 
-## Próximo passo
+## Próxima etapa
 
-Avaliar a [ordem proposta no plano](PLANO.md#índice-de-etapas-abertas) e decidir se começa a etapa 17.
-O primeiro teste deve provar que uma conversa da política comercial v2 continua visível na v3.
-A recomendação anterior de publicar diretamente a #238 foi revista após reproduzir o desaparecimento
-da conversa em Recentes. A consulta direta continuou funcionando.
+A [etapa 18](PLANO.md#índice-de-etapas-abertas) aguarda autorização. Começar reproduzindo a divergência entre
+a simulação e a aplicação de consumo em banco descartável. [Exemplo e impacto](../PENDENCIAS.md#simulacao).
+A conciliação do incidente real é uma operação distinta, prevista na etapa 20.
 
-## Onde o desenvolvimento parou
+## Entrega local
 
-A pesquisa do primeiro pedido excedeu 128.000 bytes. A #237 reduziu ementas repetidas. No segundo pedido,
-a pesquisa avançou e a redação parou aos 30 segundos. O consumo ficou incerto. A #238 aumentou o tempo
-e o limite de saída do redator. Ainda falta demonstrar a peça completa com as fichas em uso real.
+Base `1cb9063` de 07/12, branch `frente/r-retomada-documental`. A revisão documental da etapa 16 e a correção
+da etapa 17 estão na mesma cópia de trabalho, ainda sem commit ou publicação. A cópia de outubro não representa
+a versão atual.
 
-## O que foi verificado
+O histórico comercial v2 e v3 fica visível ao titular em Recentes e na lixeira. A autorização de novos gastos
+continua restrita à política da execução vigente. [Evidência e limites](architecture/2026-11-10-mesa-guiada-execucao.md#etapa-17).
 
-- Base documental e técnica em `main` no commit `1cb9063` de 07/12. Revisão local na branch
-  `frente/r-retomada-documental`. A cópia de outubro não representa a versão atual.
-- [Estado publicado, incidente e falhas](../PENDENCIAS.md#estado-publicado-atual). Consultar o último recibo
-  antes de inferir a versão em tráfego. A conta e o consumo real não foram consultados na avaliação.
-- [Registro da etapa 16](architecture/2026-11-10-mesa-guiada-execucao.md#etapa-16). Apenas documentação alterada.
-  A aprovação do plano, as correções, a conciliação, a publicação e os ensaios pagos permanecem separados.
+## Antes da publicação
 
-## Ao retomar
+Concluir trabalhos pendentes na versão de origem. Uma execução aguardando resposta pode não ter reserva aberta.
+A reversão exige uma imagem com leitura compatível. Seguir o [procedimento de troca](operations/agentic-workspace/commercial-execution.md#troca-de-política-comercial-e-reversão).
 
-Confirmar se houve mudança na main ou novo recibo. Preservar a decisão de 05/12 sobre a política comercial.
-O [procedimento operacional](operations/agentic-workspace/commercial-execution.md#conciliação-de-chamada-incerta)
-registra como verificar a chamada sem repetir o pedido. Não presumir que a conta ainda esteja bloqueada nem
-que a publicação resolva uma chamada antiga. Não reabrir as decisões encerradas de 27 e 28/11.
+O [último recibo](../PENDENCIAS.md#estado-publicado-atual) antecede a correção do tempo de redação. Não houve
+consulta à conta ou ao consumo real, conciliação, chamada paga ou publicação na etapa 17. Ainda falta demonstrar
+a peça completa com fichas e modelo real.

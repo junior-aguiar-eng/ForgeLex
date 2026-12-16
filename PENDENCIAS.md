@@ -38,11 +38,11 @@ locais abaixo foram reproduzidos em dados sintéticos na versão de 07/12. Nenhu
 
 ### Histórico comercial · etapa 17
 
-**Risco de regressão ao publicar.** Em uma conversa cancelada, trocar apenas a versão da autorização para v2
+**Corrigido localmente em 16/12, sem publicação.** [Testes da etapa 17](docs/architecture/2026-11-10-mesa-guiada-execucao.md#etapa-17). Antes da correção, em uma conversa cancelada, trocar apenas a versão da autorização para v2
 reduziu a lista de Recentes de um item para zero na v3. O detalhe manteve HTTP 200. O filtro em
-[execution-routes.ts](apps/api/src/agentic-workspace/execution-routes.ts#L492) usa
-[canManageExecution](apps/api/src/agentic-workspace/commercial-runtime.ts#L115), que exige a versão atual.
-Verificar também a recuperação das reservas antigas antes de publicar.
+[execution-routes.ts](apps/api/src/agentic-workspace/execution-routes.ts#L492) agora usa
+[canReadHistory](apps/api/src/agentic-workspace/commercial-runtime.ts#L115) para o histórico e preserva a política
+vigente para os comandos de execução. Antes de publicar ou reverter, [concluir trabalhos na política de origem](docs/operations/agentic-workspace/commercial-execution.md#troca-de-política-comercial-e-reversão).
 
 <a id="simulacao"></a>
 

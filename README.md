@@ -11,8 +11,8 @@ Pelo **MCP**, o usuário também pode conectar o ChatGPT ou o Claude às ferrame
 
 ## Estado atual do produto
 
-A retomada está em revisão documental. A pesquisa avançou no último pedido real registrado, mas a redação foi
-interrompida. A versão que amplia o tempo de redação ainda exige validação do histórico comercial. Falta comprovar
+A retomada está na fase de estabilização. A pesquisa avançou no último pedido real registrado, mas a redação foi
+interrompida. A leitura do histórico v2 e v3 foi corrigida localmente. A publicação exige verificar a revisão de destino. Falta comprovar
 o percurso completo até a exportação e o recibo com as fichas ativas.
 
 | Para consultar | Documento |

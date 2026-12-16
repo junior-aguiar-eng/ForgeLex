@@ -198,7 +198,12 @@ export function registerAgenticWorkspace(
   const closedCommands = async (req: FastifyRequest, reply: FastifyReply) => {
     if (commercial && req.method === 'POST') {
       const id = (req.params as { id?: string }).id;
-      if (id && !commercial.canManageExecution(await commercial.service.store.workspace.getExecution(owner(req), id)))
+      // Hiding or restoring a conversation changes its visibility only.
+      const accepts =
+        req.routeOptions.url === '/api/agentic/executions/:id/history'
+          ? commercial.canReadHistory
+          : commercial.canManageExecution;
+      if (id && !accepts(await commercial.service.store.workspace.getExecution(owner(req), id)))
         return reply.code(404).send({ error: 'EXECUTION_NOT_FOUND' });
     }
     if (!pilot) return;
@@ -487,11 +492,9 @@ export function registerAgenticWorkspace(
         .parse(req.query);
       const s = required(),
         canCase = req.principal.scopes.includes('matter:read');
-      // Same visibility as the single execution: case work needs the case scope, and the commercial
-      // and pilot modes list only what they themselves manage.
-      const manages = commercial?.canManageExecution ?? pilot?.canManageExecution;
+      const visible = commercial?.canReadHistory ?? pilot?.canManageExecution;
       const items = (await s.store.workspace.listRecentConversations(owner(req), 50, query.view === 'trash'))
-        .filter((c) => (canCase || !c.matterId) && (!manages || manages(c.execution)))
+        .filter((c) => (canCase || !c.matterId) && (!visible || visible(c.execution)))
         .map((c) => ({
           executionId: c.execution.id,
           title: c.objective.length > 90 ? `${c.objective.slice(0, 87)}…` : c.objective,

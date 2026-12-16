@@ -47,6 +47,29 @@ que teria, entre o mínimo e a reserva. Trabalho sem consumo medido não conta.
 
 A reserva BRL é descontada do saldo disponível sob o mesmo lock usado por consultas, créditos e reembolsos. A medição operacional é em micro-USD e não consome o ledger sintético do piloto. Tokens normalizados e tarifa persistida permitem comprovar o cálculo; custo externo desconhecido permanece desconhecido.
 
+## Troca de política comercial e reversão
+
+A correção da [etapa 17](../../architecture/2026-11-10-mesa-guiada-execucao.md#etapa-17) permite listar,
+ocultar e restaurar conversas comerciais v2 e v3 do titular, com o provedor e modelo dessas versões.
+Ela não migra recibos nem habilita execução, resposta, correção, continuação ou cancelamento por outra política.
+
+Antes da troca, em qualquer direção, conferir a revisão de origem e a candidata. Suspender novas admissões
+durante a conferência final. Verificar tanto trabalhos da Mesa como editoriais. Cruzar execuções e reservas
+pelo identificador da execução e pela política gravada. Uma pergunta em espera pode já ter liberado a reserva.
+
+- Concluir trabalhos em fila e em andamento com a revisão de origem. Aguardar liquidação e liberação das reservas.
+  Se for o caso, usar o cancelamento autorizado na própria revisão e conferir o recibo.
+- Resolver perguntas em espera na versão de origem ou cancelar com anuência do titular. Não responder nem repetir
+  chamadas automaticamente. Conferir admissões em espera, chamadas autorizadas, consumo incerto e liberações pendentes.
+- Repetir a consulta antes de mover o tráfego. Adiar a troca se houver trabalho incompatível, chamada incerta,
+  reserva sem desfecho ou dúvida sobre o isolamento entre revisões. Registrar contagens e referências sanitizadas.
+- Conferir Recentes, lixeira, detalhe, entrega e recibo na candidata com dados sintéticos. Restaurar admissões
+  apenas após confirmar a revisão em tráfego. A leitura do histórico não exige nova reserva.
+
+**Reversão.** A imagem antiga de 05/12 não contém o leitor compatível. Para voltar à política v2 após a criação
+de histórico v3, validar um artefato v2 que inclua a correção e os contratos de fluxo e diário em uso. Repetir
+a conferência acima. O ensaio local de compatibilidade não substitui o teste da imagem exata antes da publicação.
+
 ## Cancelamento e recuperação
 
 ### Pesquisa STJ incluída — implementação de 01/11, publicada em 05/11/2026
