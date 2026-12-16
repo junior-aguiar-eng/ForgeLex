@@ -5,6 +5,7 @@ import {
   createDatabase,
   runPersistenceMigrations,
   AgenticWorkspaceRepository,
+  ConversationPurgeRepository,
   MatterRepository,
 } from '@forgelex/persistence';
 import { LedgerService, COMMERCIAL_POLICY_VERSION } from '@forgelex/billing-ledger';
@@ -54,10 +55,12 @@ async function fixture(guided = false) {
   });
   const auth = new AuthAdapter({
     verify: async (token) =>
-      token === 'owner'
+      ['owner', 'colleague', 'other-tenant'].includes(token)
         ? {
             ...owner,
-            subjectId: 'boni',
+            ...(token === 'colleague' ? { userId: 'colleague' } : {}),
+            ...(token === 'other-tenant' ? { tenantId: 'other' } : {}),
+            subjectId: token === 'colleague' ? 'colleague' : 'boni',
             roles: ['lawyer'],
             scopes: ['research:read', 'matter:read'],
             authMethod: 'session',
@@ -268,6 +271,22 @@ it.each([
       releasedCents: 1150 - charge,
     });
     expect((await native.getDelivery(owner, saved.id)).delivery.humanReviewRequired).toBe(true);
+    await new ConversationPurgeRepository(f.client).assertPurgeable({
+      tenantId: owner.tenantId,
+      conversationId: run.conversationId,
+    });
+    if (document) {
+      await usePriorPolicy(f, run.id);
+      const before = await f.commercial.finance.getReceipt(owner, run.id);
+      expect(await history(f)).toMatchObject([{ executionId: run.id, status: 'COMPLETED' }]);
+      const url = '/api/agentic/deliveries/' + encodeURIComponent(saved.id);
+      const result = await f.app.inject({ method: 'GET', url, headers });
+      expect(result.json().delivery.document).toEqual(delivery.document);
+      const denied = await f.app.inject({ method: 'GET', url, headers: { authorization: 'Bearer colleague' } });
+      expect(denied.statusCode).toBe(404);
+      expect(await f.commercial.finance.getReceipt(owner, run.id)).toEqual(before);
+      expect(f.transport).not.toHaveBeenCalled();
+    }
   },
 );
 
@@ -961,4 +980,173 @@ it('refuses an oversized written context before any reservation and says nothing
     payload: { ...input, context: { text: 'a'.repeat(100000), origin: 'USER', documents: [] } },
   });
   expect(accepted.statusCode).toBe(202);
+});
+
+const priorPolicy = 'commercial-brl-2026-11-10-v2';
+type Fixture = Awaited<ReturnType<typeof fixture>>;
+
+// Reproduce the persisted version and limits of an earlier reservation, never its authorization for new spending.
+async function usePriorPolicy(f: Fixture, id: string) {
+  await f.client.execute({
+    sql: "UPDATE agentic_executions SET payload_json=json_set(payload_json, '$.authorizationId', ?) WHERE id=?",
+    args: ['commercial:' + priorPolicy, id],
+  });
+  await f.client.execute({
+    sql: `UPDATE commercial_executions SET payload_json=json_set(payload_json,
+      '$.policyVersion', ?, '$.policy.version', ?, '$.policy.maxOutputTokens', 2048) WHERE execution_id=?`,
+    args: [priorPolicy, priorPolicy, id],
+  });
+}
+
+async function history(f: Fixture, trash = false, token = 'owner') {
+  const result = await f.app.inject({
+    method: 'GET',
+    url: '/api/agentic/conversations' + (trash ? '?view=trash' : ''),
+    headers: { authorization: 'Bearer ' + token },
+  });
+  expect(result.statusCode).toBe(200);
+  return result.json().items;
+}
+
+it('preserva a visibilidade do histórico comercial v2 ao passar para v3 e permite ocultar e restaurar', async () => {
+  const f = await fixture();
+  const run = await f.commercial.start(owner, 'audit-version', input);
+  await f.commercial.service.cancelExecution(owner, run.id, 'cancel-idle');
+  const before = await history(f);
+  expect(before).toMatchObject([{ executionId: run.id, status: 'CANCELLED' }]);
+  await usePriorPolicy(f, run.id);
+  const url = '/api/agentic/executions/' + run.id;
+  const visibility = (hidden: boolean, token = 'owner') =>
+    f.app.inject({
+      method: 'POST',
+      url: url + '/history',
+      headers: { authorization: 'Bearer ' + token },
+      payload: { hidden },
+    });
+  expect(await history(f)).toEqual(before);
+  expect((await f.app.inject({ method: 'GET', url, headers })).json()).toMatchObject({ id: run.id });
+  for (const token of ['colleague', 'other-tenant']) {
+    expect(await history(f, false, token)).toEqual([]);
+    const result = await f.app.inject({ method: 'GET', url, headers: { authorization: 'Bearer ' + token } });
+    expect(result.statusCode).toBe(404);
+    expect((await visibility(true, token)).statusCode).toBe(404);
+  }
+  expect((await visibility(true)).statusCode).toBe(200);
+  expect(await history(f)).toEqual([]);
+  expect(await history(f, true)).toEqual(before);
+  expect(await history(f, true, 'colleague')).toEqual([]);
+  expect((await visibility(false)).statusCode).toBe(200);
+  expect(await history(f)).toEqual(before);
+  expect(await history(f, true)).toEqual([]);
+  expect(f.transport).not.toHaveBeenCalled();
+});
+
+it.each(['QUEUED', 'RUNNING', 'WAITING_USER'])(
+  'histórico %s não transfere a autorização nem a reserva',
+  async (status) => {
+    const f = await fixture();
+    const run = await f.commercial.start(owner, 'old-work', input);
+    if (status !== 'QUEUED') {
+      const lease = (await f.commercial.service.claimNext('old-worker'))!;
+      if (status === 'WAITING_USER') {
+        await f.commercial.service.beginStep(lease, 'ask');
+        await f.commercial.service.finishStep(lease, 'ask', {
+          kind: 'question',
+          checkpoint: {},
+          question: {
+            id: 'purpose',
+            version: 1,
+            contextRevision: 1,
+            prompt: 'Qual finalidade?',
+            selection: 'single',
+            options: [{ id: 'review', label: 'Revisar' }],
+            allowFreeText: true,
+            allowUnknown: true,
+            reason: 'Delimitar',
+          },
+        });
+      }
+    }
+    await usePriorPolicy(f, run.id);
+    const snapshot = async () => (await f.client.execute('SELECT * FROM commercial_executions')).rows;
+    const before = await snapshot();
+    expect(await history(f)).toMatchObject([{ executionId: run.id, status }]);
+    const receipt = await f.app.inject({
+      method: 'GET',
+      url: '/api/agentic/commercial/executions/' + run.id + '/receipt',
+      headers,
+    });
+    expect(receipt.json()).toMatchObject({ executionId: run.id, policyVersion: priorPolicy, reservedCents: 1150 });
+    for (const command of ['answers', 'continue', 'corrections', 'cancel']) {
+      const result = await f.app.inject({
+        method: 'POST',
+        url: '/api/agentic/executions/' + run.id + '/' + command,
+        headers,
+        payload: input,
+      });
+      expect(result.statusCode).toBe(404);
+    }
+    await f.commercial.recover();
+    expect(await f.commercial.service.claimNext('new-worker')).toBeUndefined();
+    expect(await snapshot()).toEqual(before);
+    expect(f.transport).not.toHaveBeenCalled();
+  },
+);
+
+it('não inclui piloto, revisão editorial, política desconhecida ou outro modelo no histórico comercial', async () => {
+  const f = await fixture();
+  const run = await f.commercial.start(owner, 'history-boundary', input);
+  const execution = (await f.commercial.service.store.workspace.getExecution(owner, run.id))!;
+  const previous = { ...execution, authorizationId: 'commercial:' + priorPolicy };
+  expect(f.commercial.canReadHistory(previous)).toBe(true);
+  expect(f.commercial.canManageExecution(previous)).toBe(false);
+  for (const authorizationId of ['pilot', 'editorial:' + priorPolicy, 'commercial:unknown']) {
+    expect(f.commercial.canReadHistory({ ...execution, authorizationId })).toBe(false);
+  }
+  expect(f.commercial.canReadHistory({ ...previous, model: 'other' })).toBe(false);
+  expect(f.commercial.canReadHistory({ ...previous, provider: 'other' })).toBe(false);
+});
+
+it('libera a exclusão da conversa após a conciliação da última chamada incerta', async () => {
+  const f = await fixture();
+  const run = await f.commercial.start(owner, 'uncertain', input);
+  const lease = (await f.commercial.service.claimNext('lost-worker'))!;
+  await f.commercial.service.beginStep(lease, 'lost-step');
+  await f.commercial.finance.authorizeCall(owner, run.id, {
+    callId: 'lost-http',
+    inputTokens: 1000,
+    maxOutputTokens: 2048,
+    upperBoundMicroUsd: 22480,
+  });
+  await f.commercial.service.store.atomic(owner, async (store) => {
+    const job = await store.getJob(owner, run.id);
+    await store.saveJob({ ...job, leaseExpiresAt: '2000-01-01T00:00:00.000Z' });
+  });
+  await f.worker.runOnce();
+  expect(await f.commercial.finance.getReceipt(owner, run.id)).toMatchObject({
+    status: 'FAILED',
+    chargedCents: 0,
+    releasedCents: 1150,
+    uncertainMicroUsd: 22480,
+  });
+  await f.commercial.finance.reconcileCall(owner, run.id, 'lost-http', {
+    evidenceRef: 'synthetic-evidence',
+    resolution: { kind: 'USAGE', usage: { inputTokens: 100, outputTokens: 200 } },
+  });
+  expect(await f.commercial.finance.listUnresolvedCalls(owner.tenantId)).toEqual([]);
+  const repo = new ConversationPurgeRepository(f.client);
+  const c = await repo.findByExecution(owner.tenantId, owner.userId, run.id);
+  expect(c.matterId).toBeNull();
+  const target = { tenantId: owner.tenantId, conversationId: c.conversationId };
+  for (const [table, field, blocked, resolved] of [
+    ['agentic_execution_jobs', 'lease_expires_at', '2099-01-01T00:00:00.000Z', null],
+    ['agentic_execution_jobs', 'budget_release_pending', 1, 0],
+    ['commercial_calls', 'status', 'AUTHORIZED', 'SETTLED'],
+  ] as const) {
+    const sql = `UPDATE ${table} SET ${field}=? WHERE execution_id=?`;
+    await f.client.execute({ sql, args: [blocked, run.id] });
+    await expect(repo.assertPurgeable(target)).rejects.toThrow('PURGE_AGENTIC_PENDING');
+    await f.client.execute({ sql, args: [resolved, run.id] });
+  }
+  await repo.assertPurgeable(target);
 });

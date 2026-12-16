@@ -22,13 +22,22 @@ test('anexo de texto segue com o pedido, sem salvar no caso, e a Mesa segue aces
   await page.setViewportSize({ width: 1440, height: 1000 });
   await login(page);
   await page.goto('/app/trabalho');
+  const progress = page.getByRole('status', { name: 'Andamento' });
+  await expect(progress).toHaveAttribute('aria-live', 'polite');
+  const announcements = page.getByRole('status', { name: 'Avisos de anexos' });
+  await expect(announcements).toBeEmpty();
   await attach(page).setInputFiles(text('relato.txt', 'A cliente nega o contrato de empréstimo.'));
+  await expect(announcements).toHaveText('relato.txt: texto extraído.');
+  await expect(progress).not.toContainText('relato.txt');
   await expect(page.getByRole('list', { name: 'Anexos do pedido' }).getByText('relato.txt')).toBeVisible();
   await expect(page.getByRole('button', { name: /^Salvar no caso/ })).toHaveCount(0);
   await expect(page.getByText(/escolha um caso/i)).toHaveCount(0);
-  expect(
-    (await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()).violations,
-  ).toEqual([]);
+  for (const width of [360, 768, 1440]) {
+    await page.setViewportSize({ width, height: 1000 });
+    expect(
+      (await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()).violations,
+    ).toEqual([]);
+  }
 
   let sent: any;
   await page.route('**/api/agentic/executions', async (route) => {

@@ -1,4 +1,7 @@
-# Auditoria e status canônico do ForgeLex
+# ForgeLex — Histórico de auditoria e validações
+
+> As evidências abaixo valem para as datas indicadas. Consulte o [progresso](docs/PROGRESSO.md) e o
+> [último estado publicado](PENDENCIAS.md#estado-publicado-atual) para a retomada.
 
 ## Estado publicado — 05/11/2026
 

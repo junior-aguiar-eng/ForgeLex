@@ -2886,3 +2886,162 @@ Playwright `shell-gelo` 21/21, com axe na confirmação. PostgreSQL local:
 - O diário não é compactado.
 - Nada publicado. Antes do deploy, aplicar `persistence-0044`. Depois da primeira exclusão de conversa em produção,
   não voltar para revisão anterior (ver etapa 14 no plano).
+
+<a id="etapa-16"></a>
+
+## Etapa 16 · Reconciliação documental da retomada (16/12/2026)
+
+**Base.** A cópia de outubro estava em `dc68fcb`. A consulta `git ls-remote origin refs/heads/main` confirmou
+`1cb90632c3bc69bfbd95a474fdff774c4e517b34`. Trabalho isolado em `frente/r-retomada-documental`.
+
+**Resultado.** O [plano](../PLANO.md#índice-de-etapas-abertas) mantém os números 01–15 e a seção de decisões.
+A etapa 14 foi publicada com a migração 0044 em 01/12. O [progresso](../PROGRESSO.md) substitui a recomendação de
+publicar a #238 diretamente. [Pendências](../../PENDENCIAS.md) e o procedimento comercial distinguem revisão publicada,
+código integrado e efeitos locais da simulação. README, AGENTS, índice de documentação e avisos nos dois históricos
+passam a apontar para a sequência de retomada.
+
+**Evidência da avaliação anterior, na mesma base.** Build, lint e tipos passaram. Vitest registrou 2.890 aprovações
+e 40 testes ignorados. Em Chromium passaram 21 cenários de interface e quatro comerciais com transporte sintético.
+Em separado, dois testes adicionais reproduziram a omissão no histórico v2 e o bloqueio de exclusão após conciliação.
+Um ensaio de linha de comando mostrou divergência entre prévia e aplicação. Esses testes adicionais ainda precisam
+ser incorporados às respectivas correções. O resultado da suíte existente não cobre essas regressões.
+
+**Verificação documental.** `git diff --check`, conferência dos destinos dos links adicionados e dos identificadores
+das etapas. `node_modules/.bin/vitest run tests/public-copy.test.ts` passou nos seis casos. Nenhuma mudança de código,
+operação no banco publicado, chamada paga ou publicação. Etapas 17–24 propostas para avaliação de Boni.
+
+<a id="etapa-17"></a>
+
+## Etapa 17 · Compatibilidade do histórico comercial (16/12/2026)
+
+**Base e decisão.** Boni aprovou o plano v4 e autorizou a etapa 17. Base `1cb9063`, alterações locais.
+O teste inicial em `commercial-runtime.test.ts` falhou antes da correção. O histórico passou de um item a zero
+quando a autorização da execução cancelada foi alterada para v2. A consulta direta retornou 200 em ambos os casos.
+
+**Correção.** Em `apps/api/src/agentic-workspace/commercial-runtime.ts`, a permissão de histórico reconhece as
+versões v2 e v3 do provedor e modelo originais. Em `execution-routes.ts`, a lista e o comando de ocultar/restaurar
+usam essa permissão. O repositório continua filtrando por usuário e tenant. A sessão e o escopo de caso continuam
+obrigatórios quando aplicáveis. Execução, recuperação financeira e revisão comercial mantêm a autorização anterior.
+
+**Testes.** A suíte comercial passou nos 43 casos. A seleção ampliada abaixo inclui esses testes e passou nos
+444 casos de 33 arquivos. Build e verificação de tipos da API, ESLint e formatação dos três arquivos passaram.
+
+```bash
+pnpm exec vitest run apps/api/src/agentic-workspace packages/billing-ledger/src/commercial-inference-service.test.ts \
+  apps/web/src/documents/draft-docx.test.ts apps/web/src/documents/draft-print.test.ts \
+  packages/persistence/src/repositories/agentic-workspace-repository.test.ts --maxWorkers=2 --testTimeout=20000
+```
+
+Os testes usam SQLite em memória e simulam versão e limite de saída nos registros persistidos. Cobrem execução
+cancelada, concluída, em fila, em curso e aguardando resposta. Verificam titular, outro usuário, outro tenant,
+ocultar/restaurar, entrega, recibo e recusa de comandos incompatíveis. As leituras não acionaram o provedor.
+
+**Ensaio adicional.** Em configuração temporária do Vitest, 13 cenários passaram em cada direção. Na volta,
+o leitor corrigido foi combinado com a política e o provedor de `b6474ee` e registros sintéticos v3. O texto
+da entrega apareceu no XML do DOCX gerado e no HTML de impressão nas duas direções. O ensaio não avaliou
+a impressão física, a imagem original de produção nem uma migração de banco real.
+
+**Limite operacional.** Não há transferência automática de trabalhos ou reservas entre versões. Concluir ou
+cancelar na revisão de origem conforme o [procedimento](../operations/agentic-workspace/commercial-execution.md#troca-de-política-comercial-e-reversão).
+A imagem antiga não inclui o leitor novo. Conferir a candidata e a reversão antes da promoção da etapa 21.
+
+<a id="etapa-18"></a>
+
+## Etapa 18 · Simulação de conciliação comercial (16/12/2026)
+
+**Base e escopo.** Boni autorizou a etapa 18. Base `1cb9063` com as etapas 16 e 17 locais. Antes da mudança,
+o comando aceitou na prévia 2.000 tokens de saída sob limite de 1.000. A aplicação recusou os mesmos dados
+com `COMMERCIAL_USAGE_INVALID`. Reprodução com SQLite sintético.
+
+**Mudança.** O serviço em `packages/billing-ledger/src/commercial-inference-service.ts` compartilha a validação
+da referência, do estado da chamada e do custo calculado pela política original. O comando
+`scripts/reconcile-commercial-call.mjs` mostra o resultado projetado sem gravar. A aplicação relê a situação
+sob bloqueio da conta. A revisão estática de segurança não encontrou impedimentos. Valores e tetos mantidos.
+
+**Verificações locais.**
+
+- Build e tipos do pacote, ESLint dos arquivos TypeScript, Prettier dos quatro arquivos e `git diff --check`.
+- `pnpm exec vitest run packages/billing-ledger/src apps/api/src/auth tests/fronteira-analise-juridica.test.ts packages/analise-juridica/src/independencia.test.ts --maxWorkers=2 --testTimeout=20000` passou nos 132 testes de 16 arquivos.
+  Inclui execução da prévia sob `PRAGMA query_only`, recusa de chamada em voo, encerrada ou já conciliada e
+  verificação de recibo sem cobrança retroativa.
+- No comando com SQLite descartável, os dois modos recusaram saída excessiva, cache acima da entrada, referência
+  curta, contagem vazia e contagem junto com declaração de não envio. As duas prévias válidas preservaram o
+  conteúdo do banco. Com 1.000 tokens de entrada, 100 em cache e 900 de saída, a projeção e o custo liquidado
+  coincidiram em 10.810 microdólares. O recibo permaneceu com R$ 11,50 liberados e R$ 0,00 cobrados.
+- `node scripts/smoke-commercial-inference-postgres.mjs` passou em 11 verificações com PostgreSQL 16 local
+  descartável e zero chamadas ao provedor. O comando recusou o excesso. Duas conexões obtiveram a mesma prévia
+  válida e só uma liquidou a chamada. A outra recebeu `COMMERCIAL_CALL_NOT_UNCERTAIN`.
+
+**Limites.** A prévia não verifica a autenticidade da prova externa nem garante que a conta não mude depois.
+O ensaio de concorrência usou banco descartável. Nenhuma operação sobre a conta real ou publicação.
+A exclusão após conciliação ainda exige a etapa 19.
+
+<a id="etapa-19"></a>
+
+## Etapa 19 · Exclusão após conciliação (16/12/2026)
+
+**Concluída localmente** sobre `1cb9063` com as etapas 16–18. Boni autorizou o avanço para a etapa 19.
+
+O teste perdeu o trabalhador entre a autorização da chamada e o registro da resposta. Após a conciliação,
+a lista de chamadas pendentes estava vazia e a reserva de R$ 11,50 já tinha sido liberada. Mesmo assim,
+a prévia de exclusão da conversa falhou com `PURGE_AGENTIC_PENDING` porque o trabalho permanecia em
+`RECONCILIATION`.
+
+A exclusão agora reavalia o trabalho na própria transação, inclusive quando a conciliação precede a atualização.
+Exige execução e recibo encerrados, titularidade e política compatíveis, reserva contabilizada, chamadas
+resolvidas e ausência de trabalhador ativo. O trabalho é removido junto com o conteúdo. O recibo fica intacto.
+A reaplicação do diário confere as retenções vigentes. A transação guarda os identificadores das execuções
+em memória até verificar se restaram registros dependentes.
+
+**Verificação local**
+
+- Passaram 209 testes em 25 arquivos da API, persistência e faturamento, incluindo a regressão original.
+  Passaram a compilação da persistência, a checagem de tipos da API e persistência e o ESLint dos arquivos TypeScript alterados nesta etapa.
+- `node scripts/smoke-commercial-inference-postgres.mjs` passou nas 13 verificações, sem chamadas ao provedor.
+  Em SQLite e PostgreSQL 16 descartáveis, os cenários com e sem caso bloquearam a exclusão por incerteza e
+  por retenção ativa. Impedir a remoção de um comando provocou reversão integral.
+- O ensaio interrompeu a operação depois da confirmação no banco e antes da confirmação no diário. Após reabrir
+  a conexão, a recuperação fechou as duas operações. A reaplicação repetida sobre uma cópia anterior à exclusão
+  preservou os recibos e não duplicou confirmações.
+
+**Limites.** O armazenamento do diário criptografado foi simulado em memória. A verificação por execução
+não identifica órfãos históricos cujo vínculo já desapareceu. Sem publicação ou consulta à conta real.
+A etapa 20 depende de decisão de Boni e começa pela leitura da situação atual.
+
+<a id="etapa-21"></a>
+
+## Etapa 21 · Preparação da publicação (16/12/2026)
+
+**Em andamento, sem publicação.** Boni pediu o avanço para a etapa 21. A etapa 20 continua aberta.
+HEAD e `origin/main` em `1cb90632c3bc69bfbd95a474fdff774c4e517b34`, incluindo a #238. A CI de push
+passou para essa base. As correções locais das etapas 17–19 ainda precisam entrar pela PR. A comparação com
+o último recibo (`b6474ee`) não mostrou novas migrações. Não reaplicar a 0044.
+
+**Verificações públicas.** Em 16/12 às 12h28 UTC, o site, `/app` com `Accept: text/html`, `/health` e
+`/readyz` responderam 200. O HTML configurava o tema gelo. Sem solicitar HTML, `/app` retornou 404 em JSON.
+O ping MCP sem token retornou 401, como previsto. Essas sondas não identificam a revisão em tráfego.
+
+**Verificações locais.**
+
+- Passaram `pnpm build`, `pnpm -r run typecheck`, `pnpm lint` e `pnpm format:check:code`. O comando
+  `deploy-from-main.tests.ps1` passou em 68 casos simulados. O Vitest passou em 108 testes de seis arquivos
+  sobre recibos, build web, contraste, conformidade MCP e rotas de execução e análise.
+- `node scripts/smoke-agentic-rollback.mjs` esperava nove ferramentas. O contrato já inclui
+  `case.save_analysis`. O ensaio agora confere os dez nomes do cenário e integra a configuração da CI.
+  Na repetição, o ciclo ligado, desligado e religado preservou 18 tabelas e a edição salva, retomou uma única vez
+  o trabalho em fila e não chamou o provedor. Usou SQLite em memória e reinício da aplicação no mesmo processo.
+  O [procedimento](../operations/agentic-workspace/runbook.md) distingue o ensaio do recibo histórico.
+- Playwright em Chromium local passou em 21 testes de `shell-gelo`, três de `chunk-recovery` e um de
+  `attachments-gelo`. Login e lixeira usaram dados sintéticos. A região vazia sem nome apareceu ao lado de
+  “Andamento” com anexos habilitados. O novo teste falhou antes do rótulo em `AttachmentChips.tsx`.
+  Depois, “Avisos de anexos” anunciou a extração separadamente. Axe passou nessa tela em 360, 768 e 1440 px.
+  A conferência foi estrutural, sem leitor de tela real. `node scripts/theme-contrast.mjs` não encontrou
+  regressão em 106 pares. Seis pares do gelo ficaram abaixo de 4,5 para 1 na análise estática.
+
+**Impedimentos.** `deploy-from-main.ps1 -DryRun` apontou alterações locais e parou no passo 3 de 7 por
+ausência do comando `gcloud`. Não há acesso configurado ao projeto ou ao banco de produção. Faltam a
+conferência da conta, trabalhos e reservas, revisão em tráfego, flags, backup e reversão entre imagens
+compatíveis com o histórico e o diário. Repetir a simulação no checkout limpo da revisão integrada com CI
+verde antes de solicitar o aval para o SHA exato. Login real, conector autenticado, aba aberta durante a troca
+e exclusão em produção com dados descartáveis autorizados permanecem pendentes. Sem alteração financeira,
+migração, troca de domínio ou tráfego.

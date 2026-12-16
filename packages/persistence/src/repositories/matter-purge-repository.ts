@@ -1,3 +1,4 @@
+import { checkAgenticPurge, verifyExecutionPurge } from './agentic-purge.js';
 import { holdAgenticTenant, agenticTenantKey } from './agentic-tenant-guard.js';
 import type { Client } from '@libsql/client';
 import type {
@@ -193,11 +194,6 @@ export class MatterPurgeRepository {
       if (command.confirmation !== (target.documentId ?? String(row.title)))
         throw new Error('PURGE_CONFIRMATION_REQUIRED');
       const now = new Date().toISOString();
-      const held = await tx.execute({
-        sql: `SELECT r.id FROM retention_exceptions r JOIN account_closures a ON a.id=r.closure_id WHERE a.tenant_id=? AND r.status='ACTIVE' AND r.starts_at<=? AND (r.ends_at IS NULL OR r.ends_at>?) AND r.category IN (${target.documentId ? "'MATTERS','DOCUMENTS'" : "'MATTERS','DOCUMENTS','SESSIONS','WORKFLOWS','RESEARCH_HISTORY'"}) LIMIT 1`,
-        args: [target.tenantId, now, now],
-      });
-      if (held.rows.length) throw new Error('PURGE_RETENTION_HOLD');
       const counts = await this.apply(
         tx as unknown as Executor,
         target,
@@ -288,6 +284,12 @@ export class MatterPurgeRepository {
     now: string,
   ): Promise<Record<string, number>> {
     const counts: Record<string, number> = {};
+    const checkedAt = new Date().toISOString();
+    const held = await tx.execute({
+      sql: `SELECT r.id FROM retention_exceptions r JOIN account_closures a ON a.id=r.closure_id WHERE a.tenant_id=? AND r.status='ACTIVE' AND r.starts_at<=? AND (r.ends_at IS NULL OR r.ends_at>?) AND r.category IN (${target.documentId ? "'MATTERS','DOCUMENTS'" : "'MATTERS','DOCUMENTS','SESSIONS','WORKFLOWS','RESEARCH_HISTORY'"}) LIMIT 1`,
+      args: [target.tenantId, checkedAt, checkedAt],
+    });
+    if (held.rows.length) throw new Error('PURGE_RETENTION_HOLD');
     if (target.documentId) {
       const args = [target.documentId, target.tenantId, target.matterId];
       const docs = 'SELECT id FROM legal_documents WHERE id=? AND tenant_id=? AND matter_id=?';
@@ -308,34 +310,7 @@ export class MatterPurgeRepository {
       ).rowsAffected;
     } else {
       const dialect = (this.client as Client & { forgelexDialect?: 'sqlite' | 'postgres' }).forgelexDialect ?? 'sqlite';
-      const tables = await tx.execute({
-        sql:
-          dialect === 'postgres'
-            ? 'SELECT tablename AS name FROM pg_catalog.pg_tables WHERE schemaname=current_schema() AND tablename=?'
-            : "SELECT name FROM sqlite_master WHERE type='table' AND name=?",
-        args: ['inference_budgets'],
-      });
-      if (tables.rows.length) {
-        const budgets = await tx.execute({
-          sql: 'SELECT b.payload_json FROM inference_budgets b JOIN agentic_executions e ON e.id=b.execution_id JOIN agentic_conversations c ON c.id=e.conversation_id WHERE c.tenant_id=? AND c.matter_id=?',
-          args: [target.tenantId, target.matterId],
-        });
-        for (const row of budgets.rows as Array<{ payload_json: unknown }>) {
-          let budget: { status?: string; remainingPaidCents?: number; remainingPromoCents?: number };
-          try {
-            budget = JSON.parse(String(row.payload_json));
-          } catch {
-            throw new Error('PURGE_INFERENCE_PENDING');
-          }
-          if (budget.status !== 'RELEASED' || budget.remainingPaidCents !== 0 || budget.remainingPromoCents !== 0)
-            throw new Error('PURGE_INFERENCE_PENDING');
-        }
-      }
-      const pending = await tx.execute({
-        sql: "SELECT j.execution_id FROM agentic_execution_jobs j JOIN agentic_executions e ON e.id=j.execution_id JOIN agentic_conversations c ON c.id=e.conversation_id WHERE c.tenant_id=? AND c.matter_id=? AND (j.state NOT IN ('COMPLETED','FAILED','CANCELLED') OR j.budget_release_pending<>0) LIMIT 1",
-        args: [target.tenantId, target.matterId],
-      });
-      if (pending.rows.length) throw new Error('PURGE_AGENTIC_PENDING');
+      const executionIds = await checkAgenticPurge(tx, target, dialect === 'postgres');
       if (await this.draftSaveCommandsInstalled(tx))
         counts.draft_save_commands = (
           await tx.execute({
@@ -347,6 +322,7 @@ export class MatterPurgeRepository {
         counts[query.table] = (
           await tx.execute({ sql: `DELETE FROM ${query.table} WHERE ${query.where}`, args: query.args })
         ).rowsAffected;
+      await verifyExecutionPurge(tx, executionIds);
       counts.matters = (
         await tx.execute({
           sql: "UPDATE matters SET lifecycle_state='PURGED',lifecycle_revision=CASE WHEN lifecycle_revision>? THEN lifecycle_revision ELSE ? END,title='',description=NULL,client_id=NULL,practice_area=NULL,jurisdiction=NULL,status='ARCHIVED',previous_business_status=NULL,purged_at=COALESCE(purged_at,?),purged_by=COALESCE(purged_by,?),updated_at=? WHERE id=? AND tenant_id=?",
@@ -381,16 +357,28 @@ export class MatterPurgeRepository {
         args: [intent.target.matterId, intent.target.tenantId],
       });
       const existingCase = await tx.execute({
-        sql: 'SELECT id FROM matters WHERE id=? AND tenant_id=?',
+        sql: 'SELECT id,lifecycle_state FROM matters WHERE id=? AND tenant_id=?',
         args: [intent.target.matterId, intent.target.tenantId],
       });
-      await this.apply(
-        tx as unknown as Executor,
-        intent.target,
-        intent.expectedLifecycleRevision + 1,
-        'restore_journal',
-        intent.preparedAt,
-      );
+      // Replaying an already purged marker must not conflict with a later retention hold.
+      const existingTarget = intent.target.documentId
+        ? await tx.execute({
+            sql: 'SELECT lifecycle_state FROM legal_documents WHERE id=? AND tenant_id=? AND matter_id=?',
+            args: [intent.target.documentId, intent.target.tenantId, intent.target.matterId],
+          })
+        : existingCase;
+      if (
+        existingCase.rows.length &&
+        existingTarget.rows.length &&
+        existingTarget.rows[0]?.lifecycle_state !== 'PURGED'
+      )
+        await this.apply(
+          tx as unknown as Executor,
+          intent.target,
+          intent.expectedLifecycleRevision + 1,
+          'restore_journal',
+          intent.preparedAt,
+        );
       if (existingCase.rows.length)
         await tx.execute({
           sql: 'INSERT INTO matter_lifecycle_purge_operations(operation_id,tenant_id,matter_id,document_id,expected_lifecycle_revision,fingerprint,local_state,prepared_at,completed_at,counts_json) VALUES(?,?,?,?,?,?,?,?,?,?) ON CONFLICT(operation_id) DO NOTHING',

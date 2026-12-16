@@ -29,6 +29,7 @@ if (!url || !values.tenant) {
   process.exit(2);
 }
 const integer = (name) => {
+  if (!/^\d+$/.test(values[name] ?? '')) throw new Error(`--${name} deve ser inteiro não negativo`);
   const n = Number(values[name]);
   if (!Number.isSafeInteger(n) || n < 0) throw new Error(`--${name} deve ser inteiro não negativo`);
   return n;
@@ -50,8 +51,11 @@ try {
   if (target.status !== 'UNCERTAIN')
     throw new Error('Somente chamada UNCERTAIN pode ser conciliada; AUTHORIZED pode estar em voo');
   let resolution;
-  if (values.resolve === 'not-dispatched') resolution = { kind: 'NOT_DISPATCHED' };
-  else if (values.resolve === 'usage')
+  if (values.resolve === 'not-dispatched') {
+    if ([values.input, values.output, values.cached].some((v) => v !== undefined))
+      throw new Error('Contagens de tokens exigem --resolve usage');
+    resolution = { kind: 'NOT_DISPATCHED' };
+  } else if (values.resolve === 'usage')
     resolution = {
       kind: 'USAGE',
       usage: {
@@ -66,33 +70,31 @@ try {
     userId: values.user,
     executionId: values.execution,
     callId: values.call,
-    evidence: values.evidence,
+    evidence: values.evidence.trim(),
     resolution,
   };
+  const owner = { tenantId: plan.tenantId, userId: plan.userId };
+  const request = { evidenceRef: plan.evidence, resolution };
   if (!values.apply) {
-    console.log(JSON.stringify({ mode: 'DRY_RUN', plan }, null, 2));
-    process.exit(0);
+    const projectedCall = await service.previewReconciliation(owner, plan.executionId, plan.callId, request);
+    console.log(JSON.stringify({ mode: 'DRY_RUN', plan, projectedCall }, null, 2));
+  } else {
+    const call = await service.reconcileCall(owner, plan.executionId, plan.callId, request);
+    const receipt = await service.getReceipt(owner, plan.executionId);
+    console.log(
+      JSON.stringify(
+        {
+          mode: 'APPLIED',
+          plan,
+          call: { status: call.status, actualMicroUsd: call.actualMicroUsd, reconciliation: call.reconciliation },
+          receipt,
+          stillUnresolved: await service.listUnresolvedCalls(values.tenant),
+        },
+        null,
+        2,
+      ),
+    );
   }
-  const call = await service.reconcileCall(
-    { tenantId: values.tenant, userId: values.user },
-    values.execution,
-    values.call,
-    { evidenceRef: values.evidence, resolution },
-  );
-  const receipt = await service.getReceipt({ tenantId: values.tenant, userId: values.user }, values.execution);
-  console.log(
-    JSON.stringify(
-      {
-        mode: 'APPLIED',
-        plan,
-        call: { status: call.status, actualMicroUsd: call.actualMicroUsd, reconciliation: call.reconciliation },
-        receipt,
-        stillUnresolved: await service.listUnresolvedCalls(values.tenant),
-      },
-      null,
-      2,
-    ),
-  );
 } finally {
   connection.client.close();
 }

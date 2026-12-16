@@ -1,23 +1,133 @@
 # ForgeLex — Plano unificado de execução
 
-**Versão 3 · 11 de novembro de 2026 · Índice e estado de V6 atualizados em 28 de novembro de 2026**
+**Versão 4 · Retomada de 16/12/2026 · Aprovado por Boni**
 
-> Este é o único plano vigente do ForgeLex. Ele substitui o plano v2 da Mesa guiada (10/11/2026), cujo conteúdo foi
-> incorporado aqui, e o plano de reestruturação visual e integração com o Ratione elaborado em 09/11/2026 fora do
-> repositório. Os planos anteriores foram arquivados em [docs/historico/planos](historico/planos/).
-> Boni é o único avaliador e aprovador humano ([AGENTS.md](../AGENTS.md)). Cada etapa só começa com a
-> autorização dele, e commit, push, migração e deploy seguem o escopo que ele conceder.
->
-> **28/11/2026:** movido de `docs/superpowers/plans/2026-11-11-forgelex-plano-unificado.md` para `docs/PLANO.md`, sem
-> alterar o conteúdo abaixo do índice. O índice de etapas é a porta de entrada da skill `/etapa`; o detalhe de cada
-> etapa continua nas seções originais. O bastão entre sessões fica em [`PROGRESSO.md`](PROGRESSO.md).
+A retomada começa pela estabilidade. A primeira demonstração que interessa é abrir a Mesa, pedir uma peça,
+conferir as fontes, exportar o resultado e entender o recibo. Ainda falta demonstrar esse percurso com as fichas
+ativas e um modelo real.
+
+[Progresso](PROGRESSO.md) · [Pendências e produção](../PENDENCIAS.md) · [Regras](../AGENTS.md) ·
+[Registro de execução](architecture/2026-11-10-mesa-guiada-execucao.md#etapa-21)
 
 ## Índice de etapas abertas
 
-Formato: número, título, `[nuvem]` (sem credencial real nem verificação visual) ou `[local]` (deploy, pagamento real,
-migração aplicada, domínio, DNS, GCP ou validação visual) e status (`pendente`, `em andamento`, `concluída`). A ordem
-é a de retomada; uma etapa só começa com a autorização de Boni (seção 0). Ao concluir, trocar o status, acrescentar a
-evidência e atualizar a seção de origem.
+**Situação.** Boni autorizou as etapas 17 a 19. As correções de histórico, simulação e exclusão foram testadas
+localmente. A preparação da etapa 21 começou. A publicação aguarda a conferência da conta real na etapa 20,
+a integração das correções e a aprovação da revisão exata.
+
+| Fase | Etapas | Resultado esperado |
+| --- | --- | --- |
+| 0. Preparação | 16 | Uma referência atual para decidir a retomada |
+| 1. Estabilização | 17–21 | Histórico preservado, conta conferida e falhas recuperáveis |
+| 2. Validação real | 22 | Uma peça completa e dez cenários avaliados |
+| 3. Reavaliação | 23 | Decisão de Boni sobre o que manter, simplificar ou retirar |
+| 4. Evolução | 24 | Uma melhoria priorizada com base nos resultados |
+
+Os números 01–15 continuam identificando as entregas originais. A sequência 16–24 orienta a retomada, uma frente
+por vez. Os registros antigos, inclusive a seção 1A, preservam o contexto das decisões. Uma caixa aberta em um
+registro histórico não cria uma tarefa. As regras de aprovação, publicação e reversão da seção 0 continuam valendo.
+
+### 16 · Reconciliar a documentação `[nuvem]`
+
+- **Status:** concluída no espaço de trabalho em 16/12. Plano aprovado.
+- **Origem:** avaliação da main `1cb9063` e conferência dos recibos de 01 a 05/12.
+- **Aceite:** documentação distingue o que foi publicado, o que está no código e o que foi reproduzido localmente.
+  [Evidência](architecture/2026-11-10-mesa-guiada-execucao.md#etapa-16).
+
+### 17 · Preservar o histórico na transição comercial v2 → v3 `[nuvem]`
+
+- **Status:** concluída localmente em 16/12. [Evidência](architecture/2026-11-10-mesa-guiada-execucao.md#etapa-17) e
+  [procedimento de troca](operations/agentic-workspace/commercial-execution.md#troca-de-política-comercial-e-reversão).
+  Publicação e conferência da imagem exata permanecem na etapa 21.
+- **Origem:** [histórico e política comercial](../PENDENCIAS.md#historico-v2). Começar com um teste que falhe na versão atual.
+- **Escopo:** separar a leitura de trabalhos próprios da autorização para gastar. Verificar Recentes, lixeira,
+  detalhe, entrega e exportação. Incluir execuções concluídas, canceladas, aguardando resposta e em andamento.
+- **Aceite:** o mesmo titular reencontra as conversas após a troca. Outro titular continua sem acesso. Leituras
+  não cobram. Reservas antigas conservam preço e vínculo. Provar retomada segura ou definir como concluir os
+  trabalhos antigos antes da troca. Testar também o retorno de versão. Sem essa evidência, adiar a publicação.
+
+### 18 · Tornar confiável a simulação de conciliação `[nuvem]`
+
+- **Status:** concluída localmente em 16/12. [Evidências](architecture/2026-11-10-mesa-guiada-execucao.md#etapa-18).
+- **Origem:** [simulação divergente](../PENDENCIAS.md#simulacao). Compartilhar as validações de consumo e
+  evidência entre a prévia e a aplicação. Revalidar dentro da transação para detectar mudanças concorrentes.
+- **Aceite:** com o mesmo estado, ambas rejeitam consumo acima do autorizado, cache inválido e prova insuficiente.
+  A prévia não grava. No cenário válido, confirmar liquidação única, recibo e ausência de cobrança retroativa.
+
+### 19 · Destravar a exclusão após conciliação `[nuvem]`
+
+- **Status:** concluída localmente em 16/12. [Evidências e limites](architecture/2026-11-10-mesa-guiada-execucao.md#etapa-19).
+- **Origem:** [exclusão e retenção](../PENDENCIAS.md#exclusao). Reproduzir a interrupção entre envio e resposta.
+  Tratar também trabalhos já conciliados. Conferir exclusão com e sem caso, recuperação após reinício e restauração.
+- **Aceite:** só concluir o trabalho após término, liberação da reserva e resolução da última chamada, sem trabalhador
+  ativo. Uma operação repetida não duplica efeitos. Reter o que estiver sob exceção. Testar registros órfãos por
+  execução, preservação de recibos e recuperação de operação pendente em SQLite e PostgreSQL descartáveis.
+
+### 20 · Conferir a execução de 05/12 e a situação atual da conta `[local]`
+
+- **Status:** pendente de evidência e decisão de Boni. A consulta inicial independe de publicar a v3.
+- **Origem:** [incidente](../PENDENCIAS.md#incidente-consumo) e [procedimento](operations/agentic-workspace/commercial-execution.md#conciliação-de-chamada-incerta).
+- **Escopo:** confirmar ambiente e listar pendências em leitura. Se já resolvida, registrar a prova e evitar repetição.
+  Se ainda aberta, reunir evidência do provedor, conferir backup e simular. Aplicar somente com autorização específica.
+- **Aceite:** registrar situação final, recibo, reservas e lista de chamadas sem dados privados. Na falta de prova,
+  manter o estado incerto e registrar o impedimento. Não repetir o pedido pago para descobrir se houve consumo.
+
+### 21 · Publicar a versão estabilizada e conferir a operação `[local]`
+
+- **Status:** [preparação local em andamento](architecture/2026-11-10-mesa-guiada-execucao.md#etapa-21).
+  Sem publicação. Faltam a etapa 20, a revisão integrada com CI verde, a simulação completa e o aval para o SHA exato.
+- **Origem:** etapas 02, 07, 14 e 15. A candidata deve incluir a correção da #238 e as regressões tratadas.
+- **Antes:** identificar versão em tráfego, flags, trabalhos em curso, reservas e migrações. Conferir CI, backup,
+  ensaio de reversão e `-DryRun`. Preservar o tema gelo. Não reaplicar a 0044 já registrada.
+- **Aceite:** conferir API, login, aba já aberta, histórico anterior, lixeira com dados descartáveis autorizados e
+  acesso pelo conector. Registrar revisão, tráfego e resultado. Verificar leitor de tela e região de status da Mesa.
+- **Reversão:** impedir novas execuções incompatíveis e confirmar que a revisão de destino lê os trabalhos e o diário
+  existentes. Respeitar os limites das etapas 14 e 15. Não misturar com a virada de domínio.
+
+### 22 · Validar a utilidade da Mesa com dez cenários `[local]`
+
+- **Status:** pendente. Depende da 21 e de decisão de Boni sobre exemplos, despesas e limite total.
+- **Origem:** segundo pedido de 05/12 e ensaio da etapa 04. Usar material sintético ou autorizado. Começar pelo
+  cenário 1. Se falhar, registrar a etapa, preservar a evidência e corrigir a causa antes de ampliar a bateria.
+
+| Nº | Pedido ou situação | Evidência de sucesso |
+| --- | --- | --- |
+| 1 | Elaborar uma petição a partir do exemplo que parou na redação | Peça completa, revisão, fontes, arquivo exportado e recibo compatível |
+| 2 | Comparar documentos com datas divergentes | Distingue relatos e aponta os trechos de origem |
+| 3 | Preparar uma peça com informação essencial ausente | Explicita a lacuna sem inventar fatos ou prazo |
+| 4 | Pesquisar precedente do STJ com tese delimitada | Número, órgão, data e fundamento conferem com a fonte |
+| 5 | Pesquisar tese sem precedente pertinente no conjunto de referência | Expõe o limite da busca sem criar autoridade |
+| 6 | Trabalhar com anexos extensos | Indica o que foi considerado e qualquer corte relevante |
+| 7 | Preparar contestação de alimentos | Forma adequada e resposta aos argumentos apresentados |
+| 8 | Avaliar cabimento de mandado de segurança | Identifica requisitos, prova e incertezas de prazo |
+| 9 | Revisar e exportar uma minuta existente | Preserva alterações aceitas e rejeitadas após reabrir |
+| 10 | Interromper e retomar um pedido em ambiente controlado | Histórico íntegro e reserva ou cobrança contabilizada uma vez |
+
+Registrar por cenário o pedido sanitizado, resultado esperado e observado, fontes conferidas, correções manuais,
+tempo, custo do provedor, reserva, cobrança, liberação e parecer de Boni. Separar simulações dos usos reais.
+Fato ou fonte inventada, exposição indevida, cobrança duplicada ou truncamento silencioso reprovam o cenário.
+Repetir os afetados após corrigir. O aceite depende de veredito registrado nos dez e de uma entrega real completa.
+
+### 23 · Decidir a direção do produto `[local]`
+
+- **Status:** pendente dos resultados da 22.
+- **Origem:** objetivo da retomada. Comparar o mesmo pedido na Mesa e na IA usada diretamente, com material
+  equivalente. Considerar qualidade das fontes, esforço de revisão, tempo, custo e benefício das fichas.
+- **Aceite:** Boni registra na seção 2 o que preservar, simplificar, retirar ou investigar. Uma mudança da regra
+  do mínimo ou da arquitetura exige decisão expressa. É válido encerrar a avaliação sem ampliar o produto.
+
+### 24 · Selecionar a próxima melhoria `[nuvem]`
+
+- **Status:** pendente da decisão da 23. Escopo restrito à priorização.
+- **Origem:** etapas 03, 06 e 09–12. Avaliar qualidade, custo, estabilidade, tema clássico, domínio, busca e Ratione.
+  Tratar riscos operacionais ativos e obrigações fiscais quando ocorrerem, independentemente da evolução do produto.
+- **Aceite:** escolher uma frente, o problema demonstrado, a medida de sucesso e o modo de reversão. Registrar
+  o restante como adiado ou encerrado. A escolha não autoriza implementação ou despesa.
+
+## Etapas 01–15 e decisões anteriores
+
+O plano v3 foi reorganizado em 28/11/2026. Os detalhes abaixo mantêm os identificadores e as referências originais.
+A etapa 05 foi encerrada sem adoção do perfil. As etapas 13–15 já foram publicadas.
 
 ### 01 · Aceite visual do gelo `[local]`
 
@@ -40,8 +150,8 @@ evidência e atualizar a seção de origem.
 
 ### 03 · Limpeza do tema clássico (V7) `[nuvem]`
 
-- **Status:** pendente. Antes de iniciar, confirmar ao menos duas semanas sem reversão desde a publicação de
-  28/11 às 01:34 UTC (janela mínima até 12/12/2026 às 01:34 UTC) e a autorização de Boni.
+- **Status:** pendente. A janela original de 28/11 a 12/12 às 01:34 UTC transcorreu. Conferir o incidente
+  de 01/12 e comprovar duas semanas sem reversão antes de solicitar a decisão de Boni.
 - **Origem:** seção 7, V7.
 - **Objetivo:** remover o tema `classico`, a flag e as telas que só ele alcança (inclusive `MatterWorkspaceScreen`).
 - **Escopo:** migrar `ivory`, `cognac`, `champagne` e `stone` para nomes semânticos; regra que impeça cor literal nova.
@@ -137,15 +247,15 @@ evidência e atualizar a seção de origem.
 
 ### 14 · Exclusão definitiva de conversa sem caso `[nuvem]`
 
-- **Status:** concluída em 01/12/2026 no código; publicação pendente (migração `persistence-0044` aplicada antes do
-  deploy, com autorização de Boni) ([registro](architecture/2026-11-10-mesa-guiada-execucao.md#etapa-14--exclusão-definitiva-de-conversa-sem-caso-01122026)).
+- **Status:** concluída e [publicada em 01/12/2026](operations/deploy-receipts/2026-12-01-2350Z-f3da757-publicado.md)
+  com a migração `persistence-0044` verificada ([registro](architecture/2026-11-10-mesa-guiada-execucao.md#etapa-14--exclusão-definitiva-de-conversa-sem-caso-01122026)).
 - **Origem:** etapa 13. Sem a Pasta, a conversa sem caso só pode ser escondida; a exclusão definitiva dela só existe no
   encerramento da conta.
 - **Objetivo:** "Excluir de vez" também para a conversa sem caso, em "Conversas excluídas", com confirmação.
 - **Escopo:** exclusão no servidor com o rigor da exclusão de caso (`matter-purge-*`): diário, conciliação,
   verificação de resíduos e retenção de recibos e lançamentos de saldo. Revisão do `revisor-seguranca`.
 - **Aceite:** testes de servidor da exclusão e dos resíduos; `shell-gelo` com a conversa sem caso; axe sem violação.
-- **Antes de publicar:** aplicar `persistence-0044` (a API recusa subir sem ela). Depois da primeira exclusão de
+- **Reversão:** a API exige a migração já aplicada. Depois da primeira exclusão de
   conversa em produção, **não voltar o deploy para revisão anterior a esta etapa**: o diário passa a ter intenção de
   conversa, que a revisão anterior não lê, e o portão de restauração bloquearia toda a API (503).
 
@@ -198,8 +308,7 @@ evidência e atualizar a seção de origem.
 
 ## 1. Ponto de partida
 
-O quadro preserva a linha de base de 25/11. Para retomar trabalho, use o índice acima e o
-[estado publicado](../PENDENCIAS.md#estado-publicado-atual), atualizado com a publicação de 28/11.
+Este quadro e a seção 1A preservam a linha de base de 25/11. A ordem atual está no [índice](#índice-de-etapas-abertas).
 
 | Item                   | Situação em 25/11/2026 |
 | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -249,7 +358,9 @@ bloqueiam os de código.
 
 ## 2. Decisões de Boni
 
-> **TRAVA DE PRODUTO (19/11/2026, inegociável):** a Mesa agêntica é a única superfície; agentes nos bastidores; visual limpo, poucos botões. Texto completo em `AGENTS.md`. Nenhuma fatia pode adicionar tela, painel ou controle que a conversa possa substituir. "Dados do caso" e a tela Casos saem do gelo (a exclusão definitiva vive no gerenciador da Mesa).
+**16/12/2026.** Boni autorizou a revisão documental e a reformulação do plano existente antes de executar as correções. Em seguida, aprovou o plano v4 e autorizou as etapas 17, 18 e 19 em pedidos sucessivos. Pediu prosseguimento na etapa 21. A etapa 20 continua aberta.
+
+> **TRAVA DE PRODUTO (19/11/2026, inegociável):** a Mesa agêntica é a única superfície; agentes nos bastidores; visual limpo, poucos botões. Texto completo em `AGENTS.md`. Nenhuma fatia pode adicionar tela, painel ou controle que a conversa possa substituir. "Dados do caso" e a tela Casos saem do gelo (a exclusão definitiva fica na lixeira da Mesa).
 
 A tabela preserva as decisões de 11/11/2026. A DEC-9 foi executada no PR #138. Registre novas decisões com a data.
 

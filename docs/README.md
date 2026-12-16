@@ -2,21 +2,13 @@
 
 ## Estado atual
 
-**O estado publicado vigente (SHA em produção, flags e migrations) está só em
-[PENDENCIAS.md](../PENDENCIAS.md), na seção “Estado publicado atual”.** Este índice não
-repete SHAs nem flags, para não divergir: em 07/11/2026 ele ainda descrevia o editor
-comercial como desativado, quando o `PENDENCIAS.md` já registrava a ativação de 06/11.
-Recibos por publicação ficam em [operations/agentic-workspace/](operations/agentic-workspace/).
-
-Para retomar o trabalho, começar por:
-
-1. [PENDENCIAS.md](../PENDENCIAS.md): estado em `main`, o que não foi publicado e pendências humanas e externas.
-2. [Plano unificado](PLANO.md): único plano vigente; a seção 1A traz a
-   ordem de retomada e a seção 2, as decisões de Boni (inclusive a trava de produto, DEC-15).
-3. [Registro único de execução](architecture/2026-11-10-mesa-guiada-execucao.md): HEAD, comandos, resultados e limites
+1. [Progresso](PROGRESSO.md) registra a última etapa e a próxima decisão.
+2. [Plano unificado](PLANO.md#índice-de-etapas-abertas) define a sequência de retomada. A seção 1A é histórica.
+3. [Pendências](../PENDENCIAS.md#estado-publicado-atual) distingue publicação, código e verificação local.
+4. [Registro único de execução](architecture/2026-11-10-mesa-guiada-execucao.md): HEAD, comandos, resultados e limites
    de cada etapa.
-4. [Estrutura do caso](architecture/2026-11-19-estrutura-do-caso.md): desenho e estado das fatias E1 a E4.
-5. [Publicação e migrations em produção](../ops/gcp/production/README.md) e
+5. [Estrutura do caso](architecture/2026-11-19-estrutura-do-caso.md): desenho e estado das fatias E1 a E4.
+6. [Publicação e migrations em produção](../ops/gcp/production/README.md) e
    [recibos de publicação](operations/deploy-receipts/).
 
 [CONTINUIDADE.md](../CONTINUIDADE.md) é histórico por data. Prompts, adendos, relatórios, planos executados e as

@@ -2,7 +2,18 @@
 
 <a id="estado-publicado-atual"></a>
 
-## Estado publicado atual — 05/12/2026, 00:25 UTC: SHA `b6474ee` (busca de jurisprudência no limite)
+## Estado publicado atual
+
+**Último recibo localizado em 16/12/2026** — publicação de 05/12 às 00:25 UTC, SHA `b6474ee`.
+O recibo comprova a publicação naquela data. A revisão em tráfego hoje requer consulta ao ambiente.
+
+| Referência | O que se sabe |
+| --- | --- |
+| Produção registrada | #237 corrigiu o tamanho da pesquisa. As fichas estavam ligadas. |
+| Código na main | `1cb9063` em 07/12 inclui #238 (`a8ab660`). O limite por chamada passou de 30 para 90 s. O redator passou de 2.048 para 4.096 tokens. Sem recibo localizado da política v3. |
+| Consulta pública de 16/12 | Site, `/app` com HTML, `/health` e `/readyz` responderam 200. O tema público era gelo. Login, conta, modelo real e cobrança não foram testados. |
+
+### Evidência da publicação de 05/12
 
 **Aprovação.** Boni autorizou em 04/12/2026 a PR #237, o merge e a publicação. Sem migração desde `d7d262a`. CI de `main`
 verde em `b6474ee` e `-DryRun` sem impedimentos.
@@ -17,6 +28,70 @@ revisões `forgelex-api-prod-b6474ee-0a277ea3` e `forgelex-closure-hml-private-b
 **Desligar as fichas.** `gcloud run services update forgelex-api-prod
 --update-env-vars=FORGELEX_DESK_BACKGROUND_SKILLS_ENABLED=false` e conferir se a revisão nova recebe o tráfego. Vale para
 execuções novas.
+
+## Pendências prioritárias da retomada
+
+A ordem e os critérios de aceite estão no [plano](docs/PLANO.md#índice-de-etapas-abertas). Os três achados
+locais abaixo foram reproduzidos em dados sintéticos na versão de 07/12. Nenhum comprova perda de dados em produção.
+
+<a id="historico-v2"></a>
+
+### Histórico comercial · etapa 17
+
+**Corrigido localmente em 16/12, sem publicação.** [Testes da etapa 17](docs/architecture/2026-11-10-mesa-guiada-execucao.md#etapa-17). Antes da correção, em uma conversa cancelada, trocar apenas a versão da autorização para v2
+reduziu a lista de Recentes de um item para zero na v3. O detalhe manteve HTTP 200. O filtro em
+[execution-routes.ts](apps/api/src/agentic-workspace/execution-routes.ts#L492) agora usa
+[canReadHistory](apps/api/src/agentic-workspace/commercial-runtime.ts#L115) para o histórico e preserva a política
+vigente para os comandos de execução. Antes de publicar ou reverter, [concluir trabalhos na política de origem](docs/operations/agentic-workspace/commercial-execution.md#troca-de-política-comercial-e-reversão).
+
+<a id="simulacao"></a>
+
+### Simulação de consumo · etapa 18
+
+**Corrigida localmente em 16/12, sem publicação.** O [comando](scripts/reconcile-commercial-call.mjs) antes
+emitia prévia para 2.000 tokens de saída com limite de 1.000. Agora ambos os modos recusam o excesso.
+A [validação em SQLite e PostgreSQL](docs/architecture/2026-11-10-mesa-guiada-execucao.md#etapa-18) usou
+dados sintéticos. O incidente de 05/12 continua separado e requer evidência do provedor.
+
+<a id="exclusao"></a>
+
+### Exclusão e retenção · etapa 19
+
+**Corrigida localmente em 16/12.** A exclusão recusava uma conversa mesmo após liquidar a última chamada.
+A [verificação compartilhada](packages/persistence/src/repositories/agentic-purge.ts) agora reconhece trabalhos
+já conciliados e detecta resíduos pelos identificadores das execuções durante a transação. A restauração
+também respeita retenções vigentes. [Testes e limites](docs/architecture/2026-11-10-mesa-guiada-execucao.md#etapa-19).
+
+Ainda faltam a publicação e a comprovação com diário real. A recuperação depende do próximo início do serviço
+e o diário não é compactado. Órfãos antigos cujo vínculo já se perdeu continuam fora dessa verificação.
+A migração 0044 consta no recibo de 01/12. O incidente real de 05/12 continua sem inspeção nesta etapa.
+
+<a id="incidente-consumo"></a>
+
+### Incidente de consumo de 05/12 · etapa 20
+
+**Última informação de 07/12.** A chamada do redator da execução `c279c1ab` ficou `UNCERTAIN`. Enquanto esse
+estado persistir, a conta recusa novos trabalhos. Conferir a lista atual e o registro de uso do provedor.
+O corte local não comprova ausência de envio. [Procedimento e limites da simulação](docs/operations/agentic-workspace/commercial-execution.md#conciliação-de-chamada-incerta).
+
+### Operação e validação · etapas 21–24
+
+- Conferir homologação, reversão entre imagens, uso autenticado da Mesa e da lixeira e leitor de tela real.
+  A [preparação da etapa 21](docs/architecture/2026-11-10-mesa-guiada-execucao.md#etapa-21) identificou a região
+  sem nome nos avisos de anexos e corrigiu o rótulo localmente. A medição estática ainda lista seis pares
+  do gelo abaixo de 4,5 para 1. Conferir os usos efetivos antes de alterar as cores.
+  Após a primeira exclusão de conversa, não voltar a uma revisão anterior a `f3da757`. Verificar trabalhos v17
+  antes de qualquer reversão para versão sem suporte às fichas.
+- Acompanhar a CI da etapa 07 e a ocorrência isolada de `datajud.spec.ts:138` em 04/12, que passou na repetição.
+  Confirmar a situação do contêiner de teste no computador de origem antes de qualquer limpeza.
+- Verificar o risco de pausa do Supabase. A janela mínima de 12/12 para retirar o clássico passou. Confirmar
+  eventuais reversões, inclusive o incidente de 01/12, antes de considerar atendido o critério da etapa 03.
+- Avaliar a peça completa, a qualidade das fontes e o custo com as fichas. A mudança de domínio, M4/M5 e Ratione
+  seguem como decisões posteriores. As obrigações fiscais permanecem na [seção própria](#pendências-humanas-e-externas).
+
+---
+
+**Histórico de publicações.** As condições e pendências abaixo referem-se à data de cada recibo.
 
 ## Publicação anterior — 04/12/2026: SHA `d7d262a` (fichas nos bastidores ligadas)
 
@@ -234,20 +309,14 @@ Resultado: banco `forgelex`, journal com 57 entradas, `missing` e `unknown` vazi
 
 ## Pendências humanas e externas
 
-| Pendência                                      | Dependência para encerrar                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| ~~Ensaios residuais da coleção MCP~~ | **Encerrada como desnecessária por decisão de Boni de 27/11/2026** (regra do mínimo); os testes automatizados ficam como evidência. [Recorte de 12/10](docs/operations/stabilization/2026-10-12-mcp-live-validation.md) |
-| Comprovações operacionais                      | Executar, avaliar e aprovar o ensaio pelo próprio Boni; ausência de segundo revisor não constitui pendência nem bloqueio                                                                                                                                                                                                                                                                                                                                         |
-| Execução fiscal, contratos e provas comerciais | Preparação FISCAL-2026-10-10.v1 aprovada por Boni em 10/10. Restam situação/classificação municipal, conciliação dos R$ 25 e contratos efetivos; prova de venda real depende de evento real, ainda inexistente segundo Boni                                                                                                                                                                                                                                      |
-| ~~Braces upstream~~ | **Encerrada por decisão de Boni de 27/11/2026**: advisory retirado pelo upstream em 23/10; patch, testes e gate de audit preservados (reconferência de 27/11 abaixo). [Conferência de 24/10](docs/operations/stabilization/2026-10-24-security-dependencies.md) |
-| ~~Lacuna oficial STJ~~ | **Encerrada como pendência por decisão de Boni de 27/11/2026**: depende só da fonte; a lacuna explícita e o skip continuam no código, e o recurso segue inalterado em 27/11 (abaixo) |
+Boni avalia os ensaios operacionais e decide sobre as [comprovações fiscais e comerciais](docs/operations/stabilization/2026-10-10-fiscal-decision.md).
+Conferir situação e classificação municipal, conciliação dos R$ 25, contratos efetivos e evidência de venda
+quando houver evento real. A preparação foi aprovada em 10/10. O estado fiscal atual não foi consultado.
 
-Braces/STJ foram [reavaliados em 10/10](docs/operations/stabilization/2026-10-10-external-pending-review.md):
-51 testes dos controles existentes aprovados, audit de produção sem alertas,
-audit completo então com somente braces mitigado e fonte STJ inalterada.
-Em 24/10, a consulta confirmou a retirada do advisory de braces pelo upstream;
-patch, testes e gate de audit permanecem preservados. A lacuna STJ conserva a
-última evidência de 10/10, sem nova ingestão ou revalidação nesta entrega.
+**Encerradas por Boni em 27/11.** Ensaios residuais da coleção MCP, alerta de braces e acompanhamento da lacuna
+oficial do STJ. Preservar o registro da lacuna na fonte e a mitigação de dependências.
+[Histórico MCP](docs/operations/stabilization/2026-10-12-mcp-live-validation.md) ·
+[Conferência de dependências](docs/operations/stabilization/2026-10-24-security-dependencies.md).
 
 Reconferência de 27/11/2026: o registry continua em braces 3.0.3 (sem versão
 nova) e o `pnpm audit` não acusa braces. O audit acusou outro alerta, baixo:
@@ -257,41 +326,11 @@ faixa `^5.3.4` declarada, e o audit ficou sem alertas. O recurso STJ
 `20240229.json` foi baixado de novo (HTTP 200, 599 bytes) com o mesmo SHA-256
 `ea2537c3…7da9b46`: a lacuna segue inalterada na fonte.
 
-A ordem recomendada e os critérios de encerramento estão no
-[roteiro de comprovações](docs/operations/stabilization/2026-10-10-human-external-pending-priority.md).
-A consulta externa tem [recibo próprio](docs/operations/stabilization/2026-10-10-human-external-pending-proof.json).
-Boni definiu em 10/10 que nenhuma atividade do projeto depende de avaliação
-ou aprovação de outra pessoa. A exigência interna de segundo revisor foi
-revogada; avaliações operacionais, jurídicas, fiscais, contratuais e de
-segurança cabem exclusivamente a ele, conforme [AGENTS.md](AGENTS.md).
-Evidências ainda ausentes continuam pendentes de obtenção/avaliação por Boni,
-sem parecer externo obrigatório.
-
-A análise fiscal e a proposta `FISCAL-2026-10-10.v1` estão
-[aprovadas por Boni no escopo descrito](docs/operations/stabilization/2026-10-10-fiscal-decision.md).
-Autoria, propriedade, exploração direta e ausência de empregados confirmadas;
-sem registro empresarial/MEI declarado. Inscrição municipal de autônomo não
-foi confirmada. Preparação fiscal aprovada em 10/10 não equivale a
-cadastro/apuração concluídos. A cobrança controlada real de R$ 25 será
-conciliada separadamente das receitas de clientes, ainda inexistentes segundo Boni.
-
 ## Manutenção contínua
 
-Acompanhar falhas de CI, ingestão e limpeza diária, exceções, contagens e
-backups. A ingestão de 09/10 concluiu sem pendentes/falhos; a cadência de
-execução não comprova frescor integral. O corpus observado contém 874.450
-documentos e 874.516 versões. Consultas amplas continuam custosas; revisar
-latência sob uso representativo se surgir regressão ou requisito de desempenho.
-No próximo deploy HTTP, incluir conferência de uma aba previamente aberta;
-o ensaio real durante promoção não foi demonstrado nesta entrega de índice.
-
-A automação diária às 15h consulta main e recibos em modo somente leitura;
-avisa mudanças acionáveis, não executa jobs --apply, operações faturáveis ou
-mutações. Esse acompanhamento é manutenção, não entrega de código atrasada.
-
-Mesa do caso, novos agentes internos, OCR e novos tribunais são evolução
-futura, fora das correções. A arquitetura continua MCP/IA externa, com
-permissões e conferência humana.
+Conferir ingestão, limpeza, exceções, contagens, backups e CI. As medições de outubro e os horários de automação
+daquela época são históricos. Verificar a última execução antes de afirmar cobertura ou atualização da base.
+Acompanhar latência de consultas amplas em uso representativo e conferir uma aba aberta durante a próxima promoção.
 
 Referências:
 [encerramento técnico e recibo](docs/operations/stabilization/2026-10-09-technical-pending-closure.md),

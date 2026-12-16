@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import postgres from 'postgres';
+import { smokeReconciledPurge } from './smoke-reconciled-purge.mjs';
 import {
   createDatabase,
   runPersistenceMigrations,
@@ -150,6 +153,74 @@ try {
   });
   assert.equal(replay.chargedCents, 50);
   checks.push('measured_settlement_releases_once_without_duplicate_charge');
+  // Two operators preview the same liability. The later writer must recheck after taking the wallet lock.
+  const pending = await execution('uncertain');
+  const id = pending.executionId;
+  await finance.reserve(owner, pending);
+  await finance.authorizeCall(owner, id, {
+    callId: 'lost',
+    inputTokens: 1000,
+    maxOutputTokens: 1000,
+    upperBoundMicroUsd: 12000,
+  });
+  await finance.finalize(owner, id, { usableDelivery: false, outcome: 'FAILED' });
+  const proof = {
+    evidenceRef: 'synthetic-provider-log',
+    resolution: { kind: 'USAGE', usage: { inputTokens: 1000, outputTokens: 900, cachedInputTokens: 100 } },
+  };
+  // Exercise the actual operator command against this disposable database, with no --apply.
+  const preview = (output) =>
+    spawnSync(
+      process.execPath,
+      [
+        fileURLToPath(new URL('./reconcile-commercial-call.mjs', import.meta.url)),
+        '--tenant',
+        owner.tenantId,
+        '--user',
+        owner.userId,
+        '--execution',
+        id,
+        '--call',
+        'lost',
+        '--evidence',
+        proof.evidenceRef,
+        '--resolve',
+        'usage',
+        '--input',
+        '1000',
+        '--cached',
+        '100',
+        '--output',
+        output,
+      ],
+      { encoding: 'utf8', env: { ...process.env, DATABASE_URL: url }, timeout: 30000 },
+    );
+  const invalid = preview('2000');
+  assert.equal(invalid.status, 1);
+  assert.match(invalid.stderr, /COMMERCIAL_USAGE_INVALID/);
+  const valid = preview('900');
+  assert.equal(valid.status, 0);
+  assert.deepEqual(JSON.parse(valid.stdout).projectedCall, { status: 'SETTLED', actualMicroUsd: 10810 });
+  checks.push('cli_dry_run_rejects_excess_and_projects_valid_cost');
+  const operators = [finance, otherFinance];
+  for (const operator of operators) {
+    assert.deepEqual(await operator.previewReconciliation(owner, id, 'lost', proof), {
+      status: 'SETTLED',
+      actualMicroUsd: 10810,
+    });
+  }
+  const results = await Promise.allSettled(
+    operators.map((operator) => operator.reconcileCall(owner, id, 'lost', proof)),
+  );
+  assert.equal(results.filter((result) => result.status === 'fulfilled').length, 1);
+  assert.equal(results.find((result) => result.status === 'rejected')?.reason.message, 'COMMERCIAL_CALL_NOT_UNCERTAIN');
+  const resolved = await finance.getReceipt(owner, id);
+  assert.equal(resolved.measuredMicroUsd, 10810);
+  assert.equal(resolved.uncertainMicroUsd, 0);
+  assert.equal(resolved.chargedCents, 0);
+  assert.equal(resolved.releasedCents, 1150);
+  assert.equal(await ledger.getAvailableBalanceCents(owner.tenantId), 1950);
+  checks.push('two_previews_one_settlement_without_retrocharge');
   await new AccountClosureBillingRetention(first.client).minimize({
     ...owner,
     tenantPseudonym: 'closed-commercial',
@@ -266,6 +337,10 @@ try {
       assert.equal(after[field], before[field]);
     assert.equal(providerCalls, 0);
     checks.push(`${kind}_drains_purges_and_preserves_finance_on_postgres`);
+  }
+  for (const dialect of ['sqlite', 'postgres']) {
+    await smokeReconciledPurge(dialect);
+    checks.push(`reconciled_purge_restart_restore_${dialect}`);
   }
   console.log(JSON.stringify({ status: 'passed', checks, providerCalls: 0 }));
 } finally {

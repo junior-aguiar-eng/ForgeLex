@@ -205,7 +205,18 @@ try {
     const record = await request('GET', `/api/v2/matters/${matter.id}`);
     assert.equal(record.statusCode, 200);
     const tools = (await mcp('tools/list')).tools.map((tool) => tool.name).sort();
-    assert.equal(tools.length, 9);
+    assert.deepEqual(tools, [
+      'case.get_context',
+      'case.list_shared',
+      'case.read_item',
+      'case.save_analysis',
+      'draft.save_from_ai',
+      'research.get_authority',
+      'research.present_decisions',
+      'research.search_case_law',
+      'research.verify_authority',
+      'workflow.legal_research_memo',
+    ]);
     const context = await mcp('tools/call', { name: 'case.get_context', arguments: { matterId: matter.id } });
     assert.ok(JSON.stringify(context.structuredContent).includes(document.document.id));
     assert.equal(context.billing.chargedCents, 0);
@@ -318,7 +329,7 @@ try {
         'same_disposable_database',
         'case_and_delivery_preserved',
         'human_version_preserved',
-        'rest_and_nine_mcp_tools_preserved',
+        'rest_and_mcp_tool_catalog_preserved',
         'authorized_mcp_context_read',
         'queued_work_recovers_once',
         'foreign_owner_denied',

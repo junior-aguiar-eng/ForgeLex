@@ -112,13 +112,19 @@ export async function createCommercialRuntime(
   const repo = new AgenticWorkspaceRepository(db);
   const authorizationId = `commercial:${COMMERCIAL_POLICY_VERSION}`;
   const approval = { authorizationId, provider: 'openai', model: COMMERCIAL_MODEL };
+  // Only the current policy may admit, dispatch or settle work. Older conversations
+  // remain visible to their owner without changing the authorization stored on them.
   const canManageExecution = (execution: AgenticExecution | undefined) =>
-    Boolean(
-      execution &&
-      execution.authorizationId === authorizationId &&
+    execution?.authorizationId === authorizationId &&
+    execution.provider === approval.provider &&
+    execution.model === approval.model;
+  const canReadHistory = (execution: AgenticExecution | undefined) =>
+    canManageExecution(execution) ||
+    // The same reader must also work in a rollback build running the v2 policy.
+    ((execution?.authorizationId === 'commercial:commercial-brl-2026-11-10-v2' ||
+      execution?.authorizationId === 'commercial:commercial-brl-2026-12-05-v3') &&
       execution.provider === 'openai' &&
-      execution.model === COMMERCIAL_MODEL,
-    );
+      execution.model === 'gpt-6.1-sol');
   const authorizeOwner: AuthorizeNativeTask =
     dependencies.authorizeOwner ??
     (async (owner, _matterId, database) => {
@@ -301,6 +307,7 @@ export async function createCommercialRuntime(
     caseTask,
     providerRuntime,
     canManageExecution,
+    canReadHistory,
     sweepAdmissions,
     async start(owner: AgenticOwner, key: string, raw: unknown) {
       const { input } = commercialConfirmedInput(raw);

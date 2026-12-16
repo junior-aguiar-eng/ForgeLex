@@ -1,7 +1,7 @@
 # ForgeLex: regras do projeto (fonte canônica)
 
 Este arquivo reúne as regras gerais para Codex e Claude Code. `CLAUDE.md` importa estas regras.
-Os módulos sensíveis têm regras locais no índice abaixo. Plano: [`docs/PLANO.md`](docs/PLANO.md). Bastão entre sessões: [`docs/PROGRESSO.md`](docs/PROGRESSO.md).
+Os módulos sensíveis têm regras locais no índice abaixo. Plano: [`docs/PLANO.md`](docs/PLANO.md). Progresso entre sessões em [`docs/PROGRESSO.md`](docs/PROGRESSO.md).
 
 ## Produto
 
@@ -14,8 +14,9 @@ banco PostgreSQL e autenticação Supabase.
 Decisão expressa de Boni em 19/11/2026. É obrigatória, inquestionável e não admite exceção, nem por risco ao código,
 nem por recomendação de IA, nem por herança do projeto.
 
-- **A Mesa agêntica é a única superfície do produto.** Tudo acontece nela: casos, documentos, fatos, provas, peças,
-  exclusão, acesso da IA. Não criar, manter nem reintroduzir telas paralelas, painéis de gestão, rotas "de dados" ou
+- **A Mesa agêntica é a única superfície do produto.** Documentos, fatos, provas, peças e exclusão ficam na conversa.
+  Casos e vínculos existentes são internos, conforme a regra do mínimo abaixo. O acesso da IA continua sujeito
+  a autorização. Não criar, manter nem reintroduzir telas paralelas, painéis de gestão, rotas "de dados" ou
   ferramentas que o usuário tenha de operar à parte.
 - **Agentes trabalham nos bastidores.** O usuário descreve o que quer; o ForgeLex organiza. Fatos, provas, análises e
   cadastros não viram formulários nem botões para o usuário preencher.
@@ -108,7 +109,7 @@ build, typecheck, Vitest (inclui a fronteira), PostgreSQL, E2E e auditoria de de
 - **Uma PR por frente, um commit por etapa** (decisão de Boni de 11/11/2026). Branch `frente/<letra>-<slug>` criada a
   partir do `main` atualizado; cada etapa fecha com um commit; a PR abre quando a frente está concluída e verificada.
 - **`main` protegido**: só entra por PR com CI verde. Nunca push direto para `main`, nunca `push --force`.
-- Antes de começar: ler `docs/PROGRESSO.md` e a etapa em `docs/PLANO.md`. Ao parar: reescrever `docs/PROGRESSO.md`.
+- Antes de começar: ler `docs/PROGRESSO.md` e a etapa indicada pelo índice de `docs/PLANO.md`. Ao parar: reescrever `docs/PROGRESSO.md`.
 - Antes de editar ou revisar um módulo sensível, leia suas regras, inclusive quando iniciar a sessão na raiz.
   - [Mesa e site](apps/web/AGENTS.md)
   - [Agentes jurídicos comerciais](packages/analise-juridica/AGENTS.md)
@@ -118,6 +119,6 @@ build, typecheck, Vitest (inclui a fronteira), PostgreSQL, E2E e auditoria de de
 - Etapa `[nuvem]` não depende de credencial real nem de verificação visual (refatoração, código morto, testes,
   documentação, dados em lote). Etapa `[local]` envolve deploy, pagamento real, migração aplicada, domínio, DNS,
   variáveis do GCP ou validação visual.
-- Estado publicado: `PENDENCIAS.md` ("Estado publicado atual"). Registro detalhado de execução:
+- Último estado publicado comprovado por recibo em `PENDENCIAS.md` ("Estado publicado atual"). Registro detalhado de execução:
   `docs/architecture/2026-11-10-mesa-guiada-execucao.md`. Históricos: `CONTINUIDADE.md`, `STATUS_VALIDACAO.md`,
   `docs/historico/`.

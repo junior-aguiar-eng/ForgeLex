@@ -177,10 +177,10 @@ Ensaio local reproduzível, depois de `pnpm build`:
 `node scripts/smoke-agentic-rollback.mjs`. O script usa o exemplo aprovado
 `T6-GAP`, SQLite em memória e fake, sem chave ou URL de banco, com egress HTTP
 bloqueado. Exercita três instâncias com flag ligada/desligada/religada, preserva
-18 tabelas observadas e edição salva, verifica REST/nove tools MCP, recusa outro
+18 tabelas observadas e edição salva, verifica REST e os nomes das dez ferramentas MCP do cenário, recusa outro
 owner e retoma uma execução em fila uma vez. Não abre o banco do piloto pago.
-Resultado e limites em
-[recibo local](../../architecture/evidence/2026-10-28-task7-rollback.json).
+O [recibo local de 28/10](../../architecture/evidence/2026-10-28-task7-rollback.json) registra o catálogo anterior, com nove ferramentas.
+A [preparação da etapa 21](../../architecture/2026-11-10-mesa-guiada-execucao.md#etapa-21) inclui `case.save_analysis`.
 Não comprova rollback remoto, recompilação frontend ou conciliação de chamada
 real em voo; esses passos exigem seus próprios ensaios/autorização.
 

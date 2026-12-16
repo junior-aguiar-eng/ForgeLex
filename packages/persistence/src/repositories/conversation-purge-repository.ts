@@ -1,3 +1,4 @@
+import { checkAgenticPurge, verifyExecutionPurge } from './agentic-purge.js';
 import { agenticTenantKey, holdAgenticTenant } from './agentic-tenant-guard.js';
 import type { Client } from '@libsql/client';
 import type { ConversationPurgeIntent, ConversationPurgeTarget } from '@forgelex/domain';
@@ -97,7 +98,6 @@ export class ConversationPurgeRepository {
       // Como o caso, só sai de vez o que já está na lixeira.
       if (!row.history_hidden_at) throw new Error('CONVERSATION_NOT_IN_TRASH');
       const now = new Date().toISOString();
-      await this.blockers(tx as unknown as Executor, target, now);
       const counts = await this.apply(tx as unknown as Executor, target);
       await tx.execute({
         sql: 'INSERT INTO agentic_conversation_purge_operations(operation_id,tenant_id,conversation_id,fingerprint,local_state,prepared_at,completed_at,counts_json) VALUES(?,?,?,?,?,?,?,?)',
@@ -173,52 +173,24 @@ export class ConversationPurgeRepository {
   }
 
   /** Retenção de sessões ativa, orçamento aberto ou trabalho em andamento impedem a exclusão. */
-  private async blockers(tx: Executor, target: ConversationPurgeTarget, now: string): Promise<void> {
-    const args = [target.tenantId, target.conversationId];
+  private async blockers(tx: Executor, target: ConversationPurgeTarget, now: string): Promise<string[]> {
     const held = await tx.execute({
       sql: "SELECT r.id FROM retention_exceptions r JOIN account_closures a ON a.id=r.closure_id WHERE a.tenant_id=? AND r.status='ACTIVE' AND r.starts_at<=? AND (r.ends_at IS NULL OR r.ends_at>?) AND r.category='SESSIONS' LIMIT 1",
       args: [target.tenantId, now, now],
     });
     if (held.rows.length) throw new Error('PURGE_RETENTION_HOLD');
-    {
-      const dialect = (this.client as Client & { forgelexDialect?: 'sqlite' | 'postgres' }).forgelexDialect ?? 'sqlite';
-      const tables = await tx.execute({
-        sql:
-          dialect === 'postgres'
-            ? 'SELECT tablename AS name FROM pg_catalog.pg_tables WHERE schemaname=current_schema() AND tablename=?'
-            : "SELECT name FROM sqlite_master WHERE type='table' AND name=?",
-        args: ['inference_budgets'],
-      });
-      if (tables.rows.length) {
-        const budgets = await tx.execute({
-          sql: 'SELECT b.payload_json FROM inference_budgets b JOIN agentic_executions e ON e.id=b.execution_id WHERE e.conversation_id IN (SELECT id FROM agentic_conversations WHERE tenant_id=? AND id=?)',
-          args,
-        });
-        for (const row of budgets.rows as Array<{ payload_json: unknown }>) {
-          let budget: { status?: string; remainingPaidCents?: number; remainingPromoCents?: number };
-          try {
-            budget = JSON.parse(String(row.payload_json));
-          } catch {
-            throw new Error('PURGE_INFERENCE_PENDING');
-          }
-          if (budget.status !== 'RELEASED' || budget.remainingPaidCents !== 0 || budget.remainingPromoCents !== 0)
-            throw new Error('PURGE_INFERENCE_PENDING');
-        }
-      }
-      const pending = await tx.execute({
-        sql: "SELECT j.execution_id FROM agentic_execution_jobs j JOIN agentic_executions e ON e.id=j.execution_id WHERE e.conversation_id IN (SELECT id FROM agentic_conversations WHERE tenant_id=? AND id=?) AND (j.state NOT IN ('COMPLETED','FAILED','CANCELLED') OR j.budget_release_pending<>0) LIMIT 1",
-        args,
-      });
-      if (pending.rows.length) throw new Error('PURGE_AGENTIC_PENDING');
-    }
+    const dialect = (this.client as Client & { forgelexDialect?: 'sqlite' | 'postgres' }).forgelexDialect;
+    return checkAgenticPurge(tx, target, dialect === 'postgres');
   }
 
   private async apply(tx: Executor, target: ConversationPurgeTarget): Promise<Record<string, number>> {
+    const executionIds = await this.blockers(tx, target, new Date().toISOString());
     const counts: Record<string, number> = {};
     for (const query of queries(target))
       counts[query.table] = (
         await tx.execute({ sql: `DELETE FROM ${query.table} WHERE ${query.where}`, args: query.args })
       ).rowsAffected;
+    await verifyExecutionPurge(tx, executionIds);
     return counts;
   }
 
@@ -247,8 +219,8 @@ export class ConversationPurgeRepository {
         sql: 'SELECT id FROM agentic_conversations WHERE tenant_id=? AND id=?',
         args: [intent.target.tenantId, intent.target.conversationId],
       });
-      await this.apply(tx as unknown as Executor, intent.target);
-      if (existing.rows.length)
+      if (existing.rows.length) {
+        await this.apply(tx as unknown as Executor, intent.target);
         await tx.execute({
           sql: 'INSERT INTO agentic_conversation_purge_operations(operation_id,tenant_id,conversation_id,fingerprint,local_state,prepared_at,completed_at,counts_json) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(operation_id) DO NOTHING',
           args: [
@@ -262,6 +234,7 @@ export class ConversationPurgeRepository {
             '{}',
           ],
         });
+      }
       await tx.commit();
     } catch (error) {
       await tx.rollback();
