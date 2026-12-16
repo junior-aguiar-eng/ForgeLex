@@ -2975,3 +2975,35 @@ sob bloqueio da conta. A revisão estática de segurança não encontrou impedim
 **Limites.** A prévia não verifica a autenticidade da prova externa nem garante que a conta não mude depois.
 O ensaio de concorrência usou banco descartável. Nenhuma operação sobre a conta real ou publicação.
 A exclusão após conciliação ainda exige a etapa 19.
+
+<a id="etapa-19"></a>
+
+## Etapa 19 · Exclusão após conciliação (16/12/2026)
+
+**Concluída localmente** sobre `1cb9063` com as etapas 16–18. Boni autorizou o avanço para a etapa 19.
+
+O teste perdeu o trabalhador entre a autorização da chamada e o registro da resposta. Após a conciliação,
+a lista de chamadas pendentes estava vazia e a reserva de R$ 11,50 já tinha sido liberada. Mesmo assim,
+a prévia de exclusão da conversa falhou com `PURGE_AGENTIC_PENDING` porque o trabalho permanecia em
+`RECONCILIATION`.
+
+A exclusão agora reavalia o trabalho na própria transação, inclusive quando a conciliação precede a atualização.
+Exige execução e recibo encerrados, titularidade e política compatíveis, reserva contabilizada, chamadas
+resolvidas e ausência de trabalhador ativo. O trabalho é removido junto com o conteúdo. O recibo fica intacto.
+A reaplicação do diário confere as retenções vigentes. A transação guarda os identificadores das execuções
+em memória até verificar se restaram registros dependentes.
+
+**Verificação local**
+
+- Passaram 209 testes em 25 arquivos da API, persistência e faturamento, incluindo a regressão original.
+  Passaram a compilação da persistência, a checagem de tipos da API e persistência e o ESLint dos arquivos TypeScript alterados nesta etapa.
+- `node scripts/smoke-commercial-inference-postgres.mjs` passou nas 13 verificações, sem chamadas ao provedor.
+  Em SQLite e PostgreSQL 16 descartáveis, os cenários com e sem caso bloquearam a exclusão por incerteza e
+  por retenção ativa. Impedir a remoção de um comando provocou reversão integral.
+- O ensaio interrompeu a operação depois da confirmação no banco e antes da confirmação no diário. Após reabrir
+  a conexão, a recuperação fechou as duas operações. A reaplicação repetida sobre uma cópia anterior à exclusão
+  preservou os recibos e não duplicou confirmações.
+
+**Limites.** O armazenamento do diário criptografado foi simulado em memória. A verificação por execução
+não identifica órfãos históricos cujo vínculo já desapareceu. Sem publicação ou consulta à conta real.
+A etapa 20 depende de decisão de Boni e começa pela leitura da situação atual.

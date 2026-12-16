@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import postgres from 'postgres';
+import { smokeReconciledPurge } from './smoke-reconciled-purge.mjs';
 import {
   createDatabase,
   runPersistenceMigrations,
@@ -336,6 +337,10 @@ try {
       assert.equal(after[field], before[field]);
     assert.equal(providerCalls, 0);
     checks.push(`${kind}_drains_purges_and_preserves_finance_on_postgres`);
+  }
+  for (const dialect of ['sqlite', 'postgres']) {
+    await smokeReconciledPurge(dialect);
+    checks.push(`reconciled_purge_restart_restore_${dialect}`);
   }
   console.log(JSON.stringify({ status: 'passed', checks, providerCalls: 0 }));
 } finally {

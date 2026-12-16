@@ -144,9 +144,14 @@ node scripts/reconcile-commercial-call.mjs --tenant <tenant> --user <usuario> --
 `usage` registra o consumo comprovado (custo operacional medido); `not-dispatched` só vale com prova de que nenhuma requisição chegou ao provedor. A referência da prova fica na chamada até o encerramento da conta. Rodar primeiro sem `--apply`, conferir o plano e usar o banco indicado em `DATABASE_URL` após backup e identificação do ambiente.
 
 Depois de uma conciliação autorizada, consultar novamente as pendências e conferir o recibo, a liberação da
-reserva e o estado do trabalho. Uma lista financeira vazia pode coexistir com um trabalho em `RECONCILIATION`
-que impede exclusão. Registrar o resultado sem conteúdo jurídico ou credenciais. Não reenviar um pedido pago
-como verificação automática.
+reserva e o estado do trabalho. Registrar o resultado sem conteúdo jurídico ou credenciais. Não reenviar
+um pedido pago como verificação automática.
+
+Na revisão da [etapa 19](../../architecture/2026-11-10-mesa-guiada-execucao.md#etapa-19), o trabalho pode
+continuar em `RECONCILIATION` até a exclusão. A transação confere titularidade, término da execução e do
+recibo, reserva integralmente contabilizada, ausência de trabalhador ativo e resolução de todas as chamadas.
+Com retenção vigente ou pendência, preservar o conteúdo e investigar o motivo. Não alterar o estado do
+trabalho manualmente. Na restauração, resolver o bloqueio antes de reabrir o serviço.
 
 Admissões têm prazo persistente de 120 segundos. Somente a varredura periódica, com rechecagem transacional do estado/prazo, expira admissão WAITING abandonada; READY/RUNNING e admissões recentes são preservados. Falhas/retries concorrentes não são donos do comando idempotente e não podem cancelá-lo por leitura antiga. Uma falha nessa janela pode manter a reserva por até 120 segundos, sem envio ou cobrança.
 

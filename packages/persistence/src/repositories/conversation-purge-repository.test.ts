@@ -110,6 +110,7 @@ describe('exclusão definitiva de conversa sem caso', () => {
     await expect(
       repo.purge({ tenantId: tenant, conversationId: 'retida' }, user, intentFor('retida', 'c')),
     ).rejects.toThrow('PURGE_RETENTION_HOLD');
+    await expect(repo.reapply(intentFor('retida', 'd'))).rejects.toThrow('PURGE_RETENTION_HOLD');
     expect(await count(client, 'agentic_conversations', 'id', 'rodando')).toBe(1);
     expect(await count(client, 'agentic_conversations', 'id', 'retida')).toBe(1);
   });
@@ -132,6 +133,22 @@ describe('exclusão definitiva de conversa sem caso', () => {
     expect(rows.rows.map((row) => row.tenant_id)).toEqual(['tenant_closed_x']);
     await repo.reapply({ ...intentFor('nunca-existiu', '9') });
     expect(await repo.localOutcome('9'.repeat(64))).toBe('unknown');
+  });
+
+  it('desfaz a exclusão se surgir um comando órfão depois de remover a execução', async () => {
+    const run = await seedConversation(client, 'orfao');
+    await client.execute(`CREATE TRIGGER simular_residuo AFTER DELETE ON agentic_executions BEGIN
+      INSERT INTO agentic_commands(id,tenant_id,user_id,idempotency_key,input_hash,execution_id,created_at)
+      VALUES('residuo',OLD.tenant_id,OLD.user_id,'k','h',OLD.id,'2026-12-16');
+    END`);
+    const intent = intentFor('orfao');
+    await expect(repo.purge(intent.target, user, intent)).rejects.toThrow('PURGE_RESIDUAL_DATA');
+    expect(await repo.localOutcome(intent.operationId)).toBe('rolled_back');
+    expect(await count(client, 'agentic_executions', 'id', run)).toBe(1);
+    expect(await count(client, 'agentic_commands', 'execution_id', run)).toBe(0);
+    await client.execute('DROP TRIGGER simular_residuo');
+    await repo.purge(intent.target, user, intentFor('orfao', 'b'));
+    await repo.verifyResiduals(intent.target);
   });
 
   it('a verificação acusa resto da conversa', async () => {

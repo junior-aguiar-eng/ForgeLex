@@ -5,6 +5,7 @@ import {
   createDatabase,
   runPersistenceMigrations,
   AgenticWorkspaceRepository,
+  ConversationPurgeRepository,
   MatterRepository,
 } from '@forgelex/persistence';
 import { LedgerService, COMMERCIAL_POLICY_VERSION } from '@forgelex/billing-ledger';
@@ -270,6 +271,10 @@ it.each([
       releasedCents: 1150 - charge,
     });
     expect((await native.getDelivery(owner, saved.id)).delivery.humanReviewRequired).toBe(true);
+    await new ConversationPurgeRepository(f.client).assertPurgeable({
+      tenantId: owner.tenantId,
+      conversationId: run.conversationId,
+    });
     if (document) {
       await usePriorPolicy(f, run.id);
       const before = await f.commercial.finance.getReceipt(owner, run.id);
@@ -1100,4 +1105,48 @@ it('não inclui piloto, revisão editorial, política desconhecida ou outro mode
   }
   expect(f.commercial.canReadHistory({ ...previous, model: 'other' })).toBe(false);
   expect(f.commercial.canReadHistory({ ...previous, provider: 'other' })).toBe(false);
+});
+
+it('libera a exclusão da conversa após a conciliação da última chamada incerta', async () => {
+  const f = await fixture();
+  const run = await f.commercial.start(owner, 'uncertain', input);
+  const lease = (await f.commercial.service.claimNext('lost-worker'))!;
+  await f.commercial.service.beginStep(lease, 'lost-step');
+  await f.commercial.finance.authorizeCall(owner, run.id, {
+    callId: 'lost-http',
+    inputTokens: 1000,
+    maxOutputTokens: 2048,
+    upperBoundMicroUsd: 22480,
+  });
+  await f.commercial.service.store.atomic(owner, async (store) => {
+    const job = await store.getJob(owner, run.id);
+    await store.saveJob({ ...job, leaseExpiresAt: '2000-01-01T00:00:00.000Z' });
+  });
+  await f.worker.runOnce();
+  expect(await f.commercial.finance.getReceipt(owner, run.id)).toMatchObject({
+    status: 'FAILED',
+    chargedCents: 0,
+    releasedCents: 1150,
+    uncertainMicroUsd: 22480,
+  });
+  await f.commercial.finance.reconcileCall(owner, run.id, 'lost-http', {
+    evidenceRef: 'synthetic-evidence',
+    resolution: { kind: 'USAGE', usage: { inputTokens: 100, outputTokens: 200 } },
+  });
+  expect(await f.commercial.finance.listUnresolvedCalls(owner.tenantId)).toEqual([]);
+  const repo = new ConversationPurgeRepository(f.client);
+  const c = await repo.findByExecution(owner.tenantId, owner.userId, run.id);
+  expect(c.matterId).toBeNull();
+  const target = { tenantId: owner.tenantId, conversationId: c.conversationId };
+  for (const [table, field, blocked, resolved] of [
+    ['agentic_execution_jobs', 'lease_expires_at', '2099-01-01T00:00:00.000Z', null],
+    ['agentic_execution_jobs', 'budget_release_pending', 1, 0],
+    ['commercial_calls', 'status', 'AUTHORIZED', 'SETTLED'],
+  ] as const) {
+    const sql = `UPDATE ${table} SET ${field}=? WHERE execution_id=?`;
+    await f.client.execute({ sql, args: [blocked, run.id] });
+    await expect(repo.assertPurgeable(target)).rejects.toThrow('PURGE_AGENTIC_PENDING');
+    await f.client.execute({ sql, args: [resolved, run.id] });
+  }
+  await repo.assertPurgeable(target);
 });

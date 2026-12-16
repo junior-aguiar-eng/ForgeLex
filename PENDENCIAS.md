@@ -57,14 +57,14 @@ dados sintéticos. O incidente de 05/12 continua separado e requer evidência do
 
 ### Exclusão e retenção · etapa 19
 
-Após conciliar a última chamada, a lista financeira ficou vazia, mas o trabalho permaneceu em `RECONCILIATION`.
-A [verificação da exclusão](packages/persistence/src/repositories/conversation-purge-repository.ts#L209)
-retornou `PURGE_AGENTIC_PENDING` em conversa sem caso. O cenário real de 05/12 não foi inspecionado.
+**Corrigida localmente em 16/12.** A exclusão recusava uma conversa mesmo após liquidar a última chamada.
+A [verificação compartilhada](packages/persistence/src/repositories/agentic-purge.ts) agora reconhece trabalhos
+já conciliados e detecta resíduos pelos identificadores das execuções durante a transação. A restauração
+também respeita retenções vigentes. [Testes e limites](docs/architecture/2026-11-10-mesa-guiada-execucao.md#etapa-19).
 
-A [etapa 14](docs/architecture/2026-11-10-mesa-guiada-execucao.md#etapa-14--exclusão-definitiva-de-conversa-sem-caso-01122026)
-registra limites adicionais. A verificação pode deixar de detectar órfãos vinculados apenas à execução removida.
-A recuperação depende do próximo início do serviço e o diário não é compactado. A exclusão definitiva com diário
-real continua sem comprovação de ponta a ponta. A migração 0044 já consta no recibo de 01/12.
+Ainda faltam a publicação e a comprovação com diário real. A recuperação depende do próximo início do serviço
+e o diário não é compactado. Órfãos antigos cujo vínculo já se perdeu continuam fora dessa verificação.
+A migração 0044 consta no recibo de 01/12. O incidente real de 05/12 continua sem inspeção nesta etapa.
 
 <a id="incidente-consumo"></a>
 
