@@ -1,7 +1,8 @@
+import { BrandLogo } from '../components/BrandLogo';
 import { IceAuthLayout } from '../components/ice/IceAuthLayout';
 import { activeTheme } from '../theme/active-theme';
 import React, { useEffect, useState } from 'react';
-import { CheckCircle2, Eye, EyeOff, LockKeyhole, Mail, Scale, UserRound } from 'lucide-react';
+import { CheckCircle2, Eye, EyeOff, LockKeyhole, Mail, UserRound } from 'lucide-react';
 import { useAuth, type AuthStatus, type AuthView } from '../auth/AuthContext';
 
 function inputError(value: string, label: string): string | undefined {
@@ -110,8 +111,7 @@ const AuthScreen: React.FC<{ initialView?: AuthView; status: AuthStatus; onBackT
   return (
     <AuthLayout>
       <div className="mb-8 text-center">
-        <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-cognac-700 text-canvas"><Scale className="h-6 w-6" aria-hidden="true" /></div>
-        <p className="eyebrow mb-2">ForgeLex</p>
+        <BrandLogo alt="ForgeLex" height={32} className={activeTheme() === 'gelo' ? 'mx-auto mb-6 lg:hidden' : 'mx-auto mb-6'} />
         <h1 className="font-editorial text-3xl font-bold text-stone-900">{title}</h1>
         <p className="mt-2 text-sm leading-6 text-stone-500">{isSignUp ? 'Um espaço simples para organizar seu trabalho jurídico.' : isForgot ? 'Enviaremos uma mensagem para ajudar você a voltar.' : isReset ? 'Use uma senha nova com pelo menos 12 caracteres.' : 'Acesse seu espaço de trabalho.'}</p>
       </div>

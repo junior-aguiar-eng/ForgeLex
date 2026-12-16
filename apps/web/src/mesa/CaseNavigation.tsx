@@ -24,7 +24,8 @@ import {
 import type { DeskSelection } from '../agentic-workspace/desk-selection';
 import type { Matter } from '../desk/draft-studio-model';
 import { useAuth } from '../auth/AuthContext';
-import { ForgeMark, IconButton } from './controls';
+import { ForgeMark } from '../components/BrandLogo';
+import { IconButton } from './controls';
 import { useCaseData } from './case-data';
 import { CaseDialogs } from './case-dialogs';
 

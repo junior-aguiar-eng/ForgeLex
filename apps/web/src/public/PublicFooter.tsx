@@ -1,3 +1,4 @@
+import { BrandLogo } from '../components/BrandLogo';
 import { resolveApiOrigin } from '../api-client';
 
 /** Frase de apresentação do rodapé. No modelo novo (V5A) segue o que o site afirma: fonte, MCP, Mesa e API. */
@@ -72,8 +73,8 @@ export function PublicFooter({ model = false }: { model?: boolean }) {
     <footer className="border-t border-champagne-border bg-white/65">
       <div className="page-container grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-5">
         <div>
-          <a href="/" className="font-editorial text-xl font-bold text-stone-900">
-            ForgeLex
+          <a href="/" className="inline-flex">
+            <BrandLogo alt="ForgeLex" />
           </a>
           <p className="mt-4 text-sm leading-6 text-stone-600">{model ? FOOTER_TAGLINE_MODEL : FOOTER_TAGLINE}</p>
         </div>

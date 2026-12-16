@@ -39,13 +39,13 @@ test('a lateral tem Nova conversa e Recentes, sem Pasta; Conectar IA, Conta e Sa
   await expect(page).toHaveURL(/\/app\/trabalho$/);
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'gelo');
   const aside = sidebar(page);
-  // Logo novo (27/11): o desenho aprovado, em tamanho de cabeçalho (nem miniatura, nem gigante).
+  // Logo oficial: o desenho aprovado, em tamanho de cabeçalho (nem miniatura, nem gigante).
   const logo = aside.locator('img[src="/brand/forgelex-logo.svg"]');
   await expect(logo).toBeVisible();
   const logoBox = (await logo.boundingBox())!;
   expect(logoBox.height).toBeGreaterThanOrEqual(26);
   expect(logoBox.height).toBeLessThanOrEqual(36);
-  await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', '/brand/forgelex-simbolo.svg');
+  await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', '/brand/forgelex-favicon.svg');
   await expect(aside.getByRole('button', { name: 'Nova conversa' })).toBeVisible();
   await expect(folder(page)).toHaveCount(0);
   await expect(aside.getByRole('button', { name: 'Novo caso' })).toHaveCount(0);
@@ -485,7 +485,7 @@ test('no tema gelo o favicon e a cor da barra do navegador seguem a paleta, já 
   await page.goto('/entrar');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'gelo');
   await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#F4F7F8');
-  await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', '/brand/forgelex-simbolo.svg');
+  await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', '/brand/forgelex-favicon.svg');
   expect(await page.locator('meta[name="theme-color"]').count()).toBe(1);
 });
 

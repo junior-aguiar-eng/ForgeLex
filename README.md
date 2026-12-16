@@ -23,6 +23,14 @@ o percurso completo até a exportação e o recibo com as fichas ativas.
 | Regras do projeto e limites de autorização | [AGENTS.md](AGENTS.md) |
 | Evidências, procedimentos e referências históricas | [Índice de documentação](docs/README.md) |
 
+## Identidade visual
+
+O [logo oficial](apps/web/public/brand/forgelex-logo.svg) usa o F em forma de pena e a assinatura
+ForgeLex em Inter Medium. Use [BrandLogo](apps/web/src/components/BrandLogo.tsx) nas superfícies do
+aplicativo. O [símbolo](apps/web/public/brand/forgelex-simbolo.svg) identifica a marca em espaços compactos.
+O [ícone da aba](apps/web/public/brand/forgelex-favicon.svg) adapta as cores ao fundo do navegador.
+As duas imagens de compartilhamento ficam em [public/og](apps/web/public/og).
+
 ## Como executar localmente
 
 Use Node.js 22 e pnpm 11.19.0. Para experimentar a Mesa com SQLite descartável, autenticação local e respostas
@@ -33,7 +41,11 @@ pnpm install --frozen-lockfile
 pnpm dev:mesa
 ```
 
-Abra [localhost:3400](http://localhost:3400). O ambiente sintético permite conferir a interface e o fluxo.
+Para testar a Mesa jurídica 21.2.6, defina `VITE_FORGELEX_THEME=gelo` e `VITE_FORGELEX_LEGAL_DESK=true`
+antes de iniciar o servidor. No PowerShell, use `$env:VITE_FORGELEX_THEME = "gelo"` e
+`$env:VITE_FORGELEX_LEGAL_DESK = "true"` na mesma sessão de `pnpm dev:mesa`.
+
+Abra [localhost:3400](http://localhost:3400) ou o endereço indicado pelo servidor se a porta estiver ocupada. O ambiente sintético permite conferir a interface e o fluxo.
 O custo do modelo, o login de produção e a qualidade jurídica precisam de verificações próprias.
 
 ## Verificação local

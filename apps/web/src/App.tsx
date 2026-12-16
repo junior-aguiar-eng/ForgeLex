@@ -11,7 +11,7 @@ import { activeTheme } from './theme/active-theme';
 import { ScreenLoadBoundary } from './components/ScreenLoadBoundary';
 import AuthScreen from './screens/AuthScreen';
 import { AuthProvider, useAuth } from './auth/AuthContext';
-import { Scale } from 'lucide-react';
+import { BrandLogo } from './components/BrandLogo';
 import { parseBillingReturn } from './billing-return';
 import { PublicSite } from './public/PublicSite';
 import { DataJudPage } from './public/pages/DataJudPage';
@@ -75,8 +75,7 @@ const AppContent: React.FC = () => {
   const footerElement = (visibleTab !== 'work' && <footer className="mt-12 border-t border-stone-200/80 bg-white/55">
         <div className="page-container flex flex-col gap-3 py-5 text-xs text-stone-500 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-2">
-            <Scale className="h-4 w-4 text-cognac-700" aria-hidden="true" />
-            <span className="font-editorial font-bold text-stone-800">ForgeLex</span>
+            <BrandLogo alt="ForgeLex" height={24} />
             <span>{ice ? '· peças jurídicas com fonte' : '· pesquisa jurídica e integração'}</span>
           </div>
           <nav aria-label="Documentos legais" className="flex flex-wrap gap-x-4 gap-y-1">

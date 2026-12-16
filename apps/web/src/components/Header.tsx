@@ -1,6 +1,7 @@
+import { BrandLogo } from './BrandLogo';
 import React from 'react';
 import { useApp } from '../context/AppContext';
-import { Cable, FileText, FolderOpen, LogOut, Menu, Scale, Search } from 'lucide-react';
+import { Cable, FileText, FolderOpen, LogOut, Menu, Search } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useAuth } from '../auth/AuthContext';
 import type { AppTab } from '../navigation/routes';
@@ -72,10 +73,7 @@ export const Header: React.FC<{ menuOpen: boolean; onMenuToggle: () => void }> =
             className="group flex min-w-0 shrink-0 cursor-pointer items-center gap-2.5 rounded-lg pr-2"
             aria-label="ForgeLex, ir para o início"
           >
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-cognac-700 text-canvas transition-transform duration-200 group-hover:scale-105">
-              <Scale className="h-5 w-5" aria-hidden="true" />
-            </div>
-            <span className="font-editorial truncate text-xl font-bold tracking-tight text-stone-900">ForgeLex</span>
+            <BrandLogo height={28} />
           </div>
 
           <nav className="hidden min-w-0 flex-1 items-center justify-center gap-1 lg:flex" aria-label="Navegação principal">

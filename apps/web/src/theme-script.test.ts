@@ -33,17 +33,10 @@ const broken: Storage = {
 function run(configured: string, options: { search?: string; storage?: Storage | undefined } = {}) {
   const attributes: Record<string, string> = {};
   const appended: Record<string, unknown>[] = [];
-  const iconAttributes: Record<string, string> = {};
-  const queries: string[] = [];
   const document = {
     documentElement: { setAttribute: (name: string, value: string) => void (attributes[name] = value) },
     head: { appendChild: (element: Record<string, unknown>) => void appended.push(element) },
     createElement: () => ({}) as Record<string, unknown>,
-    // O `<link rel="icon">` do index.html: o script só troca o `href` dele.
-    querySelector: (selector: string) => {
-      queries.push(selector);
-      return { setAttribute: (name: string, value: string) => void (iconAttributes[name] = value) };
-    },
   };
   runInNewContext(script.replace('%VITE_FORGELEX_THEME%', configured), {
     document,
@@ -54,8 +47,6 @@ function run(configured: string, options: { search?: string; storage?: Storage |
     theme: attributes['data-theme'],
     preloads: appended.filter((element) => element.rel === 'preload'),
     themeColors: appended.filter((element) => element.name === 'theme-color'),
-    iconHref: iconAttributes.href,
-    queries,
   };
 }
 
@@ -95,15 +86,13 @@ describe('script de tema do index.html', () => {
     ]);
   });
 
-  it('gelo: troca o favicon e define a cor da barra do navegador; o clássico não mexe em nenhum dos dois', () => {
+  it('o ícone oficial é estático em todos os temas e a cor da barra acompanha o gelo', () => {
+    expect(html.match(/rel="icon"/g)).toHaveLength(1);
+    expect(html).toContain('href="/brand/forgelex-favicon.svg"');
     const gelo = run('gelo');
-    expect(gelo.queries).toEqual(['link[rel="icon"]']);
-    expect(gelo.iconHref).toBe('/brand/forgelex-simbolo.svg');
     expect(gelo.themeColors).toEqual([{ name: 'theme-color', content: '#F4F7F8' }]);
     for (const configured of ['classico', '', 'qualquer-coisa']) {
       const classic = run(configured);
-      expect(classic.queries, configured).toEqual([]);
-      expect(classic.iconHref, configured).toBeUndefined();
       expect(classic.themeColors, configured).toEqual([]);
     }
     // A prévia só troca quando o parâmetro escolhe o gelo.
@@ -126,8 +115,6 @@ describe('script de tema do index.html', () => {
     };
     expect(hex('--fl-canvas')).toBe('#F4F7F8');
     expect(hex('--fl-accent')).toBe('#0F5C6E');
-    // 27/11: o favicon do gelo é o símbolo do ForgeLex, que tem as próprias cores; só a barra segue o fundo do tema.
-    expect(run('gelo').iconHref).toBe('/brand/forgelex-simbolo.svg');
     expect(run('gelo').themeColors[0]).toEqual({ name: 'theme-color', content: hex('--fl-canvas') });
   });
 

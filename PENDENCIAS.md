@@ -76,6 +76,10 @@ O corte local não comprova ausência de envio. [Procedimento e limites da simul
 
 ### Operação e validação · etapas 21–24
 
+- Publicação da [Mesa 21.2.6 e marca oficial](docs/PROGRESSO.md) autorizada. A simulação de 16/12
+  parou na consulta do Cloud Run por falta de conta ativa no `gcloud`. Conferir a etapa 20 e repetir
+  a simulação após a integração, sem pular a CI. Registrar o novo recibo apenas após a publicação.
+
 - Conferir homologação, reversão entre imagens, uso autenticado da Mesa e da lixeira e leitor de tela real.
   A [preparação da etapa 21](docs/architecture/2026-11-10-mesa-guiada-execucao.md#etapa-21) identificou a região
   sem nome nos avisos de anexos e corrigiu o rótulo localmente. A medição estática ainda lista seis pares

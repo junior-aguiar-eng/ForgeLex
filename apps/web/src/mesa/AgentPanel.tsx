@@ -10,7 +10,7 @@ import { deskLocation } from '../navigation/desk-location';
 import type { DraftDetails, EvidenceItem, Fact, SavedAuthority } from '../desk/draft-studio-model';
 import { Suggestions } from './Suggestions';
 import type { MesaDraft } from './draft';
-import { ForgeMark } from './controls';
+import { ForgeMark } from '../components/BrandLogo';
 import { AgentComposer } from './agent-composer';
 import { AgentChecks } from './agent-checks';
 import { cases, type CaseDocument } from './case-client';

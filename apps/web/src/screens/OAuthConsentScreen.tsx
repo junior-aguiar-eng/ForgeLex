@@ -1,6 +1,7 @@
+import { BrandLogo } from '../components/BrandLogo';
 import { useEffect, useState } from 'react';
 import type { OAuthAuthorizationDetails } from '@supabase/supabase-js';
-import { Scale, ShieldCheck } from 'lucide-react';
+import { ShieldCheck } from 'lucide-react';
 import { useAuth } from '../auth/AuthContext';
 import { supabase } from '../auth/supabase-client';
 import { authorizationIdFromSearch, safeOAuthRedirect } from '../auth/oauth-consent';
@@ -77,8 +78,7 @@ export function OAuthConsentScreen() {
     <main className="min-h-screen bg-canvas px-4 py-10 sm:py-16">
       <div className="mx-auto max-w-xl">
         <a href="/" className="inline-flex items-center gap-3 font-editorial text-2xl font-bold text-stone-900">
-          <Scale aria-hidden="true" className="h-7 w-7 text-cognac-800" />
-          ForgeLex
+          <BrandLogo alt="ForgeLex" height={32} />
         </a>
         <section className="surface mt-8 space-y-6 p-6 sm:p-8" aria-labelledby="consent-title">
           <header>

@@ -1,6 +1,6 @@
 # Progresso do ForgeLex
 
-**16/12/2026 · Mesa jurídica 21.2.6 implementada localmente, sem publicação**
+**16/12/2026 · Mesa jurídica 21.2.6 e marca oficial aprovadas**
 
 ## Ponto de retomada
 
@@ -12,6 +12,14 @@ Sem essa ativação, a Mesa anterior permanece disponível.
 A revisão visual de 21.2.6 aprovada por Boni atualizou apenas a marca na Mesa e o campo do agente. O foco do pedido agora
 acompanha o contorno arredondado. Os botões internos conservam o foco individual por teclado.
 O build e o deploy de produção aceitam `-LegalDeskEnabled true` para ativar a nova Mesa no tema gelo.
+
+O logo da revisão 2 passa a ser a [marca oficial](../README.md#identidade-visual), inclusive no favicon,
+nas páginas legais e nas prévias de compartilhamento. A ativação da Mesa não interfere no logo.
+Boni autorizou a integração com CI verde e o deploy. O primeiro `-DryRun` parou no passo 3 de 7.
+A CLI do Google Cloud não tinha conta ativa. Retomar a partir do SHA integrado, com CI verde,
+checkout limpo e acesso ao projeto. Executar `./ops/gcp/production/deploy-from-main.ps1 -DryRun -Theme gelo -LegalDeskEnabled true`
+e conferir os [critérios da etapa 21](PLANO.md#índice-de-etapas-abertas) antes de publicar.
+O [último recibo](../PENDENCIAS.md#estado-publicado-atual) continua sendo a referência de produção.
 
 A API lê versões da peça no escopo do caso. O agente pode propor ajustes a uma versão salva sem alterá-la.
 O usuário decide por seção e confirma a gravação. Restaurar uma versão também cria outra, preservando o histórico.
