@@ -55,6 +55,30 @@ test('salva a peça em novo caso, compara e recupera sem sobrescrever o históri
   await expect(page.getByRole('heading', { name: 'Recibo' })).toBeVisible();
 });
 
+test('um único controle de materiais reúne anexos, revisão e remoção antes do envio', async ({ page }) => {
+  await login(page);
+  const materials = button(page, 'Materiais do pedido');
+  await materials.click();
+  await expect(page.getByLabel('Escolher arquivos para anexar', { exact: true })).toHaveCount(1);
+  const picker = page.waitForEvent('filechooser');
+  await button(page, 'Anexar arquivo').click();
+  await (
+    await picker
+  ).setFiles({
+    name: 'recibo.txt',
+    mimeType: 'text/plain',
+    buffer: Buffer.from('Comprovante de pagamento sintético.'),
+  });
+  await button(page, 'Abrir o texto do anexo: recibo.txt').click();
+  await expect(dialog(page)).toContainText('Comprovante de pagamento sintético.');
+  await button(page, 'Concluir').click();
+  await expect(materials).toContainText('+ 1');
+  await materials.click();
+  await button(page, 'Remover anexo: recibo.txt').click();
+  await button(page, 'Concluir').click();
+  await expect(materials).not.toContainText('+ 1');
+});
+
 test('envio exige confirmação e mantém a conversa ao trocar de painel', async ({ page }) => {
   await login(page);
   const input = page.getByLabel('Pedido ao agente');
@@ -65,8 +89,8 @@ test('envio exige confirmação e mantém a conversa ao trocar de painel', async
   await expect(input).toHaveCSS('outline-style', 'none');
   await expect(composer).not.toHaveCSS('border-color', initialBorder);
   await input.press('Tab');
-  await expect(button(page, 'Anexar arquivo')).toBeFocused();
-  await expect(button(page, 'Anexar arquivo')).toHaveCSS('outline-style', 'solid');
+  await expect(button(page, 'Materiais do pedido')).toBeFocused();
+  await expect(button(page, 'Materiais do pedido')).toHaveCSS('outline-style', 'solid');
   await input.fill('Pesquisar precedentes sobre restituição do preço');
   await button(page, 'Enviar pedido').click();
   await expect(dialog(page)).toContainText('Pesquisar precedentes');
