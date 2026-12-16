@@ -24,9 +24,26 @@ não autoriza ativação editorial nem um novo ensaio pago.
 
 ## Fluxo e preço
 
-O site mostra preço em reais antes de iniciar cada trabalho, resposta, correção ou continuação paga. Navegação, leitura, edição e exportação não autorizam novos envios. Retry conserva a chave. A política imutável é commercial-brl-2026-11-10-v2 (a v1, de 30/10/2026, tinha reserva de R$ 5,00 e teto de inferência de US$ 0,25): reserva de R$ 11,50, mínimo de R$ 0,50 se houver entrega utilizável, teto de inferência US$ 0,60 por trabalho, preço calculado pela fórmula aprovada. Recibo distingue valor reservado, cobrado, liberado e crédito promocional expirado.
+A versão comercial faz parte da autorização de cada execução. A [última publicação documentada](../../../PENDENCIAS.md#estado-publicado-atual)
+antecede a mudança da #238. Conferir a revisão em tráfego antes de aplicar os limites a um incidente.
 
-Uma execução ativa por conta; R$ 20/dia e R$ 100/mês incluindo reservas, períodos America/Fortaleza. Trabalho encerrado sem cobrança, mas com consumo medido do provedor, conta nos limites pelo preço que teria (mínimo de R$ 0,50, no máximo a reserva); trabalho sem nenhum consumo medido não conta. Assim a conta não consome inferência sem cobrança de forma ilimitada. Até 24 chamadas, 2.048 tokens de saída por chamada, 128.000 bytes por request (a v1 aceitava 64.000), 30 segundos por chamada e cinco minutos a partir do primeiro envio autorizado. Não há pesquisa paga, tools hospedadas, fallback ou retries automáticos do SDK.
+| Política | Tempo por chamada | Saída do redator | Demais papéis |
+| --- | --- | --- | --- |
+| `commercial-brl-2026-11-10-v2` | 30 s | 2.048 tokens | 2.048 tokens |
+| `commercial-brl-2026-12-05-v3` | 90 s | 4.096 tokens | 2.048 tokens |
+
+Nas duas versões, a reserva é de R$ 11,50 e o mínimo com entrega utilizável é R$ 0,50. O teto de inferência por
+trabalho é US$ 0,60. Valem até 24 chamadas, 128.000 bytes por requisição e cinco minutos desde a primeira
+autorização. A v1 histórica reservava R$ 5,00, com teto de US$ 0,25 e requisição de até 64.000 bytes.
+
+O preço aparece antes de cada trabalho, resposta, correção ou continuação paga. Navegar, ler, editar e exportar
+não autorizam envio. Uma repetição conserva a chave. O recibo distingue reserva, cobrança, liberação e crédito
+promocional expirado. Não há pesquisa paga adicional, ferramentas hospedadas, provedor alternativo ou repetição
+automática pelo SDK.
+
+Uma execução ativa por conta. Os limites de R$ 20 por dia e R$ 100 por mês incluem reservas e seguem o fuso
+`America/Fortaleza`. Trabalho encerrado sem cobrança, mas com consumo medido, conta nos limites pelo preço
+que teria, entre o mínimo e a reserva. Trabalho sem consumo medido não conta.
 
 A reserva BRL é descontada do saldo disponível sob o mesmo lock usado por consultas, créditos e reembolsos. A medição operacional é em micro-USD e não consome o ledger sintético do piloto. Tokens normalizados e tarifa persistida permitem comprovar o cálculo; custo externo desconhecido permanece desconhecido.
 
@@ -72,9 +89,17 @@ Uma chamada comprovadamente não enviada é VOID. Após dispatch sem usage váli
 
 ### Cancelamento cooperativo (decisão de Boni, 01/11/2026)
 
-Cancelar durante uma chamada ao provedor **não a aborta**. O pedido é gravado no job (`cancelRequestedAt`); a chamada em voo termina e é liquidada, a chamada seguinte é recusada antes do envio (fica VOID) e, em seguida, o trabalho vira CANCELLED. Sem entrega utilizável, nada é cobrado e a reserva é liberada; a conta não fica incerta. Enquanto isso, a tela mostra "Cancelando assim que a etapa em andamento terminar…". O teto dessa espera é o timeout de 90 segundos por chamada (30 até 05/12/2026): se estourar, a chamada fica UNCERTAIN como antes. Se o worker morrer com o pedido gravado, a expiração do lease aplica o cancelamento. Sem chamada em voo, o cancelamento continua imediato.
+Cancelar durante uma chamada ao provedor **não a aborta**. O pedido é gravado no job (`cancelRequestedAt`); a chamada em voo termina e é liquidada, a chamada seguinte é recusada antes do envio (fica VOID) e, em seguida, o trabalho vira CANCELLED. Sem entrega utilizável, nada é cobrado e a reserva é liberada; a conta não fica incerta. Enquanto isso, a tela mostra "Cancelando assim que a etapa em andamento terminar…". O teto por chamada depende da política da execução (30 segundos na v2 e 90 na v3): se estourar, a chamada fica UNCERTAIN como antes. Se o worker morrer com o pedido gravado, a expiração do lease aplica o cancelamento. Sem chamada em voo, o cancelamento continua imediato.
 
 ### Conciliação de chamada incerta
+
+**Antes de decidir**, confirmar ambiente, backup e chamada exata. Para o [incidente de 05/12](../../../PENDENCIAS.md#incidente-consumo),
+listar primeiro em leitura e confrontar identificadores e horário com o consumo do redator no provedor.
+Se já estiver resolvida, não repetir a operação. Sem prova suficiente, manter a pendência.
+
+**Limite conhecido da prévia.** Em 16/12, o modo sem `--apply` aceitou um plano de 2.000 tokens de saída
+para uma chamada limitada a 1.000. Só a aplicação o recusou. Conferir evidência, limites e contagens de
+entrada, saída e cache antes de qualquer aplicação. Uma prévia emitida não garante que a liquidação será aceita.
 
 Quem decide e executa é Boni, com evidência externa do uso (registro do provedor). Timeout, queda de rede ou reinício no meio do envio, ou cancelamento que estoure o teto da chamada, deixam a chamada UNCERTAIN e bloqueiam novos trabalhos de todo o tenant. O comando abaixo lista (somente leitura) e, só com `--apply`, resolve uma chamada UNCERTAIN; nunca chama o provedor nem cobra o cliente, e recusa chamadas AUTHORIZED, que podem estar em voo.
 
@@ -87,6 +112,11 @@ node scripts/reconcile-commercial-call.mjs --tenant <tenant> --user <usuario> --
 ```
 
 `usage` registra o consumo comprovado (custo operacional medido); `not-dispatched` só vale com prova de que nenhuma requisição chegou ao provedor. A referência da prova fica na chamada até o encerramento da conta. Rodar primeiro sem `--apply`, conferir o plano e usar o banco indicado em `DATABASE_URL` após backup e identificação do ambiente.
+
+Depois de uma conciliação autorizada, consultar novamente as pendências e conferir o recibo, a liberação da
+reserva e o estado do trabalho. Uma lista financeira vazia pode coexistir com um trabalho em `RECONCILIATION`
+que impede exclusão. Registrar o resultado sem conteúdo jurídico ou credenciais. Não reenviar um pedido pago
+como verificação automática.
 
 Admissões têm prazo persistente de 120 segundos. Somente a varredura periódica, com rechecagem transacional do estado/prazo, expira admissão WAITING abandonada; READY/RUNNING e admissões recentes são preservados. Falhas/retries concorrentes não são donos do comando idempotente e não podem cancelá-lo por leitura antiga. Uma falha nessa janela pode manter a reserva por até 120 segundos, sem envio ou cobrança.
 

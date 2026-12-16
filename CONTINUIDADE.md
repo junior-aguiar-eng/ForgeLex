@@ -1,7 +1,7 @@
-# ForgeLex — onde estamos e como continuar
+# ForgeLex — Histórico de continuidade
 
-> **O estado publicado vigente está em [PENDENCIAS.md](PENDENCIAS.md#estado-publicado-atual)** e o plano vigente, com a ordem
-> de retomada, no [plano unificado](docs/PLANO.md) (seção 1A).
+> Para retomar, leia o [progresso](docs/PROGRESSO.md), o [índice do plano](docs/PLANO.md#índice-de-etapas-abertas)
+> e o [último estado publicado](PENDENCIAS.md#estado-publicado-atual).
 > As seções abaixo são histórico por data e não foram reescritas: a de 05/11, por exemplo, descreve o
 > editor comercial como desativado, o que deixou de valer com a ativação de 06/11.
 

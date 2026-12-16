@@ -2886,3 +2886,26 @@ Playwright `shell-gelo` 21/21, com axe na confirmação. PostgreSQL local:
 - O diário não é compactado.
 - Nada publicado. Antes do deploy, aplicar `persistence-0044`. Depois da primeira exclusão de conversa em produção,
   não voltar para revisão anterior (ver etapa 14 no plano).
+
+<a id="etapa-16"></a>
+
+## Etapa 16 · Reconciliação documental da retomada (16/12/2026)
+
+**Base.** A cópia de outubro estava em `dc68fcb`. A consulta `git ls-remote origin refs/heads/main` confirmou
+`1cb90632c3bc69bfbd95a474fdff774c4e517b34`. Trabalho isolado em `frente/r-retomada-documental`.
+
+**Resultado.** O [plano](../PLANO.md#índice-de-etapas-abertas) mantém os números 01–15 e a seção de decisões.
+A etapa 14 foi publicada com a migração 0044 em 01/12. O [progresso](../PROGRESSO.md) substitui a recomendação de
+publicar a #238 diretamente. [Pendências](../../PENDENCIAS.md) e o procedimento comercial distinguem revisão publicada,
+código integrado e efeitos locais da simulação. README, AGENTS, índice de documentação e avisos nos dois históricos
+passam a apontar para a sequência de retomada.
+
+**Evidência da avaliação anterior, na mesma base.** Build, lint e tipos passaram. Vitest registrou 2.890 aprovações
+e 40 testes ignorados. Em Chromium passaram 21 cenários de interface e quatro comerciais com transporte sintético.
+Em separado, dois testes adicionais reproduziram a omissão no histórico v2 e o bloqueio de exclusão após conciliação.
+Um ensaio de linha de comando mostrou divergência entre prévia e aplicação. Esses testes adicionais ainda precisam
+ser incorporados às respectivas correções. O resultado da suíte existente não cobre essas regressões.
+
+**Verificação documental.** `git diff --check`, conferência dos destinos dos links adicionados e dos identificadores
+das etapas. `node_modules/.bin/vitest run tests/public-copy.test.ts` passou nos seis casos. Nenhuma mudança de código,
+operação no banco publicado, chamada paga ou publicação. Etapas 17–24 propostas para avaliação de Boni.
