@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ArrowUp, ChevronDown, FileText, SearchCheck, Sparkles, X } from 'lucide-react';
+import { ArrowUp, ChevronDown, FileText, Paperclip, SearchCheck, Sparkles, X } from 'lucide-react';
 import { AttachButton, AttachmentChips } from '../agentic-workspace/AttachmentChips';
 import { useAttachments } from '../agentic-workspace/use-attachments';
 import { CommercialPriceReview } from '../agentic-workspace/CommercialPanel';
@@ -13,7 +13,7 @@ import { IconButton, MesaDialog } from './controls';
 import type { AgentPanelProps } from './AgentPanel';
 import { agentRequest, type AgentDocument } from './agent-request';
 
-type Dialog = 'Materiais do pedido' | 'Conferir e enviar' | 'Anexar ao pedido';
+type Dialog = 'Materiais do pedido' | 'Conferir e enviar';
 
 export function AgentComposer({
   desk,
@@ -204,18 +204,13 @@ export function AgentComposer({
           }}
         />
         <div className="row">
-          {ATTACHMENTS_ENABLED && (
-            <AttachButton
-              disabled={busy}
-              count={attachments.items.length}
-              onFiles={(files) => {
-                attachments.add(files);
-                open('Anexar ao pedido');
-              }}
-            />
-          )}
-          <button className="context" aria-label="Materiais do pedido" onClick={() => open('Materiais do pedido')}>
-            <FileText />
+          <button
+            className="context"
+            aria-label="Materiais do pedido"
+            aria-haspopup="dialog"
+            onClick={() => open('Materiais do pedido')}
+          >
+            {ATTACHMENTS_ENABLED ? <Paperclip /> : <FileText />}
             <span>
               {include
                 ? piece?.title +
@@ -224,9 +219,9 @@ export function AgentComposer({
                     : desk.details?.currentVersion
                       ? ' · v' + desk.details.currentVersion.version.versionNumber
                       : '')
-                : 'Sem peça'}
-              {count > 0 && ' + ' + count}
+                : 'Materiais'}
             </span>
+            {count > 0 && ' + ' + count}
             <ChevronDown />
           </button>
           <IconButton
@@ -331,7 +326,7 @@ export function AgentComposer({
                 onCancelRecognize={attachments.cancelRecognize}
                 onEdit={attachments.edit}
               />
-              <AttachButton disabled={busy} count={attachments.items.length} onFiles={attachments.add} />
+              <AttachButton showLabel disabled={busy} count={attachments.items.length} onFiles={attachments.add} />
               <small>Dos arquivos anexados, só o texto extraído será enviado.</small>
             </>
           )}

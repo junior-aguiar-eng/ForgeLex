@@ -1,8 +1,19 @@
 # Progresso do ForgeLex
 
-**16/12/2026 · Mesa jurídica 21.2.6 e marca oficial aprovadas**
+**16/12/2026 · Materiais do pedido na Mesa jurídica 21.2.6**
 
 ## Ponto de retomada
+
+A #242 foi publicada em 16/12 às 22h43 UTC. A API e o encerramento receberam 100% do tráfego em
+`61167a6-2400dc8a`, com a nova Mesa, tema gelo e marca oficial. A conferência em leitura da etapa 20
+confirmou a liquidação anterior. As duas perguntas v1 foram preservadas sem cobrança ou cancelamento.
+
+Na branch `frente/m-materiais-pedido`, o clipe abre a seleção de materiais. O botão “Anexar arquivo”
+fica dentro da janela. O teste em `tests/e2e/legal-desk.spec.ts` cobre o seletor único, a revisão do texto
+e a remoção do anexo. Boni autorizou a integração e a publicação após os testes e a CI verde.
+Preservar `-Theme gelo -LegalDeskEnabled true` na simulação e no deploy.
+
+## Preparação da #242
 
 Branch `frente/m-mesa-juridica`, base `3b9d9bd`. As [seis entregas](PLANO.md#2126--nova-mesa-jurídica)
 usam o protótipo aprovado `ForgeLex-Mesa-21.2.5.html`. Para testar localmente com dados sintéticos, execute

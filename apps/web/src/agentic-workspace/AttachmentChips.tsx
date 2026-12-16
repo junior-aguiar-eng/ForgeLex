@@ -19,15 +19,17 @@ export interface SaveToCase {
   onSave: (attachmentId: string) => void;
 }
 
-/** Botão de clipe do compositor: abre o seletor de arquivos e entrega os escolhidos. */
+/** Abre o seletor de arquivos pelo clipe do compositor ou pelo botão de texto da Mesa. */
 export function AttachButton({
   disabled,
   count,
   onFiles,
+  showLabel = false,
 }: {
   disabled: boolean;
   count: number;
   onFiles: (files: File[]) => void;
+  showLabel?: boolean;
 }) {
   const input = useRef<HTMLInputElement>(null);
   const full = count >= ATTACHMENT_MAX_FILES;
@@ -38,10 +40,14 @@ export function AttachButton({
         disabled={disabled || full}
         aria-label="Anexar arquivo"
         title={full ? `Até ${ATTACHMENT_MAX_FILES} anexos por pedido` : 'Anexar PDF, Word, TXT ou MD'}
-        className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full text-stone-700 hover:bg-ivory-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cognac-700 disabled:opacity-50"
+        className={
+          showLabel
+            ? 'outline'
+            : 'inline-flex min-h-11 min-w-11 items-center justify-center rounded-full text-stone-700 hover:bg-ivory-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cognac-700 disabled:opacity-50'
+        }
         onClick={() => input.current?.click()}
       >
-        <Paperclip size={18} aria-hidden="true" />
+        {showLabel ? 'Anexar arquivo' : <Paperclip size={18} aria-hidden="true" />}
       </button>
       <input
         ref={input}
