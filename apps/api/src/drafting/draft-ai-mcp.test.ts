@@ -35,9 +35,11 @@ it('recebe via OAuth sem carteira, repete recibo e exige sessão para adotar', a
       verify: async (token) =>
         token === 'session'
           ? { ...principal, authMethod: 'session' }
-          : token === 'api'
-            ? { ...principal, authMethod: 'api_key' }
-            : principal,
+          : token === 'another-session'
+            ? { ...principal, userId: 'another-user', authMethod: 'session' }
+            : token === 'api'
+              ? { ...principal, authMethod: 'api_key' }
+              : principal,
     }),
   });
   try {
@@ -110,6 +112,13 @@ it('recebe via OAuth sem carteira, repete recibo e exige sessão para adotar', a
     expect(charge).not.toHaveBeenCalled();
     expect((await call(input, 'session')).json().result.isError).toBe(true);
     expect((await call(input, 'api')).json().result.isError).toBe(true);
+    const versionUrl = `/api/v2/matters/${m.id}/drafts/${saved.draftId}/versions/${saved.versionId}`;
+    const getVersion = (token: string) =>
+      app.inject({ method: 'GET', url: versionUrl, headers: { authorization: 'Bearer ' + token } });
+    expect((await getVersion('session')).json().sections[0].content).toBe(input.sections[0].content);
+    for (const token of ['oauth', 'api', 'another-session']) {
+      expect((await getVersion(token)).statusCode).toBe(404);
+    }
     const path = `/api/v2/matters/${m.id}/drafts/${saved.draftId}/ai-receipts`;
     expect((await app.inject({ method: 'GET', url: path, headers })).statusCode).toBe(403);
     const result = await app.inject({ method: 'GET', url: path, headers: { authorization: 'Bearer session' } });

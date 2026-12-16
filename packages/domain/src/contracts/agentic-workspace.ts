@@ -85,6 +85,7 @@ export const AgenticContextSchema = z
     answers: z.array(LegalAnswerSchema).max(1000).optional(),
     draft: z.object({ draftId: z.string().guid(), versionId: z.string().guid() }).strict().optional(),
     deskEdit: DeskEditSelectionSchema.optional(),
+    proposeChanges: z.literal(true).optional(),
     approvedItems: ApprovedItemsSchema.optional(),
     guidance: GuidanceSnapshotSchema.optional(),
     guidanceReceipt: z
@@ -97,6 +98,7 @@ export const AgenticContextSchema = z
   })
   .strict()
   .superRefine((c, ctx) => {
+    if (c.proposeChanges && !c.draft) ctx.addIssue({ code: 'custom', message: 'DRAFT_REQUIRED' });
     if (c.deskEdit && c.draft?.versionId !== c.deskEdit.versionId)
       ctx.addIssue({ code: 'custom', message: 'DESK_EDIT_TARGET_INVALID' });
     if (c.origin === 'USER' && c.documents.length) ctx.addIssue({ code: 'custom', message: 'CONTEXT_ORIGIN_MISMATCH' });

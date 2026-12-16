@@ -18,10 +18,11 @@ import { DataJudPage } from './public/pages/DataJudPage';
 import { resolveSiteRoute, safeWorkspaceDestination, type SiteRoute } from './navigation/site-routes';
 
 import { resolveVisibleTab, type AppTab } from './navigation/routes';
-import { CASE_WORKSPACE_ENABLED } from './config/site-capabilities';
+import { CASE_WORKSPACE_ENABLED, LEGAL_DESK_ENABLED } from './config/site-capabilities';
 
 const LandingScreen = lazy(() => import('./screens/LandingScreen').then(({ LandingScreen: screen }) => ({ default: screen })));
 const OverviewScreen = lazy(() => import('./screens/OverviewScreen').then(({ OverviewScreen: screen }) => ({ default: screen })));
+const LegalDesk = lazy(() => import('./mesa/LegalDesk'));
 const WritingDeskScreen = lazy(() => import('./screens/WritingDeskScreen').then(({ WritingDeskScreen: screen }) => ({ default: screen })));
 const ResearchDeskScreen = lazy(() => import('./screens/ResearchDeskScreen').then(({ ResearchDeskScreen: screen }) => ({ default: screen })));
 const MatterWorkspaceScreen = lazy(() => import('./screens/MatterWorkspaceScreen').then(({ MatterWorkspaceScreen: screen }) => ({ default: screen })));
@@ -40,7 +41,7 @@ const AppContent: React.FC = () => {
   const resolvedTab = resolveVisibleTab(activeTab, CASE_WORKSPACE_ENABLED);
   // Rascunhos e Revisão são a Mesa: os links antigos continuam abrindo-a.
   const visibleTab = resolvedTab === 'draft_studio' || resolvedTab === 'dashboard' ? 'work' : resolvedTab;
-  const { status, passwordRecovery, passwordRecoveryError } = useAuth();
+  const { status, account, passwordRecovery, passwordRecoveryError } = useAuth();
   const [sidebarOpen, setSidebarOpen] = React.useState(false);
   // A casca nova (V2) existe só no tema gelo; o clássico mantém o cabeçalho e a lateral de sempre.
   const ice = React.useMemo(() => activeTheme() === 'gelo', []);
@@ -62,6 +63,13 @@ const AppContent: React.FC = () => {
   }
   if (status !== 'authenticated' && status !== 'legacy') {
     return <AuthScreen initialView="sign_in" status={status} />;
+  }
+
+  const legalDesk = ice && LEGAL_DESK_ENABLED && status === 'authenticated';
+  if (legalDesk && visibleTab === 'work') {
+    return <ScreenLoadBoundary><Suspense fallback={<div className="page-container py-16">Carregando Mesa…</div>}>
+      <LegalDesk key={JSON.stringify([account?.workspace.id, account?.user.id])} location={routeLocation} />
+    </Suspense></ScreenLoadBoundary>;
   }
 
   const footerElement = (visibleTab !== 'work' && <footer className="mt-12 border-t border-stone-200/80 bg-white/55">
@@ -95,7 +103,7 @@ const AppContent: React.FC = () => {
           : <Sidebar mobileOnly={visibleTab === 'work'} activeTab={visibleTab} mobileOpen={sidebarOpen} onCloseMobile={() => setSidebarOpen(false)} onSelect={selectTab} />}
         <main className="min-w-0 flex-1">
           {ice && visibleTab !== 'work' && <IceFrame tab={visibleTab} />}
-          {(visibleTab === 'work' || workVisited) && <div key="retained-work" hidden={visibleTab !== 'work'}><ScreenLoadBoundary><Suspense fallback={<div className="page-container py-16">Carregando trabalho…</div>}><WritingDeskScreen active={visibleTab === 'work'} requestedLocation={routeLocation} /></Suspense></ScreenLoadBoundary></div>}
+          {!legalDesk && (visibleTab === 'work' || workVisited) && <div key="retained-work" hidden={visibleTab !== 'work'}><ScreenLoadBoundary><Suspense fallback={<div className="page-container py-16">Carregando trabalho…</div>}><WritingDeskScreen active={visibleTab === 'work'} requestedLocation={routeLocation} /></Suspense></ScreenLoadBoundary></div>}
           <ScreenLoadBoundary key={`page-${visibleTab}`}>
             <Suspense fallback={<div className="page-container py-16 text-sm text-stone-500">Carregando espaço de trabalho…</div>}>
               {visibleTab === 'landing' && (ice ? <OverviewScreen /> : <LandingScreen />)}

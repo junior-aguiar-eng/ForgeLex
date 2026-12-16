@@ -2658,6 +2658,30 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
     );
   }
 
+  app.get(
+    '/api/v2/matters/:matterId/drafts/:draftId/versions/:versionId',
+    { preHandler: authAdapter.createPreHandler(['matter:read']) },
+    async (req, reply) => {
+      reply.header('Cache-Control', 'no-store');
+      if (!draftRepository || !database)
+        return reply.code(503).send({ error: 'PERSISTENCE_UNAVAILABLE', message: 'Histórico de versões indisponível.' });
+      const params = z.object({ matterId: z.guid(), draftId: z.guid(), versionId: z.guid() }).safeParse(req.params);
+      if (!params.success) return reply.code(400).send({ error: 'INVALID_REQUEST', message: 'Versão inválida.' });
+      const { matterId, draftId, versionId } = params.data;
+      const { tenantId, userId, authMethod } = req.principal;
+      const version = await draftRepository.getVersion(tenantId, matterId, draftId, versionId);
+      const notFound = () => reply.code(404).send({ error: 'DRAFT_VERSION_NOT_FOUND', message: 'Versão não localizada neste caso.' });
+      if (!version) return notFound();
+      // O histórico também inclui textos recebidos e ainda não adotados. Vale a mesma permissão do recibo.
+      if (version.version.source === 'SYSTEM') {
+        if (authMethod !== 'session') return notFound();
+        const receipts = await new DraftAiReceiptRepository(database).listForOwner({ tenantId, userId }, matterId, draftId);
+        if (!receipts.some((receipt) => receipt.versionId === versionId)) return notFound();
+      }
+      return version;
+    },
+  );
+
   app.post(
     '/api/v2/matters/:matterId/drafts/:draftId/versions',
     { preHandler: authAdapter.createPreHandler(['draft:write']) },

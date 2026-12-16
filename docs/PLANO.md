@@ -84,6 +84,21 @@ registro histórico não cria uma tarefa. As regras de aprovação, publicação
 - **Reversão:** impedir novas execuções incompatíveis e confirmar que a revisão de destino lê os trabalhos e o diário
   existentes. Respeitar os limites das etapas 14 e 15. Não misturar com a virada de domínio.
 
+#### 21.2.6 · Nova Mesa jurídica
+
+Implementação local baseada em `ForgeLex-Mesa-21.2.5.html`. Na rota `/app/trabalho`, a ativação exige sessão
+autenticada, tema gelo, casos e Mesa agêntica habilitados e `VITE_FORGELEX_LEGAL_DESK=true`. A opção fica
+desligada por padrão. A publicação continua sujeita aos critérios da etapa 21.
+
+| Subetapa | Entrega implementada |
+| --- | --- |
+| 21.2.6.1 | Navegação, peça e painel de apoio independentes, com modo de foco |
+| 21.2.6.2 | Casos, peças, documentos, recentes, arquivo e lixeira |
+| 21.2.6.3 | Editor por seções, índice, busca, histórico de edição, zoom e exportação |
+| 21.2.6.4 | Agente com contexto da peça e do trecho, documentos e conferência das fontes |
+| 21.2.6.5 | Decisão por seção, comparação e recuperação em nova versão, proteção contra edições concorrentes |
+| 21.2.6.6 | Integração com a API, adaptação a telas menores, teclado, contraste e testes automatizados |
+
 ### 22 · Validar a utilidade da Mesa com dez cenários `[local]`
 
 - **Status:** pendente. Depende da 21 e de decisão de Boni sobre exemplos, despesas e limite total.

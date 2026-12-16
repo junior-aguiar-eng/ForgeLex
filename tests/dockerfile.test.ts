@@ -23,6 +23,10 @@ describe('imagem de produção', () => {
       fileURLToPath(new URL('../ops/gcp/production/cloudbuild.yaml', import.meta.url)),
       'utf8',
     );
+    expect(dockerfile).toContain('ARG VITE_FORGELEX_LEGAL_DESK=false');
+    expect(dockerfile.split('RUN pnpm build')[0]).toContain('VITE_FORGELEX_LEGAL_DESK=${VITE_FORGELEX_LEGAL_DESK}');
+    expect(productionBuild).toContain('VITE_FORGELEX_LEGAL_DESK=${_VITE_FORGELEX_LEGAL_DESK}');
+    expect(productionBuild).toContain("_VITE_FORGELEX_LEGAL_DESK: 'false'");
     expect(productionBuild).toContain('VITE_FORGELEX_OCR_ENABLED=${_VITE_FORGELEX_OCR_ENABLED}');
     expect(productionBuild).toContain("_VITE_FORGELEX_OCR_ENABLED: 'false'");
     // V6 e V5A: tema e texto público do modelo novo chegam ao build de produção, desligados por padrão.

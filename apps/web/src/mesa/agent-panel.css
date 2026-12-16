@@ -1,0 +1,65 @@
+.mesa .agent-chat article {
+  min-height: auto;
+  padding: 0;
+  border: none;
+  font: inherit;
+  color: inherit;
+  box-shadow: none;
+}
+.mesa .agent-chat [data-delivery-id] .font-serif {
+  font: inherit;
+}
+.mesa .agent-chat p.question {
+  margin: 0 0 1.5em auto;
+}
+.mesa .agent-chat .btn-primary,
+.mesa .dialogin .btn-primary {
+  background: var(--fl-mesa-brand);
+  color: white;
+}
+.mesa .agent-chat a,
+.mesa .detail a {
+  color: var(--fl-mesa-brand);
+  text-decoration: underline;
+}
+.mesa .bottom {
+  max-height: 65%;
+  overflow-y: auto;
+}
+.mesa .bottom .context {
+  min-width: 0;
+  color: var(--fl-mesa-muted);
+}
+.mesa .bottom .context span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mesa .bottom .context svg {
+  flex: none;
+}
+.mesa .bottom textarea {
+  max-height: 25dvh;
+}
+.mesa .bottom .jump {
+  position: sticky;
+  margin: auto;
+  top: 0;
+  bottom: auto;
+  left: auto;
+  transform: none;
+}
+.mesa .agent-checks .item span,
+.mesa .agent-checks .checks button span:not(.number) {
+  min-width: 0;
+}
+.mesa .agent-checks .number {
+  flex: none;
+}
+.mesa .agent-checks summary {
+  cursor: pointer;
+  padding: 8px 0;
+}
+.mesa .agent-checks .receipt {
+  white-space: pre-wrap;
+}

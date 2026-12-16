@@ -10,7 +10,7 @@ import { WorkspaceClient, type StartInput } from '../agentic-workspace/client';
 import { Composer } from '../agentic-workspace/Composer';
 import { GuidancePanel } from '../agentic-workspace/GuidancePanel';
 import { useDeskGuidance, type DeskGuidanceRoute } from '../agentic-workspace/use-desk-guidance';
-import type { GuidanceField } from '../agentic-workspace/guidance-model';
+import type { GuidanceField, GuidanceState } from '../agentic-workspace/guidance-model';
 import { EvidenceChangesPanel } from '../agentic-workspace/EvidenceChangesPanel';
 import { Conversation } from '../agentic-workspace/Conversation';
 import { ResultCard } from '../agentic-workspace/ResultCard';
@@ -23,7 +23,7 @@ import { WorkStages } from '../agentic-workspace/WorkStages';
 import { workStages } from '../agentic-workspace/work-stages';
 import { activeTheme } from '../theme/active-theme';
 import { useDocumentTitles } from '../agentic-workspace/use-document-titles';
-import { presentDelivery } from '../agentic-workspace/present-delivery';
+import { presentDelivery, type PresentedDelivery } from '../agentic-workspace/present-delivery';
 import {
   statusText,
   type Answer,
@@ -34,6 +34,28 @@ import {
 } from '../agentic-workspace/execution-model';
 import { DocumentReaderDialog } from '../components/DocumentReaderDialog';
 import type { DocumentSource } from '../documents/document-reader-model';
+
+/** Shared execution lifecycle. A custom layout can place the same transcript, prompts and receipts in independent panels. */
+export interface AgentSession {
+  client: WorkspaceClient;
+  commercial: boolean;
+  busy: boolean;
+  available: boolean;
+  compose: boolean;
+  landing: boolean;
+  conversation: ReactNode;
+  run?: Execution;
+  guidance?: GuidanceState;
+  results: { delivery: Delivery; view: PresentedDelivery }[];
+  status: string;
+  submit: (input: StartInput, authorization?: CommercialAuthorization) => void;
+}
+
+interface WorkspacePanel {
+  assistant: ReactNode;
+  render: (session: AgentSession) => ReactNode;
+  onSources: (deliveryId: string, source?: number) => void;
+}
 
 const initialId = () => new URLSearchParams(window.location.search).get('executionId');
 export function AgenticWorkspaceScreen({
@@ -50,7 +72,9 @@ export function AgenticWorkspaceScreen({
   request,
   emptyState,
   historyContainer,
+  panel,
 }: {
+  panel?: WorkspacePanel;
   onEditor: (url: string, keepSelected?: boolean) => void;
   piece?: DeskPiece | null;
   piecePending?: boolean;
@@ -127,7 +151,7 @@ export function AgenticWorkspaceScreen({
   const submittedRun = useRef<string>();
   const events = useExecutionEvents(client, id);
   const denied = /ACCESS_REVOKED|UNAUTHENTICATED|NOT_FOUND/.test(error || events.error);
-  const titles = useDocumentTitles(run?.matterId ?? null, Boolean(run) && !denied);
+  const titles = useDocumentTitles(run?.matterId ?? null, Boolean(run) && !denied && !panel);
   const changeId = useCallback(
     (next: string | null, switched = false) => {
       setId(next);
@@ -319,7 +343,7 @@ export function AgenticWorkspaceScreen({
   const active = ['QUEUED', 'RUNNING'].includes(currentStatus);
   const history = useConversationHistory({
     client,
-    enabled: authStatus === 'authenticated' && closedPilot === false,
+    enabled: !panel && authStatus === 'authenticated' && closedPilot === false,
     id,
     matterId: run?.matterId ?? null,
     status: currentStatus,
@@ -377,6 +401,170 @@ export function AgenticWorkspaceScreen({
         }
       />
     );
+  const notices = (
+    <>
+      {shownError && (
+        <p role="alert" className="break-words rounded-xl border border-amber-300 bg-amber-50 p-4">
+          {statusText('FAILED', shownError)}{' '}
+          {!shownError.match(
+            /ACCESS|BUDGET|BALANCE|FUNDS|NOT_FOUND|APPROVED_|ATTACHMENT_TOO_LARGE|ALREADY_ANALYZED|COMMERCIAL_(DAILY|MONTHLY|EXECUTION_ACTIVE|POLICY)/,
+          ) && 'O serviço está indisponível. Seu pedido permanece nesta tela.'}
+        </p>
+      )}
+      {closedPilot && (
+        <ClosedPilotPanel
+          client={client}
+          executionId={run?.id}
+          refreshKey={`${currentStatus}:${events.cursor}`}
+          active={active || currentStatus === 'WAITING_USER'}
+          onStarted={(execution) => {
+            submittedRun.current = execution.id;
+            setRun(execution);
+            setDeliveries([]);
+            changeId(execution.id);
+          }}
+        />
+      )}
+    </>
+  );
+  const guide = (
+    <>
+      {guidance.id && (
+        <GuidancePanel
+          guidance={guidance}
+          field={guidanceField}
+          blocked={busy || Boolean(paidCommand)}
+          onEdit={(field) =>
+            setEditGuidance(
+              field && guidance.state
+                ? { field, id: guidance.state.conversationId, revision: guidance.state.contextRevision }
+                : undefined,
+            )
+          }
+        />
+      )}
+    </>
+  );
+  const conversation = run && (
+    <>
+      {reevaluate && <ReevaluationNotice runId={run.id} currentExecutionId={run.currentExecutionId} />}
+      {!denied && historyUnavailable && (
+        <p className="text-xs text-stone-600">Algumas respostas anteriores estão indisponíveis.</p>
+      )}
+      <Conversation
+        inPanel={Boolean(panel)}
+        deliveries={!denied ? pastResponses(pastDeliveries) : []}
+        question={closedPilot || denied || reevaluate ? null : currentQuestion}
+        messages={run.messages}
+        busy={busy || Boolean(paidCommand)}
+        onAnswer={onAnswer}
+        onCorrect={
+          !closedPilot && !active && !reevaluate && !run.successorId && currentStatus === 'COMPLETED'
+            ? (q) => {
+                if (!busy && !paidCommand) setCorrection({ ...q, contextRevision: run.contextRevision });
+              }
+            : undefined
+        }
+      />
+      {paidBar('other')}
+      {active && (
+        <WorkingIndicator
+          cancelRequested={run.cancelRequested}
+          busy={busy}
+          onCancel={() => void invoke('cancel', {}, (key) => client.cancel(run.id, key))}
+        />
+      )}
+      {events.reconciliation && (
+        <p role="status">
+          O trabalho precisa de conferência antes de outra tentativa. O consumo eventualmente ocorrido não é repetido
+          automaticamente.
+        </p>
+      )}
+      {!denied &&
+        !busy &&
+        results.map(({ delivery, view }) => (
+          <ResultCard
+            key={delivery.id}
+            compact
+            assistant={panel?.assistant}
+            run={run}
+            delivery={delivery}
+            view={view}
+            activeSource={side.open && latest?.delivery.id === delivery.id ? side.source : null}
+            onSource={(n) =>
+              panel ? panel.onSources(delivery.id, n) : setSide({ open: true, tab: 'sources', source: n })
+            }
+            onPending={() =>
+              panel ? panel.onSources(delivery.id) : setSide({ open: true, tab: 'pending', source: null })
+            }
+            onSources={() =>
+              panel ? panel.onSources(delivery.id) : setSide({ open: true, tab: 'sources', source: null })
+            }
+            onEditor={onEditor}
+            receipt={
+              commercial && delivery.id === latest?.delivery.id ? (
+                <CommercialReceiptPanel
+                  client={client}
+                  executionId={run.id}
+                  refreshKey={`${currentStatus}:${events.cursor}`}
+                />
+              ) : undefined
+            }
+          />
+        ))}
+      {commercial && !denied && !results.length && !active && (
+        <CommercialReceiptPanel client={client} executionId={run.id} refreshKey={`${currentStatus}:${events.cursor}`} />
+      )}
+      {!closedPilot &&
+        ['FAILED', 'CANCELLED'].includes(currentStatus) &&
+        !reevaluate &&
+        !denied &&
+        !events.reconciliation && (
+          <button
+            className="btn-primary min-h-11"
+            disabled={busy || Boolean(paidCommand)}
+            onClick={() =>
+              commercial
+                ? setPaidCommand({
+                    kind: 'continue',
+                    body: {},
+                    send: (key, authorization) => client.continue(run.id, key, authorization),
+                  })
+                : void invoke('continue', {}, (key) => client.continue(run.id, key))
+            }
+          >
+            Continuar trabalho
+          </button>
+        )}
+      {run.matterId && !denied && !closedPilot && !active && !canFollowUp && (
+        <EvidenceChangesPanel key={run.matterId} matterId={run.matterId} disabled={busy} />
+      )}
+    </>
+  );
+  if (panel) {
+    const waiting = Boolean(guidance.id && (!guidance.state || guidance.state.question || guidanceField));
+    return panel.render({
+      client,
+      commercial,
+      busy: busy || Boolean(paidCommand) || guidance.busy,
+      available: isActiveSurface && available,
+      compose: closedPilot === false && ((landing && !waiting) || canFollowUp),
+      landing: landing && !guidance.id && closedPilot === false,
+      conversation: (
+        <>
+          {notices}
+          {guide}
+          {conversation}
+          {paidBar('start')}
+        </>
+      ),
+      run: denied ? undefined : run,
+      guidance: guidance.state,
+      results: denied ? [] : results,
+      status: currentStatus,
+      submit: start,
+    });
+  }
   return (
     <div
       data-agentic-workspace
@@ -431,46 +619,12 @@ export function AgenticWorkspaceScreen({
               Ver contexto preservado
             </button>
           )}
-          {shownError && (
-            <p role="alert" className="break-words rounded-xl border border-amber-300 bg-amber-50 p-4">
-              {statusText('FAILED', shownError)}{' '}
-              {!shownError.match(
-                /ACCESS|BUDGET|BALANCE|FUNDS|NOT_FOUND|APPROVED_|ATTACHMENT_TOO_LARGE|ALREADY_ANALYZED|COMMERCIAL_(DAILY|MONTHLY|EXECUTION_ACTIVE|POLICY)/,
-              ) && 'O serviço está indisponível. Seu pedido permanece nesta tela.'}
-            </p>
-          )}
-          {closedPilot && (
-            <ClosedPilotPanel
-              client={client}
-              executionId={run?.id}
-              refreshKey={`${currentStatus}:${events.cursor}`}
-              active={active || currentStatus === 'WAITING_USER'}
-              onStarted={(execution) => {
-                submittedRun.current = execution.id;
-                setRun(execution);
-                setDeliveries([]);
-                changeId(execution.id);
-              }}
-            />
-          )}
+          {notices}
           {closedPilot === false && landing && (
             <div
               className={`mx-auto w-full ${centered ? 'max-w-[680px]' : 'max-w-3xl'} space-y-4 ${guidance.id ? 'min-h-0 overflow-y-auto px-1 pb-3' : ''}`}
             >
-              {guidance.id && (
-                <GuidancePanel
-                  guidance={guidance}
-                  field={guidanceField}
-                  blocked={busy || Boolean(paidCommand)}
-                  onEdit={(field) =>
-                    setEditGuidance(
-                      field && guidance.state
-                        ? { field, id: guidance.state.conversationId, revision: guidance.state.contextRevision }
-                        : undefined,
-                    )
-                  }
-                />
-              )}
+              {guide}
               <Composer
                 key={navigationEpoch.current}
                 client={client}
@@ -500,94 +654,7 @@ export function AgenticWorkspaceScreen({
             <div className="min-h-0 flex-1 grid gap-6">
               <div className="mx-auto flex min-h-0 w-full min-w-0 max-w-3xl flex-col">
                 <div ref={transcript} data-chat-transcript className="space-y-5 min-h-0 flex-1 overflow-y-auto pr-1">
-                  {reevaluate && <ReevaluationNotice runId={run.id} currentExecutionId={run.currentExecutionId} />}
-                  {!denied && historyUnavailable && (
-                    <p className="text-xs text-stone-600">Algumas respostas anteriores estão indisponíveis.</p>
-                  )}
-                  <Conversation
-                    deliveries={!denied ? pastResponses(pastDeliveries) : []}
-                    question={closedPilot || denied || reevaluate ? null : currentQuestion}
-                    messages={run.messages}
-                    busy={busy || Boolean(paidCommand)}
-                    onAnswer={onAnswer}
-                    onCorrect={
-                      !closedPilot && !active && !reevaluate && !run.successorId && currentStatus === 'COMPLETED'
-                        ? (q) => {
-                            if (!busy && !paidCommand) setCorrection({ ...q, contextRevision: run.contextRevision });
-                          }
-                        : undefined
-                    }
-                  />
-                  {paidBar('other')}
-                  {active && (
-                    <WorkingIndicator
-                      cancelRequested={run.cancelRequested}
-                      busy={busy}
-                      onCancel={() => void invoke('cancel', {}, (key) => client.cancel(run.id, key))}
-                    />
-                  )}
-                  {events.reconciliation && (
-                    <p role="status">
-                      O trabalho precisa de conferência antes de outra tentativa. O consumo eventualmente ocorrido não é
-                      repetido automaticamente.
-                    </p>
-                  )}
-                  {!denied &&
-                    !busy &&
-                    results.map(({ delivery, view }) => (
-                      <ResultCard
-                        key={delivery.id}
-                        compact
-                        run={run}
-                        delivery={delivery}
-                        view={view}
-                        activeSource={side.open && latest?.delivery.id === delivery.id ? side.source : null}
-                        onSource={(n) => setSide({ open: true, tab: 'sources', source: n })}
-                        onPending={() => setSide({ open: true, tab: 'pending', source: null })}
-                        onSources={() => setSide({ open: true, tab: 'sources', source: null })}
-                        onEditor={onEditor}
-                        receipt={
-                          commercial && delivery.id === latest?.delivery.id ? (
-                            <CommercialReceiptPanel
-                              client={client}
-                              executionId={run.id}
-                              refreshKey={`${currentStatus}:${events.cursor}`}
-                            />
-                          ) : undefined
-                        }
-                      />
-                    ))}
-                  {commercial && !denied && !results.length && !active && (
-                    <CommercialReceiptPanel
-                      client={client}
-                      executionId={run.id}
-                      refreshKey={`${currentStatus}:${events.cursor}`}
-                    />
-                  )}
-                  {!closedPilot &&
-                    ['FAILED', 'CANCELLED'].includes(currentStatus) &&
-                    !reevaluate &&
-                    !denied &&
-                    !events.reconciliation && (
-                      <button
-                        className="btn-primary min-h-11"
-                        disabled={busy || Boolean(paidCommand)}
-                        onClick={() =>
-                          commercial
-                            ? setPaidCommand({
-                                kind: 'continue',
-                                body: {},
-                                send: (key, authorization) => client.continue(run.id, key, authorization),
-                              })
-                            : void invoke('continue', {}, (key) => client.continue(run.id, key))
-                        }
-                      >
-                        Continuar trabalho
-                      </button>
-                    )}
-                  {run.matterId && !denied && !closedPilot && !active && !canFollowUp && (
-                    <EvidenceChangesPanel key={run.matterId} matterId={run.matterId} disabled={busy} />
-                  )}
+                  {conversation}
                 </div>
                 {canFollowUp && (
                   <div className="shrink-0 space-y-4 pt-3">
