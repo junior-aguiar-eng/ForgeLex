@@ -53,6 +53,7 @@ export interface Context {
   origin: 'USER' | 'DOCUMENT' | 'MIXED';
   documents: { documentId: string; versionId: string }[];
   deskEdit?: DeskEditSelection;
+  proposeChanges?: true;
   answers?: Answer[];
   draft?: { draftId: string; versionId: string };
 }
@@ -149,6 +150,7 @@ export interface Delivery {
       pieceTypeCertainty: 'IDENTIFICADA' | 'INCERTA';
       parties: { name: string; role: string; quoteStatus?: 'MATCHED' | 'MISMATCH' }[];
     };
+    replacesVersionId?: string;
     document?: {
       title: string;
       documentType: string;

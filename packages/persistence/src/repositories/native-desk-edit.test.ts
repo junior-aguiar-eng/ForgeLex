@@ -9,7 +9,7 @@ const connections: Awaited<ReturnType<typeof createEvidenceFixture>>[] = [];
 afterEach(() => {
   for (const f of connections.splice(0)) f.client.close();
 });
-async function fixture(withLinks = false, scoped = false) {
+async function fixture(withLinks = false, scoped = false, proposeChanges = false) {
   const f = await createEvidenceFixture();
   connections.push(f);
   const native = new NativeCaseTaskRepository(f.db, async () => {});
@@ -93,6 +93,7 @@ async function fixture(withLinks = false, scoped = false) {
       origin: 'USER',
       documents: [],
       draft: { draftId: draft.id, versionId: original.version.id },
+      ...(proposeChanges ? { proposeChanges: true as const } : {}),
       ...(scoped
         ? {
             deskEdit: {
@@ -318,4 +319,15 @@ it('não sobrescreve uma versão salva durante a geração', async () => {
   await expect(f.native.save(f.binding, f.delivery)).rejects.toThrow('SOURCE_VERSION_CONFLICT');
   expect((await f.drafts.getDraft(f.owner.tenantId, f.matter.id, f.draft.id))?.currentVersionId).toBe(newer.version.id);
   expect((await f.client.execute('select id from draft_versions')).rows).toHaveLength(2);
+});
+
+it('guarda a proposta na entrega sem publicar versão ou alterar o texto base', async () => {
+  const f = await fixture(false, false, true);
+  const saved = await f.native.save(f.binding, f.delivery);
+  expect(saved.versionId).toBeUndefined();
+  expect(await f.native.save(f.binding, f.delivery)).toEqual(saved);
+  const result = await f.native.getDelivery(f.owner, saved.id);
+  expect(result.delivery.document).toEqual(f.delivery.document);
+  expect(await f.drafts.getCurrentVersion(f.owner.tenantId, f.matter.id, f.draft.id)).toEqual(f.original);
+  expect((await f.client.execute('select id from draft_versions')).rows).toHaveLength(1);
 });

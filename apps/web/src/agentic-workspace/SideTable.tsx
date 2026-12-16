@@ -26,7 +26,7 @@ function sourceNote(s: PresentedSource): string {
   );
 }
 
-function SourceCard({
+export function SourceCard({
   source,
   active,
   matterId,

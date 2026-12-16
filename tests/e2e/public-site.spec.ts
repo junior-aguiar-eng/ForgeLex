@@ -33,18 +33,30 @@ test('apresentação pública enxuta e âncoras antigas são acessíveis', async
 });
 
 // A CI roda esta suíte duas vezes (clássico e `VITE_FORGELEX_THEME=gelo`), então o teste confere o tema que está ligado.
-test('favicon e theme-color seguem o tema: o clássico não define theme-color e o gelo usa a paleta dele', async ({
-  page,
-}) => {
+test('a marca e o ícone da aba são os mesmos no site, no login e nas páginas legais', async ({ page }) => {
   const ice = process.env.FORGELEX_E2E_THEME === 'gelo';
   await page.goto('/');
   await expect(page.locator('html')).toHaveAttribute('data-theme', ice ? 'gelo' : 'classico');
-  if (ice) {
-    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#F4F7F8');
-    await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', '/brand/forgelex-simbolo.svg');
-  } else {
-    expect(await page.locator('meta[name="theme-color"]').count()).toBe(0);
-    await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', /fill='%238E5D2A'/);
+  const color = page.locator('meta[name="theme-color"]');
+  if (ice) await expect(color).toHaveAttribute('content', '#F4F7F8');
+  else await expect(color).toHaveCount(0);
+  const icon = '/brand/forgelex-favicon.svg';
+  const response = await page.request.get(icon);
+  expect(response.ok()).toBeTruthy();
+  expect(response.headers()['content-type']).toContain('image/svg+xml');
+  for (const route of [
+    '/',
+    '/entrar',
+    '/legal/privacidade.html',
+    '/legal/termos-de-uso.html',
+    '/legal/encerramento-de-conta.html',
+    '/legal/retencao-pos-encerramento.html',
+  ]) {
+    if (route !== '/') await page.goto(route);
+    await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', icon);
+    const logo = page.locator('img[src="/brand/forgelex-logo.svg"]:visible').first();
+    await expect(logo, route).toBeVisible();
+    await expect.poll(() => logo.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
   }
 });
 

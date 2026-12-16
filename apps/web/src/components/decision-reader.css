@@ -3,7 +3,10 @@
 .decision-reader{--reader-bg:#fbf9f5;--reader-paper:#fff;--reader-fg:#2d2721;--reader-muted:#71695f;--reader-border:#e6ded3;--reader-accent:#8e5d2a;color:var(--reader-fg);background:var(--reader-bg);border:1px solid var(--reader-border);border-radius:12px;font:14px/1.6 Inter,system-ui,sans-serif;min-width:0;overflow:hidden;overflow-wrap:anywhere}
 .decision-reader *{box-sizing:border-box}.decision-reader [hidden]{display:none!important}
 .reader-brandbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:21px 23px;border-bottom:1px solid var(--reader-border);font-size:12px;color:var(--reader-muted)}
-.reader-brand{font:500 22px Georgia,serif;color:var(--reader-accent)}
+.reader-brand{display:inline-flex;align-items:center;gap:6px;font:500 19px/1.25 'ForgeLex Inter',system-ui,sans-serif;letter-spacing:-.045em;color:var(--reader-fg)}
+.reader-brand .forge-mark{width:27px;height:27px;color:#086560}
+.reader-brand .nib{fill:#c2882b}
+[data-theme=dark] .reader-brand .forge-mark,.dark .reader-brand .forge-mark{color:#adecdf}
 .reader-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 23px;font-size:12px;color:var(--reader-muted)}
 .reader-toolbar nav{display:flex;align-items:center;gap:2px}
 .decision-reader button{font:inherit;display:inline-flex;align-items:center;justify-content:center;gap:7px;background:transparent;color:var(--reader-fg);border:1px solid var(--reader-border);border-radius:7px;padding:8px 12px;min-height:44px;cursor:pointer}
@@ -32,5 +35,5 @@
 /* Tema gelo (V4): o leitor usa os papéis do tema e a fonte editorial do app. Só vale com `data-theme="gelo"` na página
    do app; no leitor do MCP (isolado) e no tema clássico nada muda. A especificidade vence a regra do modo escuro. */
 [data-theme=gelo] .decision-reader{--reader-bg:rgb(var(--fl-surface-muted));--reader-paper:rgb(var(--fl-surface));--reader-fg:rgb(var(--fl-ink));--reader-muted:rgb(var(--fl-muted));--reader-border:rgb(var(--fl-line));--reader-accent:rgb(var(--fl-accent));border-radius:var(--fl-radius-card,12px)}
-[data-theme=gelo] .decision-reader .reader-brand,[data-theme=gelo] .decision-reader h2{font-family:var(--fl-font-heading)}
+[data-theme=gelo] .decision-reader h2{font-family:var(--fl-font-heading)}
 [data-theme=gelo] .decision-reader .reader-seal{margin:0 0 12px}

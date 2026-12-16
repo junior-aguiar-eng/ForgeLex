@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ChevronRight, FileCheck2 } from 'lucide-react';
 import { deliveryPlainText, type PresentedDelivery } from './present-delivery';
 import { editorLink, type Delivery, type Execution } from './execution-model';
 import { CASE_WORKSPACE_ENABLED } from '../config/site-capabilities';
@@ -18,6 +19,7 @@ export function ResultCard({
   onSources,
   onEditor,
   receipt,
+  assistant,
   compact = false,
 }: {
   run: Execution;
@@ -29,6 +31,7 @@ export function ResultCard({
   onSources: () => void;
   onEditor: (url: string) => void;
   receipt?: React.ReactNode;
+  assistant?: React.ReactNode;
   compact?: boolean;
 }) {
   const [copied, setCopied] = useState(false);
@@ -72,6 +75,65 @@ export function ResultCard({
       setCopied(false);
     }
   };
+  if (assistant && delivery.delivery.document && (link || delivery.delivery.replacesVersionId)) {
+    const proposal = delivery.delivery.replacesVersionId && !delivery.versionId;
+    return (
+      <article data-delivery-id={delivery.id} aria-label="Resultado do trabalho">
+        {assistant}
+        <p>
+          {proposal
+            ? 'Preparei sugestões para sua revisão. A peça continua como estava.'
+            : 'Preparei a minuta para sua revisão.'}
+        </p>
+        {view.pending.length > 0 && (
+          <div className="checkcard">
+            <div className="checkhead">
+              <FileCheck2 />
+              {view.pending.length} {view.pending.length === 1 ? 'ponto' : 'pontos'} a conferir
+            </div>
+            <div className="checks">
+              {view.pending.map((point, index) => (
+                <button type="button" key={index} onClick={onPending}>
+                  <span className="number">{index + 1}</span>
+                  <span>{point}</span>
+                  <ChevronRight />
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        {verifiedRequirements}
+        <div className="msgfoot">
+          {view.sources.length > 0 && (
+            <button type="button" onClick={onSources}>
+              Fontes ({view.sources.length})
+            </button>
+          )}
+          {link && (
+            <button type="button" onClick={() => onEditor(link)}>
+              Abrir peça
+            </button>
+          )}
+        </div>
+        <details>
+          <summary>Ver original</summary>
+          <h3>{delivery.delivery.document.title}</h3>
+          {delivery.delivery.document.sections.map((section, i) => (
+            <div key={i}>
+              <h3>{section.title}</h3>
+              <p className="whitespace-pre-wrap">{section.content}</p>
+            </div>
+          ))}
+        </details>
+        {receipt && (
+          <details>
+            <summary>Recibo</summary>
+            {receipt}
+          </details>
+        )}
+      </article>
+    );
+  }
   if (compact && delivery.delivery.document && link)
     return (
       <article
@@ -129,6 +191,7 @@ export function ResultCard({
       data-delivery-id={delivery.id}
       className="space-y-5 rounded-2xl border border-champagne-border bg-white p-5 shadow-card sm:p-8"
     >
+      {assistant}
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
         <h2 className="break-words font-editorial text-2xl text-stone-900">{view.title}</h2>
         {view.pending.length > 0 && (

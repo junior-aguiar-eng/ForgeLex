@@ -116,8 +116,11 @@ Ao terminar, imprime o build ID, os comandos de reversão e o que registrar no `
   e só tem efeito com o catálogo montado (`FORGELEX_SKILL_CATALOG_DIR`). Para trocar o valor, use um comando separado e autorizado por Boni
   (`gcloud run services update <serviço> --update-env-vars=NOME=true`) e reverta com `=false`.
 - **Trocar uma flag de interface de propósito:** `-AgenticWorkspaceEnabled`, `-CaseWorkspaceEnabled`,
-  `-SavedResearchEnabled`, `-DeskShellEnabled`, `-AttachmentsEnabled`, `-MatterChipsEnabled` ou `-OcrEnabled` (`true`/`false`).
-  Sem elas, valem as do último build (as três da Mesa, ausentes em builds antigos, valem `false`).
+  `-SavedResearchEnabled`, `-DeskShellEnabled`, `-LegalDeskEnabled`, `-AttachmentsEnabled`, `-MatterChipsEnabled` ou `-OcrEnabled` (`true`/`false`).
+  Sem elas, valem as do último build. Opções ausentes nos builds anteriores assumem `false`.
+  A Mesa 21.2.6 exige o tema gelo, casos e Mesa agêntica ativos. Use `-LegalDeskEnabled true` tanto no
+  `-DryRun` quanto na publicação. Para voltar à interface anterior, use `-LegalDeskEnabled false`.
+  O logo e o ícone da aba são comuns a todos os temas e independem da ativação da Mesa.
 - **Tema e texto público do modelo novo:** `-Theme classico|gelo` (V6) e `-PublicModelEnabled true|false` (V5A). Seguem a
   mesma regra das flags: sem informar, vale o do último build, e build antigo sem eles vale `classico` e `false`. Só
   `classico` e `gelo` são aceitos; `previa` é de homologação e é recusado. Reversão: publicar de novo com

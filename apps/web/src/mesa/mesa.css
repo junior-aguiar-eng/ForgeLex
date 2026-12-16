@@ -1,0 +1,1527 @@
+/* Mesa 21.2.5. Estilos restritos à área de trabalho, com fontes locais do tema gelo. */
+.mesa * {
+  box-sizing: border-box;
+}
+.mesa {
+  margin: 0;
+  font:
+    14px/1.5 'ForgeLex Inter',
+    Arial,
+    sans-serif;
+}
+.mesa {
+  --fl-mesa-shadow: 0 25 52;
+  --fl-mesa-paper-shadow: 23 50 76;
+  --fl-mesa-backdrop: 13 34 59;
+  --fl-mesa-veil: 15 38 62;
+  --fl-mesa-brand-hover: 0 73 70;
+  --fl-mesa-nav-selected: 33 73 87;
+  --fl-mesa-avatar: 48 78 100;
+  --fl-mesa-save-disabled: 70 116 114;
+  --fl-mesa-verified: 213 242 233;
+  --fl-mesa-hover: 233 239 242;
+  --fl-mesa-question: 234 243 243;
+  --fl-mesa-tools: 251 252 253;
+  --fl-mesa-count: 255 237 193;
+  --fl-mesa-highlight: 255 240 197;
+  --fl-mesa-removed: 255 240 237;
+  --fl-mesa-check-card: 255 249 237;
+  --fl-mesa-nav-end: 12 32 52;
+  --fl-mesa-highlight-line: 194 136 43;
+  --fl-mesa-input-line: 144 166 179;
+  --fl-mesa-composer-line: 187 203 210;
+  --fl-mesa-check-line: 233 221 195;
+  --fl-mesa-nav-indicator: 119 200 185;
+  --fl-mesa-paper-ink: 20 41 62;
+  --fl-mesa-insert-ink: 20 85 78;
+  --fl-mesa-tools-ink: 62 83 102;
+  --fl-mesa-check-ink: 115 80 31;
+  --fl-mesa-breadcrumb: 117 134 151;
+  --fl-mesa-count-ink: 119 82 19;
+  --fl-mesa-removed-ink: 129 51 40;
+  --fl-mesa-error: 145 44 37;
+  --fl-mesa-danger: 157 56 43;
+  --fl-mesa-nav-label: 170 195 211;
+  --fl-mesa-nav-accent: 173 236 223;
+  --fl-mesa-nav-icon: 186 207 220;
+  --fl-mesa-nav-secondary: 186 208 223;
+  --fl-mesa-nav-count: 189 210 223;
+  --fl-mesa-nav-manage: 203 218 230;
+  --fl-mesa-nav-tree: 215 230 240;
+  --fl-mesa-nav-ink: 235 243 250;
+  --fl-mesa-nav-gold: 240 197 131;
+  --fl-mesa-nav-active: 245 255 254;
+  --fl-mesa-avatar-ink: 249 210 149;
+  --fl-mesa-focus-inverse: 243 179 70;
+  --fl-mesa-cursor: 145 186 180;
+  --fl-mesa-focus: 8 122 170;
+  --fl-mesa-ink: rgb(23 45 66);
+  --fl-mesa-muted: rgb(83 103 122);
+  --fl-mesa-line: rgb(219 227 232);
+  --fl-mesa-brand: rgb(8 101 96);
+  --fl-mesa-tint: rgb(229 243 240);
+  --fl-mesa-base: rgb(239 243 245);
+  --fl-mesa-nav: rgb(16 39 61);
+  --fl-mesa-gold: rgb(136 97 37);
+  --fl-mesa-side: clamp(228px, 17.8vw, 286px);
+  --fl-mesa-right: clamp(376px, 27vw, 460px);
+  background: var(--fl-mesa-base);
+  color: var(--fl-mesa-ink);
+  height: 100vh;
+  height: 100dvh;
+  display: grid;
+  grid-template-columns: var(--fl-mesa-side) minmax(0, 1fr) var(--fl-mesa-right);
+  grid-template-rows: auto minmax(0, 1fr);
+  overflow: hidden;
+}
+.mesa.large {
+  font-size: 16px;
+}
+.mesa.contrast {
+  --fl-mesa-ink: rgb(0 16 32);
+  --fl-mesa-muted: rgb(22 38 56);
+  --fl-mesa-line: rgb(99 118 138);
+  --fl-mesa-brand: rgb(0 64 60);
+  --fl-mesa-nav: rgb(0 13 32);
+  --fl-mesa-gold: rgb(87 56 0);
+}
+.mesa.contrast .navigation * {
+  color: white;
+}
+.mesa :where(h1, h2, h3, p) {
+  margin: 0;
+}
+.mesa h2 {
+  font:
+    600 1.65em/1.2 'ForgeLex Spectral',
+    serif;
+}
+.mesa h3 {
+  font-size: 1em;
+  font-weight: 600;
+  margin: 1.35em 0 0.55em;
+}
+.mesa p {
+  margin: 0.75em 0 1em;
+  line-height: 1.64;
+}
+.mesa small,
+.mesa .muted {
+  display: block;
+  color: var(--fl-mesa-muted);
+  font-size: 0.88em;
+  line-height: 1.55;
+}
+.mesa button,
+.mesa input,
+.mesa textarea {
+  font: inherit;
+  color: inherit;
+}
+.mesa button,
+.mesa .row,
+.mesa .options,
+.mesa .paperhead,
+.mesa .saved,
+.mesa .crumb,
+.mesa .status,
+.mesa .tabs,
+.mesa .assistant,
+.mesa .msgfoot,
+.mesa .checkhead,
+.mesa .busy,
+.mesa .snippet,
+.mesa .mini,
+.mesa .quick,
+.mesa .tools,
+.mesa .profile,
+.mesa .logo,
+.mesa header,
+.mesa label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.mesa button {
+  cursor: pointer;
+  background: none;
+  justify-content: center;
+  text-align: left;
+  padding: 0 10px;
+  font-size: 0.95em;
+  font-weight: 500;
+  min-width: 44px;
+  min-height: 44px;
+  border: 0;
+  border-radius: 8px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.mesa button:hover:not(:disabled) {
+  background: rgb(var(--fl-mesa-hover));
+}
+.mesa button:disabled {
+  opacity: 0.48;
+  cursor: default;
+}
+.mesa :focus-visible {
+  outline: 3px solid rgb(var(--fl-mesa-focus));
+  outline-offset: -3px;
+}
+.mesa .navigation :focus-visible,
+.mesa .primary:focus-visible {
+  outline-color: rgb(var(--fl-mesa-focus-inverse));
+}
+.mesa svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 1.75;
+  flex: none;
+}
+.mesa .primary,
+.mesa .outline {
+  border: 1px solid var(--fl-mesa-line);
+  padding: 0 16px;
+  background: white;
+}
+.mesa .primary {
+  background: var(--fl-mesa-brand);
+  color: white;
+  border-color: transparent;
+}
+.mesa .primary:hover:not(:disabled) {
+  background: rgb(var(--fl-mesa-brand-hover));
+}
+.mesa .link {
+  color: var(--fl-mesa-brand);
+}
+.mesa .danger {
+  color: rgb(var(--fl-mesa-danger));
+}
+.mesa .skip {
+  position: fixed;
+  left: 15px;
+  top: -100px;
+  color: white;
+  background: var(--fl-mesa-brand);
+  z-index: 10;
+  padding: 12px;
+}
+.mesa .skip:focus {
+  top: 10px;
+}
+.mesa .navigation {
+  grid-row: 1/-1;
+  grid-column: 1;
+  background: linear-gradient(155deg, var(--fl-mesa-nav), rgb(var(--fl-mesa-nav-end)));
+  color: rgb(var(--fl-mesa-nav-ink));
+  display: flex;
+  flex-direction: column;
+  padding: 0 15px;
+  min-height: 0;
+}
+.mesa .logo {
+  justify-content: space-between;
+  padding: 0 0 0 9px;
+  min-height: 81px;
+}
+.mesa .wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: white;
+  font:
+    500 22px/1.25 'ForgeLex Inter',
+    sans-serif;
+  letter-spacing: -0.045em;
+  white-space: nowrap;
+}
+.mesa .forge-mark {
+  color: var(--fl-mesa-brand);
+  width: 26px;
+  height: 26px;
+}
+.mesa .forge-mark .nib {
+  fill: rgb(var(--fl-mesa-highlight-line));
+}
+.mesa .wordmark .forge-mark {
+  color: rgb(var(--fl-mesa-nav-accent));
+  width: 31px;
+  height: 31px;
+}
+.mesa .wordmark .nib {
+  fill: rgb(var(--fl-mesa-nav-gold));
+}
+.mesa .navigation button {
+  width: 100%;
+  justify-content: start;
+  gap: 12px;
+  font-weight: 400;
+  flex-shrink: 0;
+}
+.mesa .navigation svg {
+  color: rgb(var(--fl-mesa-nav-icon));
+}
+.mesa .navigation button:hover:not(:disabled) {
+  background: rgb(var(--fl-surface) / 0.0824);
+}
+.mesa .navigation .logo button {
+  width: 44px;
+  justify-content: center;
+}
+.mesa .new {
+  border: 1px solid rgb(var(--fl-surface) / 0.251);
+  background: rgb(var(--fl-surface) / 0.0549);
+  color: white;
+  font-weight: 500;
+  margin: 4px 0 14px;
+}
+.mesa .new svg:first-child,
+.mesa .case svg:first-child {
+  color: rgb(var(--fl-mesa-nav-gold));
+}
+.mesa .new svg:last-child,
+.mesa .case svg:last-child,
+.mesa .navlink span,
+.mesa .profile > svg,
+.mesa .spacer,
+.mesa .item > svg:last-child,
+.mesa .checks button > svg {
+  margin-left: auto;
+}
+.mesa .navscroll {
+  flex: 1;
+  overflow: auto;
+  padding: 0 1px;
+}
+.mesa .navlink span {
+  font-size: 0.88em;
+  color: rgb(var(--fl-mesa-nav-count));
+}
+.mesa .navlink svg:last-child:not(:first-child),
+.mesa .new svg:last-child,
+.mesa .case svg:last-child {
+  width: 15px;
+}
+.mesa .rule {
+  height: 1px;
+  background: rgb(var(--fl-surface) / 0.1333);
+  margin: 14px 4px 18px;
+}
+.mesa .eyebrow {
+  font-size: 0.75em;
+  font-weight: 600;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  margin: 0 10px 6px;
+  color: rgb(var(--fl-mesa-nav-label));
+}
+.mesa .case {
+  font-size: 0.97em;
+  font-weight: 600;
+  gap: 9px;
+  margin-bottom: 4px;
+}
+.mesa .tree {
+  margin: 0 0 3px 18px;
+  border-left: 1px solid rgb(var(--fl-surface) / 0.2);
+  padding-left: 10px;
+}
+.mesa .tree button,
+.mesa .tree small {
+  font-size: 0.91em;
+  color: rgb(var(--fl-mesa-nav-tree));
+}
+.mesa .tree svg {
+  width: 16px;
+}
+.mesa .tree .selected {
+  background: rgb(var(--fl-mesa-nav-selected));
+  color: rgb(var(--fl-mesa-nav-active));
+  box-shadow: inset 3px 0 rgb(var(--fl-mesa-nav-indicator));
+}
+.mesa .tree .selected svg {
+  color: rgb(var(--fl-mesa-nav-accent));
+}
+.mesa .manage {
+  color: rgb(var(--fl-mesa-nav-manage));
+  font-size: 0.91em;
+  margin-top: 6px;
+}
+.mesa .navbottom {
+  padding-bottom: 15px;
+}
+.mesa .navbottom .rule {
+  margin: 8px 4px 14px;
+}
+.mesa .profile {
+  font-weight: 500;
+}
+.mesa .profile small {
+  color: rgb(var(--fl-mesa-nav-secondary));
+  font-weight: 400;
+}
+.mesa .avatar,
+.mesa .number,
+.mesa .count {
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.mesa .avatar {
+  background: rgb(var(--fl-mesa-avatar));
+  width: 36px;
+  height: 36px;
+  border: 1px solid rgb(var(--fl-surface) / 0.1412);
+  color: rgb(var(--fl-mesa-avatar-ink));
+}
+.mesa header {
+  grid-column: 2/-1;
+  grid-row: 1;
+  background: white;
+  border-bottom: 1px solid var(--fl-mesa-line);
+  min-height: 68px;
+  padding: 8px 17px;
+  gap: 9px;
+}
+.mesa header > .tablet,
+.mesa .mobilebar,
+.mesa .veil {
+  display: none;
+}
+.mesa .crumb {
+  flex: 1;
+  min-width: 0;
+  gap: 5px;
+}
+.mesa .crumb button {
+  display: block;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  padding: 0 5px;
+  color: var(--fl-mesa-muted);
+  min-width: 0;
+}
+.mesa .crumb svg {
+  width: 15px;
+  color: rgb(var(--fl-mesa-breadcrumb));
+}
+.mesa .crumb .bold {
+  font-weight: 600;
+  color: var(--fl-mesa-ink);
+}
+.mesa .pill,
+.mesa .crumb .pill {
+  font-size: 0.85em;
+  border-radius: 6px;
+  font-weight: 600;
+  color: var(--fl-mesa-brand);
+  background: var(--fl-mesa-tint);
+  padding: 4px 9px;
+  flex: none;
+}
+.mesa .crumb .pill {
+  background: linear-gradient(transparent 20%, var(--fl-mesa-tint) 20% 80%, transparent 80%);
+  min-width: 44px;
+}
+.mesa .saved {
+  font-size: 0.88em;
+  color: var(--fl-mesa-brand);
+  margin: 0 9px;
+  gap: 6px;
+}
+.mesa .saved.pending {
+  color: var(--fl-mesa-gold);
+}
+.mesa .saved svg {
+  width: 16px;
+}
+.mesa .export svg:last-child,
+.mesa .tools button:first-child svg:last-child {
+  width: 14px;
+}
+.mesa .save:disabled {
+  opacity: 1;
+  background: rgb(var(--fl-mesa-save-disabled));
+}
+.mesa main,
+.mesa .support {
+  position: relative;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.mesa main {
+  grid-row: 2;
+  grid-column: 2;
+}
+.mesa .tools,
+.mesa .status {
+  padding: 0 15px;
+  gap: 1px;
+  background: rgb(var(--fl-mesa-tools));
+  color: rgb(var(--fl-mesa-tools-ink));
+  flex: none;
+}
+.mesa .tools {
+  height: 54px;
+  border-bottom: 1px solid var(--fl-mesa-line);
+}
+.mesa .tools i {
+  background: var(--fl-mesa-line);
+  height: 20px;
+  width: 1px;
+  margin: 0 6px;
+  flex: none;
+}
+.mesa .tools button {
+  font-size: 0.9em;
+}
+.mesa .paperScroll {
+  flex: 1;
+  overflow: auto;
+  padding: clamp(16px, 1.65vw, 32px);
+  overscroll-behavior: contain;
+}
+.mesa article {
+  background: white;
+  max-width: 850px;
+  min-height: 100%;
+  margin: auto;
+  padding: clamp(25px, 2.6vw, 52px) clamp(36px, 4.2vw, 82px) 9%;
+  box-shadow:
+    0 2px 6px rgb(var(--fl-mesa-paper-shadow) / 0.0471),
+    0 8px 24px rgb(var(--fl-mesa-paper-shadow) / 0.0235);
+  border: 1px solid var(--fl-mesa-line);
+  border-radius: 5px;
+  font-family: 'ForgeLex Spectral', Georgia, serif;
+  color: rgb(var(--fl-mesa-paper-ink));
+  overflow-wrap: anywhere;
+}
+.mesa .paperhead,
+.mesa .end {
+  font:
+    500 0.78em 'ForgeLex Inter',
+    sans-serif;
+  letter-spacing: 0.095em;
+  text-transform: uppercase;
+  color: var(--fl-mesa-muted);
+}
+.mesa .paperhead {
+  justify-content: space-between;
+  border-bottom: 1px solid var(--fl-mesa-line);
+  padding-bottom: 1.4em;
+}
+.mesa .paperhead span:first-child {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--fl-mesa-gold);
+}
+.mesa h1 {
+  text-align: center;
+  font-size: 2.6em;
+  line-height: 1.18;
+  font-weight: 600;
+  margin: 0.94em auto 0.22em;
+  letter-spacing: -0.035em;
+}
+.mesa .subtitle {
+  text-align: center;
+  max-width: 30em;
+  margin: 0 auto 2em;
+  font-size: 1.18em;
+  line-height: 1.4;
+  color: var(--fl-mesa-muted);
+}
+.mesa .section {
+  font-size: 1.23em;
+  line-height: 1.64;
+  margin: 0 0 1.05em;
+}
+.mesa .section h2 {
+  font-size: 1.23em;
+  margin: 1.32em 0 0.68em;
+}
+.mesa [contenteditable],
+.mesa .diff p,
+.mesa del,
+.mesa ins,
+.mesa .question {
+  white-space: pre-wrap;
+}
+.mesa [contenteditable] {
+  cursor: text;
+  outline-offset: 5px;
+  scroll-margin: 30px;
+}
+.mesa [contenteditable]:focus {
+  outline: 1px solid rgb(var(--fl-mesa-cursor));
+  border-radius: 2px;
+}
+.mesa [contenteditable]:empty:before {
+  content: attr(data-placeholder);
+  color: var(--fl-mesa-muted);
+}
+.mesa mark {
+  color: inherit;
+  background: rgb(var(--fl-mesa-highlight));
+  border-bottom: 1px solid rgb(var(--fl-mesa-highlight-line));
+}
+.mesa mark[data-ref] {
+  cursor: pointer;
+}
+.mesa mark.checked {
+  background: rgb(var(--fl-mesa-verified));
+  border-color: var(--fl-mesa-brand);
+}
+.mesa .end {
+  border-top: 1px solid var(--fl-mesa-line);
+  padding-top: 20px;
+  margin: 4em 0 0;
+  text-align: center;
+}
+.mesa .status {
+  font-size: 0.87em;
+  border-top: 1px solid var(--fl-mesa-line);
+  padding: 0 16px;
+  gap: 12px;
+}
+.mesa .status button {
+  font-size: inherit;
+  gap: 5px;
+}
+.mesa .status button:first-of-type {
+  color: var(--fl-mesa-gold);
+}
+.mesa .status button:last-child {
+  margin-left: auto;
+}
+.mesa .status svg {
+  width: 15px;
+}
+.mesa .support {
+  grid-column: 3;
+  grid-row: 2;
+  background: white;
+  border-left: 1px solid var(--fl-mesa-line);
+}
+.mesa .tabs {
+  padding: 0 12px;
+  border-bottom: 1px solid var(--fl-mesa-line);
+  gap: 2px;
+  flex: none;
+  justify-content: space-between;
+}
+.mesa .tabs button {
+  height: 53px;
+  font-size: 0.92em;
+  gap: 6px;
+  padding: 0 8px;
+  color: var(--fl-mesa-muted);
+  border-radius: 0;
+  border-bottom: 3px solid transparent;
+  padding-top: 3px;
+}
+.mesa .tabs svg {
+  width: 16px;
+}
+.mesa .tabs button[aria-pressed='true'] {
+  color: var(--fl-mesa-brand);
+  font-weight: 600;
+  border-color: var(--fl-mesa-brand);
+}
+.mesa .count,
+.mesa .number {
+  font-size: 12px;
+  font-weight: 600;
+  background: rgb(var(--fl-mesa-count));
+  color: rgb(var(--fl-mesa-count-ink));
+  width: 20px;
+  height: 20px;
+}
+.mesa .pane {
+  flex: 1;
+  overflow: auto;
+  padding: 24px 21px 16px;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+  overflow-anchor: none;
+}
+.mesa .question {
+  margin: 0 0 24px auto;
+  max-width: 89%;
+  background: rgb(var(--fl-mesa-question));
+  padding: 14px 16px;
+  line-height: 1.55;
+  border-radius: 15px 15px 3px 15px;
+  overflow-wrap: anywhere;
+}
+.mesa .assistant {
+  font-weight: 600;
+}
+.mesa .assistant span {
+  font-size: 0.85em;
+  font-weight: 400;
+  color: var(--fl-mesa-muted);
+}
+.mesa .checkcard {
+  border: 1px solid rgb(var(--fl-mesa-check-line));
+  border-radius: 12px;
+  overflow: hidden;
+}
+.mesa .checkhead {
+  padding: 12px 14px;
+  background: rgb(var(--fl-mesa-check-card));
+  color: rgb(var(--fl-mesa-check-ink));
+  font-weight: 600;
+  font-size: 0.94em;
+}
+.mesa .checks button,
+.mesa .item {
+  width: 100%;
+  justify-content: flex-start;
+  gap: 12px;
+  border-top: 1px solid var(--fl-mesa-line);
+  border-radius: 0;
+  padding: 12px 8px;
+  min-height: 60px;
+}
+.mesa .checks button {
+  padding: 12px 14px;
+}
+.mesa .number svg {
+  width: 14px;
+}
+.mesa .checks small,
+.mesa .item small {
+  font-weight: 400;
+  margin-top: 2px;
+}
+.mesa .checks button > svg,
+.mesa .item > svg:last-child {
+  width: 16px;
+  color: var(--fl-mesa-muted);
+}
+.mesa .msgfoot {
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+.mesa .msgfoot button {
+  padding: 0 3px;
+  font-size: 0.84em;
+  color: var(--fl-mesa-muted);
+  gap: 5px;
+}
+.mesa .msgfoot svg {
+  color: var(--fl-mesa-brand);
+  width: 16px;
+}
+.mesa .bottom {
+  padding: 4px 18px 14px;
+  position: relative;
+  background: white;
+  flex: none;
+}
+.mesa .quick {
+  margin-bottom: 4px;
+  gap: 4px;
+}
+.mesa .quick button {
+  font-size: 0.86em;
+  gap: 6px;
+  padding: 0 9px;
+  color: var(--fl-mesa-brand);
+  border-radius: 22px;
+}
+.mesa .quick svg {
+  width: 15px;
+}
+.mesa .compose {
+  border: 1px solid rgb(var(--fl-mesa-composer-line));
+  padding: 6px 9px 9px;
+  border-radius: 16px;
+  box-shadow: 0 3px 9px rgb(var(--fl-mesa-paper-shadow) / 0.0353);
+}
+.mesa textarea.compose:focus {
+  border-color: var(--fl-mesa-brand);
+}
+.mesa .bottom .compose {
+  padding: 14px 9px 8px;
+  border-radius: 24px;
+  border-color: var(--fl-mesa-line);
+  box-shadow: 0 2px 12px rgb(var(--fl-mesa-paper-shadow) / 0.07);
+}
+.mesa .bottom .compose .row {
+  gap: 4px;
+}
+.mesa .bottom .compose .row button {
+  border-radius: 24px;
+}
+.mesa .bottom .compose .send {
+  margin-left: auto;
+  flex: none;
+}
+.mesa .bottom .compose textarea {
+  field-sizing: content;
+  min-height: 2lh;
+  padding: 0 9px;
+  margin-bottom: 6px;
+  line-height: 1.55;
+  background: transparent;
+  caret-color: var(--fl-mesa-brand);
+}
+/* O foco acompanha o contorno arredondado, sem duplicar a moldura no texto. */
+.mesa .bottom .compose:has(textarea:focus) {
+  border-color: var(--fl-mesa-brand);
+  border-color: color-mix(in srgb, var(--fl-mesa-brand) 68%, white);
+  box-shadow:
+    0 0 0 3px var(--fl-mesa-tint),
+    0 3px 14px rgb(var(--fl-mesa-paper-shadow) / 0.07);
+}
+.mesa .bottom .compose:has(textarea:focus) textarea {
+  outline: none;
+}
+.mesa.contrast .bottom .compose:has(textarea:focus) {
+  outline: 2px solid var(--fl-mesa-brand);
+}
+@media (forced-colors: active) {
+  .mesa .bottom .compose:has(textarea:focus) {
+    outline: 2px solid Highlight;
+  }
+}
+.mesa .context {
+  font-size: 0.86em;
+  color: var(--fl-mesa-brand);
+  gap: 6px;
+  padding: 0 6px;
+}
+.mesa .context svg {
+  width: 16px;
+}
+.mesa textarea {
+  display: block;
+  border: 0;
+  width: 100%;
+  padding: 3px 7px;
+  resize: none;
+  margin: 0 0 7px;
+  font-size: 1em;
+}
+.mesa textarea::placeholder {
+  color: var(--fl-mesa-muted);
+}
+.mesa .row {
+  justify-content: space-between;
+}
+.mesa .send {
+  padding: 0;
+  border-radius: 50%;
+}
+.mesa .send svg {
+  width: 22px;
+  height: 22px;
+}
+.mesa .free {
+  text-align: center;
+  font-size: 0.81em;
+  margin-top: 10px;
+}
+.mesa dialog {
+  width: min(560px, 96vw);
+  max-width: none;
+  max-height: 90dvh;
+  border: none;
+  border-radius: 18px;
+  box-shadow: 0 14px 68px rgb(var(--fl-mesa-shadow) / 0.2196);
+  color: var(--fl-mesa-ink);
+  padding: 0;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.mesa dialog::backdrop {
+  background: rgb(var(--fl-mesa-backdrop) / 0.4078);
+}
+.mesa .dialogin {
+  padding: 22px 28px 28px;
+}
+.mesa .dialogin > .row:first-child {
+  margin-bottom: 18px;
+}
+.mesa .dialogin > .row {
+  flex-wrap: wrap;
+}
+.mesa .dialogin > button {
+  margin-top: 6px;
+}
+.mesa .dialogin label,
+.mesa summary {
+  cursor: pointer;
+  min-height: 44px;
+  margin: 6px 0;
+  font-weight: 500;
+}
+.mesa .dialogin label:has(input:not([type='checkbox'])) {
+  display: block;
+}
+.mesa input:not([type='checkbox']) {
+  display: block;
+  width: 100%;
+  margin: 12px 0 18px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid rgb(var(--fl-mesa-input-line));
+  min-height: 44px;
+}
+.mesa input {
+  accent-color: var(--fl-mesa-brand);
+}
+.mesa input[type='checkbox'] {
+  width: 19px;
+  height: 19px;
+  flex: none;
+}
+.mesa summary {
+  padding: 10px 4px;
+  color: var(--fl-mesa-brand);
+  font-size: 0.9em;
+}
+.mesa .options button {
+  border: 1px solid var(--fl-mesa-line);
+}
+.mesa .options [aria-pressed='true'] {
+  background: var(--fl-mesa-brand);
+  color: white;
+}
+.mesa .diff {
+  padding-bottom: 12px;
+}
+.mesa ins,
+.mesa del {
+  display: block;
+  padding: 8px 12px;
+  margin-bottom: 10px;
+  border-radius: 6px;
+  line-height: 1.6;
+}
+.mesa del {
+  background: rgb(var(--fl-mesa-removed));
+  color: rgb(var(--fl-mesa-removed-ink));
+}
+.mesa ins {
+  background: var(--fl-mesa-tint);
+  color: rgb(var(--fl-mesa-insert-ink));
+  text-decoration: none;
+}
+.mesa .detail h2 {
+  margin: 12px 0;
+}
+.mesa .receipt {
+  border: 1px solid var(--fl-mesa-line);
+  padding: 20px;
+  margin: 18px 0;
+  border-radius: 10px;
+}
+.mesa .receipt svg,
+.mesa .receipt h3,
+.mesa .item svg:first-child,
+.mesa .busy {
+  color: var(--fl-mesa-brand);
+}
+.mesa .receipt p {
+  border-top: 1px solid var(--fl-mesa-line);
+  padding-top: 10px;
+  margin-bottom: 0;
+}
+.mesa .action {
+  background: var(--fl-mesa-tint);
+  color: var(--fl-mesa-brand);
+  width: 100%;
+}
+.mesa .toast:not(:empty),
+.mesa .jump,
+.mesa .snippet {
+  position: absolute;
+  box-shadow: 0 6px 24px rgb(var(--fl-mesa-shadow) / 0.1333);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2;
+  width: max-content;
+  max-width: 94%;
+}
+.mesa .toast:not(:empty) {
+  bottom: 68px;
+  background: var(--fl-mesa-ink);
+  color: white;
+  padding: 12px 18px;
+  border-radius: 10px;
+  pointer-events: none;
+}
+.mesa .jump {
+  bottom: 100%;
+}
+.mesa .snippet {
+  background: white;
+  bottom: 57px;
+  padding: 6px;
+  border-radius: 10px;
+}
+.mesa .snippet span,
+.mesa .mini span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 200px;
+  min-width: 0;
+}
+.mesa .snippet button {
+  color: var(--fl-mesa-brand);
+  flex: none;
+}
+.mesa .welcome,
+.mesa .empty {
+  text-align: center;
+  margin: 15% auto;
+  width: 85%;
+}
+.mesa .empty button {
+  margin: 15px auto;
+}
+.mesa .welcome .forge-mark {
+  width: 46px;
+  height: 46px;
+  margin: 0 auto 14px;
+}
+.mesa.narrow,
+.mesa.focus {
+  --fl-mesa-side: 0px;
+}
+.mesa.narrow .navigation,
+.mesa.focus .navigation,
+.mesa.focus .support {
+  display: none;
+}
+.mesa.focus {
+  --fl-mesa-right: 0px;
+}
+@media (min-width: 800px) and (max-width: 1149px) {
+  .mesa {
+    --fl-mesa-side: 0px;
+    --fl-mesa-right: 350px;
+  }
+  .mesa .navigation {
+    display: none;
+  }
+  .mesa header > .tablet {
+    display: flex;
+  }
+  .mesa.drawer .navigation {
+    display: flex;
+    width: 274px;
+    z-index: 5;
+  }
+  .mesa .veil {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgb(var(--fl-mesa-veil) / 0.3961);
+    border-radius: 0;
+    z-index: 4;
+  }
+  .mesa .veil:hover:not(:disabled) {
+    background: rgb(var(--fl-mesa-veil) / 0.3961);
+  }
+  .mesa article {
+    padding: 26px;
+  }
+  .mesa .tools,
+  .mesa .tabs {
+    padding: 0 5px;
+  }
+  .mesa .tools button {
+    padding: 0 5px;
+  }
+  .mesa .tools i {
+    margin: 0;
+  }
+  .mesa .tabs button {
+    padding: 0 5px;
+  }
+  .mesa .tabs svg {
+    display: none;
+  }
+  .mesa .pane {
+    padding: 18px 14px;
+  }
+  .mesa header {
+    padding: 6px;
+    gap: 4px;
+  }
+  .mesa .saved {
+    margin: 0;
+  }
+  .mesa .export svg:last-child {
+    display: none;
+  }
+  .mesa .status {
+    gap: 0;
+  }
+}
+@media (max-width: 799px) {
+  .mesa {
+    grid-template-columns: 0 minmax(0, 1fr) 0;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+  .mesa .mobilebar {
+    display: flex;
+    background: white;
+    grid-column: 1/-1;
+    grid-row: 3;
+    justify-content: space-evenly;
+    padding: 3px 0 max(env(safe-area-inset-bottom), 3px);
+    border-top: 1px solid var(--fl-mesa-line);
+  }
+  .mesa .mobilebar button {
+    flex: auto;
+    color: var(--fl-mesa-muted);
+    gap: 6px;
+  }
+  .mesa .mobilebar [aria-pressed='true'] {
+    color: var(--fl-mesa-brand);
+    background: var(--fl-mesa-tint);
+  }
+  .mesa.mobile .navigation,
+  .mesa.mobile .support {
+    display: none;
+    grid-row: 2;
+    grid-column: 2;
+  }
+  .mesa.mobile[data-page='Trabalho'] .navigation,
+  .mesa.mobile[data-page='Agente'] .support {
+    display: flex;
+  }
+  .mesa.mobile:not([data-page='Peça']) main {
+    display: none;
+  }
+  .mesa.mobile[data-page='Trabalho'] .navigation {
+    overflow: auto;
+  }
+  .mesa.mobile .navscroll {
+    flex: none;
+    overflow: visible;
+  }
+  .mesa header {
+    display: grid;
+    grid-template-columns: 44px 1fr auto 44px 44px 44px;
+    gap: 0;
+    padding: 3px 5px;
+    min-height: 58px;
+  }
+  .mesa header > .tablet,
+  .mesa header button[aria-label='Mostrar navegação'],
+  .mesa .save span,
+  .mesa .export span,
+  .mesa .export svg:last-child,
+  .mesa .saved svg,
+  .mesa header > .link {
+    display: none;
+  }
+  .mesa .crumb {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: 23px 23px;
+    gap: 0;
+  }
+  .mesa .crumb button {
+    font-size: 0.88em;
+    min-height: 23px;
+  }
+  .mesa .crumb button:first-child {
+    grid-column: 1/-1;
+  }
+  .mesa .crumb svg {
+    display: none;
+  }
+  .mesa .crumb .pill {
+    font-size: 0.78em;
+    min-width: 0;
+    padding: 0 5px;
+    background: var(--fl-mesa-tint);
+  }
+  .mesa .saved {
+    font-size: 0.78em;
+    margin: 0 3px;
+    max-width: 52px;
+    text-align: center;
+  }
+  .mesa .export,
+  .mesa .save {
+    padding: 0;
+  }
+  .mesa .export {
+    border: 0;
+  }
+  .mesa .tools {
+    height: 48px;
+    padding: 0 3px;
+    gap: 0;
+    overflow: auto;
+  }
+  .mesa .tools i,
+  .mesa .tools span,
+  .mesa .tools button:first-child svg:last-child {
+    display: none;
+  }
+  .mesa .tools button {
+    padding: 0 4px;
+    min-width: 44px;
+  }
+  .mesa .paperScroll {
+    padding: 9px;
+  }
+  .mesa article {
+    padding: 22px 20px;
+  }
+  .mesa h1 {
+    font-size: 2.05em;
+  }
+  .mesa .paperhead {
+    font-size: 0.67em;
+    letter-spacing: 0.055em;
+  }
+  .mesa .subtitle,
+  .mesa .section {
+    font-size: 1.12em;
+  }
+  .mesa .status {
+    padding: 0 7px;
+    gap: 0;
+    font-size: 0.81em;
+  }
+  .mesa .status button {
+    padding: 0 5px;
+  }
+  .mesa .tabs {
+    padding: 0 6px;
+  }
+  .mesa .tabs button {
+    padding: 0 7px;
+    font-size: 0.89em;
+  }
+  .mesa .tabs svg {
+    display: none;
+  }
+  .mesa .pane {
+    padding: 16px;
+  }
+  .mesa .bottom {
+    padding: 5px 12px;
+  }
+  .mesa .free {
+    margin: 4px 0;
+  }
+  .mesa .dialogin {
+    padding: 16px;
+  }
+  .mesa .dialogin h2 {
+    font-size: 1.45em;
+  }
+  .mesa .dialogin > .row:first-child {
+    flex-wrap: nowrap;
+  }
+  .mesa .options {
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  .mesa textarea {
+    font-size: 16px;
+  }
+  .mesa .snippet {
+    width: 95%;
+  }
+}
+@media (max-width: 380px) {
+  .mesa .tools button:last-child,
+  .mesa .status svg {
+    display: none;
+  }
+  .mesa .tabs button {
+    padding: 0 3px;
+  }
+  .mesa .mobilebar button {
+    padding: 0 6px;
+  }
+  .mesa .quick button {
+    padding: 0 7px;
+  }
+  .mesa .crumb .pill {
+    font-size: 0.75em;
+  }
+  .mesa .paperhead span:last-child {
+    display: none;
+  }
+}
+@media (max-height: 810px) {
+  .mesa .logo {
+    min-height: 64px;
+  }
+  .mesa .new {
+    margin: 0 0 6px;
+  }
+  .mesa .rule {
+    margin: 8px 0 9px;
+  }
+  .mesa .navbottom {
+    padding-bottom: 7px;
+  }
+  .mesa .navbottom .rule {
+    margin: 3px 0 7px;
+  }
+  .mesa .bottom {
+    padding-top: 2px;
+    padding-bottom: 4px;
+  }
+  .mesa .free {
+    margin-top: 4px;
+  }
+  .mesa .question {
+    margin-bottom: 12px;
+    padding: 11px 14px;
+  }
+  .mesa .pane {
+    padding-top: 14px;
+  }
+  .mesa .pane p {
+    margin: 7px 0 10px;
+  }
+  .mesa .checks button {
+    padding: 8px 12px;
+  }
+  .mesa .quick {
+    margin-bottom: 5px;
+  }
+}
+@media (max-height: 580px) {
+  .mesa[data-page='Agente'] header,
+  .mesa .quick,
+  .mesa .free {
+    display: none;
+  }
+  .mesa[data-page='Agente'] {
+    grid-template-rows: 0 minmax(0, 1fr) auto;
+  }
+  .mesa .bottom .compose {
+    padding: 8px 6px 4px;
+  }
+  .mesa textarea {
+    height: 38px;
+    margin: 0;
+  }
+  .mesa .bottom {
+    max-height: 58%;
+    overflow: auto;
+  }
+}
+@media print {
+  .mesa,
+  .mesa main,
+  .mesa .paperScroll,
+  .mesa article,
+  .mesa {
+    display: block !important;
+    overflow: visible;
+    height: auto;
+    min-height: 0;
+    background: white;
+    border: none;
+    box-shadow: none;
+    margin: 0;
+    padding: 0;
+    max-width: none;
+  }
+  .mesa > *:not(main),
+  .mesa main > *:not(.paperScroll),
+  .mesa dialog {
+    display: none !important;
+  }
+  .mesa mark {
+    background: none;
+    border: none;
+  }
+  .mesa .section {
+    font-size: 12pt;
+  }
+}
+.mesa .welcome button {
+  margin: auto;
+}
+.mesa .subtitle {
+  text-wrap: balance;
+}
+.mesa mark[data-ref='0'] {
+  white-space: nowrap;
+}
+@media (max-height: 760px) and (min-width: 800px) {
+  .mesa .bottom .compose textarea {
+    min-height: 1lh;
+  }
+  .mesa .checks button {
+    padding: 5px 12px;
+    min-height: 52px;
+  }
+  .mesa .question {
+    font-size: 0.94em;
+    max-width: 95%;
+    padding: 8px 11px;
+  }
+  .mesa .checkhead {
+    padding: 8px 12px;
+  }
+  .mesa .bottom .free {
+    display: none;
+  }
+  .mesa .navbottom .profile {
+    gap: 6px;
+  }
+  .mesa .navbottom .profile small {
+    font-size: 0.82em;
+  }
+  .mesa .msgfoot {
+    margin: 0;
+  }
+  .mesa .pane {
+    padding-bottom: 0;
+  }
+}
+.mesa .sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  margin: 0;
+}
+.mesa.requestOnly main {
+  display: none;
+}
+.mesa.requestOnly .support {
+  grid-column: 2/-1;
+  align-items: center;
+}
+.mesa.requestOnly .support > *:not(.sr) {
+  width: min(690px, 100%);
+}
+@media (min-width: 800px) and (max-width: 1149px) {
+  .mesa.large .tools button {
+    padding: 0 3px;
+  }
+}
+@media (max-width: 420px) {
+  .mesa.large .tabs button {
+    font-size: 0.78em;
+  }
+  .mesa.large .status {
+    font-size: 0.72em;
+  }
+}
+@media (max-width: 970px) {
+  .mesa .snippet {
+    flex-wrap: wrap;
+    gap: 1px;
+    justify-content: center;
+  }
+  .mesa .snippet span {
+    max-width: 95%;
+    width: 100%;
+    padding: 3px 7px;
+  }
+  .mesa .snippet button {
+    font-size: 0.81em;
+    padding: 0 6px;
+    gap: 4px;
+  }
+}
+@media (max-width: 360px) {
+  .mesa .snippet button svg:not(.lucide-x) {
+    display: none;
+  }
+}
+
+.mesa [hidden] {
+  display: none !important;
+}
+.mesa .outline {
+  outline-style: none;
+}
+.mesa .outline:focus-visible {
+  outline-style: solid;
+}
+.mesa dialog {
+  margin: auto;
+}
+.mesa .dialogin > .row:first-child {
+  justify-content: space-between;
+}
+.mesa .dialogin > .row:first-child h2 {
+  min-width: 0;
+}
+.mesa .dialogin > .row:first-child button {
+  flex-shrink: 0;
+}
+.mesa .support,
+.mesa .navigation {
+  overflow-wrap: anywhere;
+}
+.mesa .crumb button {
+  min-width: 0;
+}
+.mesa .notice {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 65px;
+  z-index: 3;
+  color: var(--fl-mesa-ink);
+  max-width: 94%;
+  width: max-content;
+  background: white;
+  padding: 6px 12px;
+  border: 1px solid var(--fl-mesa-line);
+  box-shadow: 0 5px 20px rgb(var(--fl-mesa-shadow) / 0.1412);
+  border-radius: 10px;
+}
+.mesa .notice [role='alert'] {
+  color: rgb(var(--fl-mesa-error));
+}
+.mesa .status button {
+  min-width: 0;
+}
+.mesa .navigation .case span {
+  overflow-wrap: anywhere;
+}
+.mesa .navigation .tree button {
+  overflow-wrap: anywhere;
+}
+
+.mesa .support .tabs button {
+  white-space: nowrap;
+  min-width: 0;
+}
+@media (min-width: 800px) and (max-width: 970px) {
+  .mesa .status {
+    padding-inline: 4px;
+  }
+  .mesa .status button {
+    padding-inline: 4px;
+  }
+}
+@media (max-width: 380px) {
+  .mesa .status button {
+    gap: 3px;
+    padding: 0 3px;
+  }
+}

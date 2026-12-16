@@ -1,23 +1,41 @@
 # Progresso do ForgeLex
 
-**16/12/2026 · Plano v4 aprovado por Boni · Etapa 21 em preparação, sem publicação**
+**16/12/2026 · Mesa jurídica 21.2.6 e marca oficial aprovadas**
 
 ## Ponto de retomada
 
-Boni pediu o avanço para a [etapa 21](architecture/2026-11-10-mesa-guiada-execucao.md#etapa-21).
-O ensaio de reversão foi atualizado e a região de avisos de anexos ganhou nome acessível.
-O `-DryRun` apontou alterações locais e parou no passo 3, sem `gcloud`. A CI verde corresponde
-à base `1cb9063`, anterior às correções da retomada. Ainda não há revisão integrada para publicar.
+Branch `frente/m-mesa-juridica`, base `3b9d9bd`. As [seis entregas](PLANO.md#2126--nova-mesa-jurídica)
+usam o protótipo aprovado `ForgeLex-Mesa-21.2.5.html`. Para testar localmente com dados sintéticos, execute
+`VITE_FORGELEX_THEME=gelo VITE_FORGELEX_LEGAL_DESK=true pnpm dev:mesa` e acesse `/app/trabalho` após entrar.
+Sem essa ativação, a Mesa anterior permanece disponível.
+
+A revisão visual de 21.2.6 aprovada por Boni atualizou apenas a marca na Mesa e o campo do agente. O foco do pedido agora
+acompanha o contorno arredondado. Os botões internos conservam o foco individual por teclado.
+O build e o deploy de produção aceitam `-LegalDeskEnabled true` para ativar a nova Mesa no tema gelo.
+
+O logo da revisão 2 passa a ser a [marca oficial](../README.md#identidade-visual), inclusive no favicon,
+nas páginas legais e nas prévias de compartilhamento. A ativação da Mesa não interfere no logo.
+Boni autorizou a integração com CI verde e o deploy. O primeiro `-DryRun` parou no passo 3 de 7.
+A CLI do Google Cloud não tinha conta ativa. Retomar a partir do SHA integrado, com CI verde,
+checkout limpo e acesso ao projeto. Executar `./ops/gcp/production/deploy-from-main.ps1 -DryRun -Theme gelo -LegalDeskEnabled true`
+e conferir os [critérios da etapa 21](PLANO.md#índice-de-etapas-abertas) antes de publicar.
+O [último recibo](../PENDENCIAS.md#estado-publicado-atual) continua sendo a referência de produção.
+
+A API lê versões da peça no escopo do caso. O agente pode propor ajustes a uma versão salva sem alterá-la.
+O usuário decide por seção e confirma a gravação. Restaurar uma versão também cria outra, preservando o histórico.
+A suíte `playwright.legal-desk.config.ts` cobre esses fluxos, conflitos, documentos, painéis e acessibilidade.
+Os cinco cenários passaram no Chromium com API local, SQLite e provedor simulado. Os 21 testes da interface
+anterior também passaram. Faltam validação manual com leitor de tela e revisão integrada antes da publicação.
 
 A [etapa 20](PLANO.md#índice-de-etapas-abertas) continua aberta. Confirmar o ambiente e consultar em
 leitura o [incidente de 05/12](../PENDENCIAS.md#incidente-consumo). Se persistir a dúvida, preservar a pendência.
 Qualquer aplicação exige prova do provedor, backup, simulação e autorização específica.
 
-## Branch de retomada
+## Histórico anterior
 
-Base `1cb9063` de 07/12, branch `frente/r-retomada-documental`. Em 16/12, Boni autorizou os commits
-das etapas 16–19 e da preparação da 21, incluindo a alteração de [faturamento](../packages/billing-ledger/AGENTS.md),
-o envio da branch e a abertura da PR. A próxima frente é a etapa 20. A integração e a publicação seguem pendentes.
+Na preparação da [etapa 21](architecture/2026-11-10-mesa-guiada-execucao.md#etapa-21), o ensaio de reversão
+foi atualizado e a região de avisos de anexos ganhou nome acessível. O `-DryRun` parou no passo 3,
+sem `gcloud`. O resultado da CI da base `1cb9063` antecede as correções e a nova Mesa.
 
 A [etapa 19](architecture/2026-11-10-mesa-guiada-execucao.md#etapa-19) corrigiu a exclusão após conciliação,
 inclusive na restauração. Os testes usaram SQLite e PostgreSQL descartáveis e um diário em memória.

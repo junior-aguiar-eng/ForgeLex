@@ -22,6 +22,7 @@ $script:RequiredSubstitutions = @(
 # igual ao padrão do cloudbuild.yaml; quando um build as traz, o valor dele é preservado.
 $script:OptionalFlagSubstitutions = @(
   '_VITE_FORGELEX_DESK_SHELL',
+  '_VITE_FORGELEX_LEGAL_DESK',
   '_VITE_FORGELEX_ATTACHMENTS_ENABLED',
   '_VITE_FORGELEX_MATTER_CHIPS_ENABLED',
   '_VITE_FORGELEX_OCR_ENABLED',
@@ -215,6 +216,7 @@ $script:InterfaceParameters = [ordered]@{
   CaseWorkspaceEnabled    = '_VITE_FORGELEX_CASE_WORKSPACE_ENABLED'
   SavedResearchEnabled    = '_VITE_FORGELEX_SAVED_RESEARCH_ENABLED'
   DeskShellEnabled        = '_VITE_FORGELEX_DESK_SHELL'
+  LegalDeskEnabled        = '_VITE_FORGELEX_LEGAL_DESK'
   AttachmentsEnabled      = '_VITE_FORGELEX_ATTACHMENTS_ENABLED'
   MatterChipsEnabled      = '_VITE_FORGELEX_MATTER_CHIPS_ENABLED'
   OcrEnabled              = '_VITE_FORGELEX_OCR_ENABLED'

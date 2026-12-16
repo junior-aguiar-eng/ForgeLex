@@ -134,11 +134,11 @@ Test-Case 'copia tudo do build anterior e troca só o SHA' {
   Assert-Equal $result['_SOURCE_SHA'] $sha
   Assert-Equal $result['_VITE_FORGELEX_AGENTIC_WORKSPACE_ENABLED'] 'true'
   Assert-Equal $result['_VITE_FORGELEX_CASE_WORKSPACE_ENABLED'] 'true'
-  Assert-Equal $result.Count 15
+  Assert-Equal $result.Count 16
 }
 Test-Case 'flags da Mesa ausentes no build anterior valem false, como no cloudbuild.yaml' {
   $result = New-BuildSubstitutions -Previous $goodSubs -Sha $sha
-  foreach ($key in '_VITE_FORGELEX_DESK_SHELL', '_VITE_FORGELEX_ATTACHMENTS_ENABLED', '_VITE_FORGELEX_MATTER_CHIPS_ENABLED', '_VITE_FORGELEX_OCR_ENABLED') {
+  foreach ($key in '_VITE_FORGELEX_DESK_SHELL', '_VITE_FORGELEX_LEGAL_DESK', '_VITE_FORGELEX_ATTACHMENTS_ENABLED', '_VITE_FORGELEX_MATTER_CHIPS_ENABLED', '_VITE_FORGELEX_OCR_ENABLED') {
     Assert-Equal $result[$key] 'false'
   }
 }
@@ -236,6 +236,7 @@ foreach ($key in $goodSubs.Keys) { $script:releasedSubs[$key] = $goodSubs[$key] 
 $script:releasedSubs['_VITE_FORGELEX_THEME'] = 'gelo'
 $script:releasedSubs['_VITE_FORGELEX_PUBLIC_MODEL'] = 'true'
 $script:releasedSubs['_VITE_FORGELEX_DESK_SHELL'] = 'true'
+$script:releasedSubs['_VITE_FORGELEX_LEGAL_DESK'] = 'true'
 $script:releasedSubs['_VITE_FORGELEX_ATTACHMENTS_ENABLED'] = 'true'
 $script:releasedSubs['_VITE_FORGELEX_MATTER_CHIPS_ENABLED'] = 'true'
 $script:releasedSubs['_VITE_FORGELEX_OCR_ENABLED'] = 'true'
@@ -255,7 +256,7 @@ Test-Case 'herda do último build bem-sucedido todas as substituições e troca 
 Test-Case 'sem parâmetro, o build nunca volta ao tema clássico nem desliga a Mesa' {
   $subs = (Resolve-MainBuildSubstitutions -Builds $script:releasedBuilds -ImageUri $goodSubs['_IMAGE_URI'] -Sha $sha).Substitutions
   Assert-Equal $subs['_VITE_FORGELEX_THEME'] 'gelo'
-  foreach ($key in '_VITE_FORGELEX_PUBLIC_MODEL', '_VITE_FORGELEX_DESK_SHELL', '_VITE_FORGELEX_ATTACHMENTS_ENABLED', '_VITE_FORGELEX_MATTER_CHIPS_ENABLED', '_VITE_FORGELEX_OCR_ENABLED') {
+  foreach ($key in '_VITE_FORGELEX_PUBLIC_MODEL', '_VITE_FORGELEX_DESK_SHELL', '_VITE_FORGELEX_LEGAL_DESK', '_VITE_FORGELEX_ATTACHMENTS_ENABLED', '_VITE_FORGELEX_MATTER_CHIPS_ENABLED', '_VITE_FORGELEX_OCR_ENABLED') {
     Assert-Equal $subs[$key] 'true' $key
   }
 }
@@ -270,12 +271,12 @@ Test-Case 'parâmetros informados trocam só a substituição deles' {
 }
 Test-Case 'cada parâmetro de interface tem sua substituição, e omitido não vira troca' {
   $all = @{
-    AgenticWorkspaceEnabled = 'true'; CaseWorkspaceEnabled = 'true'; SavedResearchEnabled = 'true'; DeskShellEnabled = 'true'
+    AgenticWorkspaceEnabled = 'true'; CaseWorkspaceEnabled = 'true'; SavedResearchEnabled = 'true'; DeskShellEnabled = 'true'; LegalDeskEnabled = 'true'
     AttachmentsEnabled = 'true'; MatterChipsEnabled = 'true'; OcrEnabled = 'true'; Theme = 'gelo'; PublicModelEnabled = 'true'
     PublicOrigin = 'https://forgelex.com.br'; ProjectId = 'nao-e-flag'
   }
   $overrides = ConvertTo-InterfaceOverrides $all
-  Assert-Equal $overrides.Count 10
+  Assert-Equal $overrides.Count 11
   foreach ($key in @($script:FlagSubstitutions) + @($script:ThemeSubstitution, $script:PublicOriginSubstitution)) {
     Assert-True ($overrides.ContainsKey($key)) "falta o parâmetro de $key"
   }

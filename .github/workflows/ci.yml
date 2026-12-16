@@ -242,6 +242,9 @@ jobs:
       - name: Ice theme shell (side navigation, first steps) and the desk with the ice theme on
         if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
         run: pnpm exec playwright test --config playwright.shell-gelo.config.ts
+      - name: Legal desk, versions, agent and accessibility
+        if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
+        run: pnpm exec playwright test --config playwright.legal-desk.config.ts
       - name: Guided desk questions, summary and corrections
         if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
         run: pnpm exec playwright test --config playwright.desk-guidance.config.ts

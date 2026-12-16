@@ -75,7 +75,8 @@ registro histórico não cria uma tarefa. As regras de aprovação, publicação
 ### 21 · Publicar a versão estabilizada e conferir a operação `[local]`
 
 - **Status:** [preparação local em andamento](architecture/2026-11-10-mesa-guiada-execucao.md#etapa-21).
-  Sem publicação. Faltam a etapa 20, a revisão integrada com CI verde, a simulação completa e o aval para o SHA exato.
+  Boni aprovou a Mesa 21.2.6, a marca oficial, a integração com CI verde e a publicação desta entrega.
+  Conferir a etapa 20 e executar o roteiro completo com a revisão integrada em uma sessão autenticada no GCP.
 - **Origem:** etapas 02, 07, 14 e 15. A candidata deve incluir a correção da #238 e as regressões tratadas.
 - **Antes:** identificar versão em tráfego, flags, trabalhos em curso, reservas e migrações. Conferir CI, backup,
   ensaio de reversão e `-DryRun`. Preservar o tema gelo. Não reaplicar a 0044 já registrada.
@@ -83,6 +84,27 @@ registro histórico não cria uma tarefa. As regras de aprovação, publicação
   acesso pelo conector. Registrar revisão, tráfego e resultado. Verificar leitor de tela e região de status da Mesa.
 - **Reversão:** impedir novas execuções incompatíveis e confirmar que a revisão de destino lê os trabalhos e o diário
   existentes. Respeitar os limites das etapas 14 e 15. Não misturar com a virada de domínio.
+
+#### 21.2.6 · Nova Mesa jurídica
+
+Implementação aprovada por Boni com base em `ForgeLex-Mesa-21.2.5.html`. Na rota `/app/trabalho`, a ativação exige sessão
+autenticada, tema gelo, casos e Mesa agêntica habilitados e `VITE_FORGELEX_LEGAL_DESK=true`. A opção fica
+desligada por padrão. A publicação continua sujeita aos critérios da etapa 21.
+
+| Subetapa | Entrega implementada |
+| --- | --- |
+| 21.2.6.1 | Navegação, peça e painel de apoio independentes, com modo de foco |
+| 21.2.6.2 | Casos, peças, documentos, recentes, arquivo e lixeira |
+| 21.2.6.3 | Editor por seções, índice, busca, histórico de edição, zoom e exportação |
+| 21.2.6.4 | Agente com contexto da peça e do trecho, documentos e conferência das fontes |
+| 21.2.6.5 | Decisão por seção, comparação e recuperação em nova versão, proteção contra edições concorrentes |
+| 21.2.6.6 | Integração com a API, adaptação a telas menores, teclado, contraste e testes automatizados |
+
+#### Marca oficial da Mesa 21.2.6
+
+Boni aprovou a segunda revisão visual como identidade do ForgeLex. A [marca oficial](../README.md#identidade-visual)
+é compartilhada pelo site, login, área autenticada, leitor, páginas legais e cartões de compartilhamento.
+O favicon usa o mesmo F em abas claras e escuras. O modo escuro da Mesa ficou para uma decisão futura.
 
 ### 22 · Validar a utilidade da Mesa com dez cenários `[local]`
 

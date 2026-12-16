@@ -18,6 +18,7 @@ const answerText = (answer: Answer, messages: Message[]) =>
 
 /** The request, the agent's questions and the lawyer's answers, in the order they happened. */
 export function Conversation({
+  inPanel,
   question,
   messages,
   deliveries = [],
@@ -25,6 +26,7 @@ export function Conversation({
   onAnswer,
   onCorrect,
 }: {
+  inPanel?: boolean;
   question: Question | null;
   messages: Message[];
   deliveries?: { id: string; createdAt: string; content: ReactNode }[];
@@ -43,7 +45,13 @@ export function Conversation({
           return (
             <div key={m.id} className="space-y-3 break-words">
               {m.text && (
-                <p className="ml-auto w-fit max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-sm bg-cognac-100 px-4 py-3 text-stone-900">
+                <p
+                  className={
+                    inPanel
+                      ? 'question whitespace-pre-wrap'
+                      : 'ml-auto w-fit max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-sm bg-cognac-100 px-4 py-3 text-stone-900'
+                  }
+                >
                   {m.text}
                 </p>
               )}

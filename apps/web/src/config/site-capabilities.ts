@@ -28,3 +28,6 @@ export const ATTACHMENTS_ENABLED = import.meta.env.VITE_FORGELEX_ATTACHMENTS_ENA
 export const MATTER_CHIPS_ENABLED = import.meta.env.VITE_FORGELEX_MATTER_CHIPS_ENABLED === 'true';
 /** Reconhecimento de texto (OCR) de PDF e imagem sem texto, no navegador (U6). Só vale com os anexos ligados; desligado por padrão. */
 export const OCR_ENABLED = ATTACHMENTS_ENABLED && import.meta.env.VITE_FORGELEX_OCR_ENABLED === 'true';
+
+/** Mesa jurídica 21.2.6. A ativação também exige o tema gelo e a Mesa integrada. */
+export const LEGAL_DESK_ENABLED = DESK_ENABLED && import.meta.env.VITE_FORGELEX_LEGAL_DESK === 'true';

@@ -18,7 +18,7 @@ test('página inicial: a Mesa no centro, jurisprudência e sua IA como temas tra
   await expect(page.locator('#sua-ia')).toBeVisible();
   const nav = page.getByRole('navigation', { name: 'Navegação pública' });
   await expect(nav.getByRole('link')).toHaveText(['Como funciona', 'Preços']);
-  // Logo novo (27/11) no cabeçalho, em tamanho de cabeçalho.
+  // Logo oficial no cabeçalho, em tamanho de cabeçalho.
   const logo = page
     .getByRole('link', { name: 'ForgeLex, página inicial' })
     .locator('img[src="/brand/forgelex-logo.svg"]');

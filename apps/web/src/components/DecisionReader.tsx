@@ -1,3 +1,4 @@
+import { ForgeMark } from './BrandLogo';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import type { SearchResultItem } from '../operations/contracts';
 import './decision-reader.css';
@@ -106,7 +107,10 @@ export function DecisionReader({
       }}
     >
       <div className="reader-brandbar">
-        <span className="reader-brand">ForgeLex</span>
+        <span className="reader-brand">
+          <ForgeMark />
+          ForgeLex
+        </span>
         <span>Decisões selecionadas</span>
       </div>
       {searchedAt && (

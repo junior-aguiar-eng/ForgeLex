@@ -32,6 +32,7 @@ param(
   [ValidateSet('true', 'false')][string]$CaseWorkspaceEnabled,
   [ValidateSet('true', 'false')][string]$SavedResearchEnabled,
   [ValidateSet('true', 'false')][string]$DeskShellEnabled,
+  [ValidateSet('true', 'false')][string]$LegalDeskEnabled,
   [ValidateSet('true', 'false')][string]$AttachmentsEnabled,
   [ValidateSet('true', 'false')][string]$MatterChipsEnabled,
   [ValidateSet('true', 'false')][string]$OcrEnabled,

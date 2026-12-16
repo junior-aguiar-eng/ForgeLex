@@ -1,3 +1,4 @@
+import { editableVersion, type MesaDraft } from '../mesa/draft';
 import { DraftCanvas } from './draft-review/DraftCanvas';
 import { activeTheme } from '../theme/active-theme';
 import { caseNameFrom } from '../desk/case-name';
@@ -36,7 +37,7 @@ import {
 } from '../desk/draft-studio-model';
 import { ApprovalDialog, CreateCaseControls, PieceNotices, ReviewDialog, VersionHistory } from '../desk/DraftStudioParts';
 
-export const DraftStudioScreen: React.FC<{ requestedLocation?: string; selectedVersionId?: string; onPieceChange?: (piece: DeskPiece | null) => void; onCaseSources?: () => void; requestedReview?: DeskDocumentSelection; deskEditorialEnabled?: boolean }> = ({ requestedLocation, selectedVersionId, onPieceChange, onCaseSources, requestedReview, deskEditorialEnabled = false}) => {
+export const DraftStudioScreen: React.FC<{ renderMesa?: (draft: MesaDraft) => React.ReactNode; initialTitle?: string; requestedLocation?: string; selectedVersionId?: string; onPieceChange?: (piece: DeskPiece | null) => void; onCaseSources?: () => void; requestedReview?: DeskDocumentSelection; deskEditorialEnabled?: boolean }> = ({ renderMesa, initialTitle, requestedLocation, selectedVersionId, onPieceChange, onCaseSources, requestedReview, deskEditorialEnabled = false}) => {
   const emptySections = () => [{title:'Texto da peça',content:'',linkedFactIds:[],linkedEvidenceIds:[],linkedAuthorityIds:[],linkedThesisIds:[]}];
   const [importedDelivery, setImportedDelivery] = useState<Delivery>();
   const submittedLocalSnapshot = useRef<string>();
@@ -51,7 +52,8 @@ export const DraftStudioScreen: React.FC<{ requestedLocation?: string; selectedV
   const [selectedDraftId, setSelectedDraftId] = useState('');
   const [loadingSelection, setLoadingSelection] = useState(false);
   const [details, setDetails] = useState<DraftDetails | null>(null);
-  const [draftTitle, setDraftTitle] = useState('Minuta para revisão humana');
+  const [stagedReferences,setStagedReferences] = useState(false);
+  const [draftTitle, setDraftTitle] = useState(initialTitle ?? 'Minuta para revisão humana');
   const [sections, setSections] = useState<EditableSection[]>(emptySections);
   const [, setIssues] = useState<LegalIssue[]>([]);
   const [facts, setFacts] = useState<Fact[]>([]);
@@ -261,6 +263,7 @@ export const DraftStudioScreen: React.FC<{ requestedLocation?: string; selectedV
       if (sequence !== selection.current) return;
       setSelectedDraftId(draftId);
       setDetails(response);
+      setStagedReferences(false);
       setImportedDelivery(undefined);
       editingVersion.current=response.currentVersion?.version.id;
       const route = new URL(window.location.href);
@@ -474,6 +477,7 @@ export const DraftStudioScreen: React.FC<{ requestedLocation?: string; selectedV
       if (sequence !== selection.current) return;
       setDetails(updated);
       const advanced = updated.currentVersion?.version.id !== response.version.id;
+      if (renderMesa && !advanced && content === savedContent) setStagedReferences(false);
       const restoreLocal = (recovered || recoveryOnly) && !dirty && !advanced && localSnapshot.current === localTextAtStart;
       if (restoreLocal) {
         setDraftTitle(response.draft.title);
@@ -496,6 +500,9 @@ export const DraftStudioScreen: React.FC<{ requestedLocation?: string; selectedV
       if (commandId && !restoreLocal && (content !== savedContent || localSnapshot.current !== localTextAtStart)) return;
       return response;
     } catch (saveError) {
+      if (renderMesa && sequence === selection.current && saveError instanceof ApiRequestError && saveError.code === 'DRAFT_VERSION_CONFLICT') {
+        await refreshDetails().catch(() => undefined);
+      }
       if (sequence === selection.current)
         setError(saveError instanceof Error ? saveError.message : 'Não foi possível salvar a versão.');
     } finally {
@@ -539,8 +546,7 @@ export const DraftStudioScreen: React.FC<{ requestedLocation?: string; selectedV
     if (targetMatter !== selectedMatterId || !targetDraft) void selectMatter(targetMatter, true);
     else void selectDraft(targetDraft, false, true);
   }, [requestedLocation, matters]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => {
-    if (!onPieceChange) return;
+  const currentPiece = (): DeskPiece => {
     const versionId = editingVersion.current;
     const snapshot: DeskPiece = {
       matterId: selectedMatterId, draftId: selectedDraftId, versionId: versionId ?? '', title: draftTitle,
@@ -554,12 +560,17 @@ export const DraftStudioScreen: React.FC<{ requestedLocation?: string; selectedV
     snapshot.prepare = async () => {
       if (busy || loadingSelection || caseUnavailable) throw new Error('A peça ainda está sendo atualizada.');
       if (!selectedMatterId) { submittedLocalSnapshot.current = localSnapshot.current; return { ...snapshot, dirty: false, localText: localSnapshot.current }; }
+      if (renderMesa && !selectedDraftId && !sections.some(section => section.content.trim()))
+        return { ...snapshot, dirty: false };
       if (!dirty && selectedDraftId && versionId) return snapshot;
       const saved = await saveDraft();
       if (!saved) throw new Error('Não foi possível guardar a edição. Seu texto foi preservado.');
       return { matterId: selectedMatterId, draftId: saved.draft.id, versionId: saved.version.id, title: draftTitle, dirty: false };
     };
-    onPieceChange(snapshot);
+    return snapshot;
+  };
+  useEffect(() => {
+    onPieceChange?.(currentPiece());
   }, [onPieceChange, selectedMatterId, selectedDraftId, details?.currentVersion?.version.id, importedDelivery, draftTitle, sections, dirty, busy, loadingSelection, caseUnavailable, contextChanged, editSelection, ice]); // eslint-disable-line react-hooks/exhaustive-deps
   const expectedWorkVersion = new URLSearchParams(requestedLocation?.split('?')[1] ?? window.location.search).get('versionId');
   const selectionHasDifferentVersion = Boolean(selectedVersionId && editingVersion.current && selectedVersionId !== editingVersion.current);
@@ -781,11 +792,13 @@ export const DraftStudioScreen: React.FC<{ requestedLocation?: string; selectedV
 
   // Gelo: salvar uma peça sem caso cria, sem perguntar, o caso que o servidor exige (nome tirado do título) e salva nele.
   const saveAfterCase = useRef(false);
+  const saveAfterProposal = useRef(false);
   useEffect(() => {
-    if (!saveAfterCase.current || !selectedMatterId || busy || loadingSelection) return;
+    if ((!saveAfterCase.current && !saveAfterProposal.current) || !selectedMatterId || busy || loadingSelection) return;
+    saveAfterProposal.current = false;
     saveAfterCase.current = false;
     void saveDraft();
-  }, [selectedMatterId, busy, loadingSelection]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [selectedMatterId, busy, loadingSelection, sections]); // eslint-disable-line react-hooks/exhaustive-deps
   const save = () => {
     if (ice && !selectedMatterId) {
       saveAfterCase.current = true;
@@ -794,6 +807,82 @@ export const DraftStudioScreen: React.FC<{ requestedLocation?: string; selectedV
     }
     void saveDraft();
   };
+
+  if (renderMesa) {
+    const current = details?.currentVersion;
+    const snapshot = currentPiece();
+    const detachedReferences = versionChanged || (dirty && stagedReferences);
+    const citationIndex = (id: string) => current?.citations.findIndex(c => c.id === id) ?? -1;
+    const mismatch = Boolean(requestedLocation && (
+      (readDeskLocation(requestedLocation).draftId ?? '') !== selectedDraftId ||
+      (readDeskLocation(requestedLocation).matterId ?? '') !== selectedMatterId
+    ));
+    return renderMesa({
+      piece: snapshot, details, sections, detachedReferences, facts, evidence, authorities, dirty, notice: reviewStatus,
+      busy: busy || loadingSelection, readOnly: caseUnavailable || mismatch, conflict: versionChanged,
+      verifiedIds: current?.citations.filter((_,index) => citations[index]?.verified).map(c => c.id) ?? [],
+      error: error || (caseUnavailable ? 'Caso indisponível para edição.' :
+        mismatch && !busy && !loadingSelection ? 'Esta peça não está disponível. Abra outro trabalho.' : null),
+      recovery: recoverSaveAction, editorial: editorialPanel,
+      approval: <>
+        {reviewProps?.canApprove && activeVersion && <button className="outline" disabled={reviewProps.approveDisabled}
+          onClick={reviewProps.onApprove}>Aprovar versão conferida</button>}
+        {approvalModal}
+      </>,
+      clearNotice: () => { setError(null); setReviewStatus(null); },
+      rename: setDraftTitle,
+      edit: next => {
+        setSections(next);
+        setEditSelection(undefined);
+        // Alterar o trecho citado invalida a conferência anterior, inclusive em edições manuais.
+        if (citations.some(c=>c.verified)) setCitations(items=>items.map(c=>{
+          const content = next.find((section,i)=>(section.ordinal??i)===c.sectionOrdinal)?.content;
+          return c.verified && !content?.includes(c.citationText) ? {...c, verified:false} : c;
+        }));
+      },
+      adjust: (index,start,end) => {
+        const section = current?.sections[index];
+        if (!current || !section || dirty || versionChanged || selectionHasDifferentVersion) return;
+        const before = section.content.slice(start, end);
+        if (!before.trim() || before.length > 16000 || /[\uD800-\uDFFF]/u.test(before)) {
+          setError('Selecione um trecho menor, com caracteres completos.');
+          return;
+        }
+        setEditSelection({ versionId:current.version.id, sectionId:section.id, start, end, before });
+      },
+      apply: (versionId,changes) => {
+        if (dirty || busy || caseUnavailable || mismatch || versionId !== editingVersion.current || versionChanged) return;
+        saveAfterProposal.current = true;
+        setStagedReferences(true);
+        setSections(changes.sections);
+        setCitations(changes.citations);
+        setEditSelection(undefined);
+      },
+      verify: (id, verified) => {
+        if (detachedReferences) return;
+        const target = citationIndex(id);
+        setCitations(items => items.map((item, i) => i === target ? { ...item, verified } : item));
+      },
+      review: () => void runReview(),
+      bind: id => {
+        if (selectedMatterId || busy || !id) return;
+        saveAfterCase.current = true;
+        void selectMatter(id);
+      },
+      save: async () => Boolean(await saveDraft(undefined, versionChanged ? activeVersion?.id : undefined)),
+      restore: version => {
+        if (busy || caseUnavailable || versionChanged || !details?.versions.some(v => v.id === version.version.id)) return;
+        try {
+          const restored = editableVersion(version);
+          setStagedReferences(true);
+          setSections(restored.sections);
+          setCitations(restored.citations);
+          setEditSelection(undefined);
+          setReviewStatus('Conteúdo de v' + version.version.versionNumber + ' recuperado. Revise e salve a nova versão.');
+        } catch { setError('Não foi possível recuperar as referências desta versão.'); }
+      },
+    });
+  }
 
   return <>
     {recoverSaveAction && <div className="px-4 py-2">{recoverSaveAction}</div>}

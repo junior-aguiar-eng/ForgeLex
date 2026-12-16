@@ -55,6 +55,13 @@ export interface EditorialSnapshot {
   >;
   sources: TaskSource[];
 }
+interface DraftTarget {
+  draftId: string;
+  versionId: string;
+  bundle: DraftVersionBundle;
+  proposeChanges?: boolean;
+}
+
 /** Owner-bound native adapter. OAuth grant checks in the external MCP service remain unchanged. */
 export class NativeCaseTaskRepository implements NativeTaskContextPort {
   constructor(
@@ -80,11 +87,7 @@ export class NativeCaseTaskRepository implements NativeTaskContextPort {
   }
   private async guarded<T>(
     binding: TaskBinding,
-    action: (
-      db: ForgeLexDatabase,
-      packet: NativeTaskPacket,
-      draft?: { draftId: string; versionId: string; bundle: DraftVersionBundle },
-    ) => Promise<T>,
+    action: (db: ForgeLexDatabase, packet: NativeTaskPacket, draft?: DraftTarget) => Promise<T>,
     {
       historical = false,
       completedRead = false,
@@ -136,7 +139,7 @@ export class NativeCaseTaskRepository implements NativeTaskContextPort {
         await new MatterWriteGuard(db).captureRevision({ tenantId: binding.tenantId, matterId: binding.matterId });
       }
       const sources: TaskSource[] = [];
-      let target: { draftId: string; versionId: string; bundle: DraftVersionBundle } | undefined;
+      let target: DraftTarget | undefined;
       let deskEdit: NativeTaskPacket['deskEdit'];
       const add = (id: string, kind: TaskSource['kind'], text: string, extra: Partial<TaskSource> = {}) => {
         if (text.trim()) sources.push({ id, kind, text, contentHash: hash(text), ...extra });
@@ -217,7 +220,7 @@ export class NativeCaseTaskRepository implements NativeTaskContextPort {
           }
           const version = await repo.getVersion(binding.tenantId, binding.matterId, draft.id, context.draft.versionId);
           if (!version) throw new Error('ACCESS_REVOKED');
-          target = { ...context.draft, bundle: version };
+          target = { ...context.draft, bundle: version, proposeChanges: context.proposeChanges };
           if (!historical && !completedRead && context.deskEdit) {
             deskEdit = createDeskEditSnapshot(
               {
@@ -336,11 +339,7 @@ export class NativeCaseTaskRepository implements NativeTaskContextPort {
     const delivery = AgenticTaskDeliverySchema.parse(raw);
     if (delivery.contextId !== binding.conversationId || delivery.contextRevision !== binding.contextRevision)
       throw new Error('CONTEXT_CONFLICT');
-    const persist = async (
-      db: ForgeLexDatabase,
-      packet: NativeTaskPacket,
-      target?: { draftId: string; versionId: string; bundle: DraftVersionBundle },
-    ) => {
+    const persist = async (db: ForgeLexDatabase, packet: NativeTaskPacket, target?: DraftTarget) => {
       if (delivery.document && delivery.action !== 'create_document') throw new Error('DOCUMENT_ACTION_INVALID');
       if (edit || (packet.deskEdit && delivery.document)) {
         if (
@@ -397,7 +396,10 @@ export class NativeCaseTaskRepository implements NativeTaskContextPort {
       )
         throw new Error('DRAFT_EDIT_TARGET_INVALID');
       let draftId: string | undefined, versionId: string | undefined;
-      if (delivery.document && binding.matterId) {
+      // A proposta continua na entrega imutável da conversa. A versão só muda
+      // quando o usuário salva os ajustes aceitos pelo fluxo normal de edição.
+      const proposal = delivery.replacesVersionId && target?.proposeChanges;
+      if (delivery.document && binding.matterId && !proposal) {
         const repo = new DraftRepository(db);
         const draft =
           delivery.replacesVersionId && target
