@@ -864,10 +864,10 @@
   margin: 6px 0;
   font-weight: 500;
 }
-.mesa .dialogin label:has(input:not([type='checkbox'])) {
+.mesa .dialogin label:has(input:not([type='checkbox'], [type='radio'])) {
   display: block;
 }
-.mesa input:not([type='checkbox']) {
+.mesa input:not([type='checkbox'], [type='radio']) {
   display: block;
   width: 100%;
   margin: 12px 0 18px;
@@ -879,7 +879,7 @@
 .mesa input {
   accent-color: var(--fl-mesa-brand);
 }
-.mesa input[type='checkbox'] {
+.mesa input:is([type='checkbox'], [type='radio']) {
   width: 19px;
   height: 19px;
   flex: none;

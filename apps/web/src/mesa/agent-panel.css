@@ -12,6 +12,19 @@
 .mesa .agent-chat p.question {
   margin: 0 0 1.5em auto;
 }
+.mesa .agent-chat fieldset label:has(> textarea) {
+  display: block;
+}
+.mesa .agent-chat fieldset textarea {
+  margin: 8px 0 0;
+  padding: 10px 12px;
+  border: 1px solid rgb(var(--fl-mesa-input-line));
+  border-radius: 8px;
+}
+.mesa .agent-chat input[type='radio']:focus-visible {
+  border-radius: 50%;
+  outline-offset: 2px;
+}
 .mesa .agent-chat .btn-primary,
 .mesa .dialogin .btn-primary {
   background: var(--fl-mesa-brand);

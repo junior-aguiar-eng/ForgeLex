@@ -104,6 +104,46 @@ test('envio exige confirmação e mantém a conversa ao trocar de painel', async
   await expect(page.getByText(/Trabalho concluído/).first()).toBeVisible({ timeout: 30000 });
 });
 
+test('opções do agente mantêm o seletor compacto à esquerda e a linha clicável', async ({ page }, info) => {
+  await login(page);
+  await page.getByLabel('Pedido ao agente').fill('Preciso de uma minuta. PERGUNTA_MATERIAL');
+  await button(page, 'Enviar pedido').click();
+  await button(page, 'Confirmar e enviar').click();
+  const question = page.getByRole('group', { name: 'Qual a finalidade concreta?' });
+  const option = question.getByRole('radio', { name: 'Organizar informações' });
+  await expect(option).toBeVisible({ timeout: 30000 });
+  for (const width of [1440, 360]) {
+    await page.setViewportSize({ width, height: 850 });
+    await option.scrollIntoViewIfNeeded();
+    await question.screenshot({ path: info.outputPath(`opcoes-${width}.png`) });
+    const bounds = await option.evaluate((radio) => {
+      const mark = radio.getBoundingClientRect();
+      const row = radio.closest('label')!.getBoundingClientRect();
+      const text = radio.nextElementSibling!.getBoundingClientRect();
+      return {
+        size: Math.max(mark.width, mark.height),
+        inset: mark.left - row.left,
+        gap: text.left - mark.right,
+        height: row.height,
+      };
+    });
+    expect(bounds.size).toBeLessThanOrEqual(24);
+    expect(bounds.inset).toBeLessThanOrEqual(20);
+    expect(bounds.gap).toBeGreaterThan(0);
+    expect(bounds.gap).toBeLessThanOrEqual(16);
+    expect(bounds.height).toBeGreaterThanOrEqual(44);
+    const freeText = question.getByRole('textbox', { name: 'Complemento ou outra resposta' });
+    await expect(freeText).toHaveCSS('border-top-style', 'solid');
+    expect(await freeText.evaluate((field) => field.clientWidth / field.closest('label')!.clientWidth)).toBeGreaterThan(
+      0.95,
+    );
+    await question.getByText('Organizar informações', { exact: true }).click();
+    await expect(option).toBeChecked();
+    await option.press('ArrowDown');
+    await expect(question.getByRole('radio', { name: 'Identificar lacunas' })).toBeChecked();
+  }
+});
+
 test('painéis responsivos, teclado e acessibilidade', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await login(page);

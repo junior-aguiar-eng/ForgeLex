@@ -1,8 +1,16 @@
 # Progresso do ForgeLex
 
-**16/12/2026 · Materiais do pedido na Mesa jurídica 21.2.6**
+**16/12/2026 · Alinhamento das respostas na Mesa jurídica**
 
 ## Ponto de retomada
+
+A branch `frente/m-alinhar-opcoes` parte de `80de4a5` (#243). Os seletores de resposta única usam o mesmo
+tamanho das caixas de seleção. O campo de resposta livre fica abaixo do rótulo. A regressão em
+`tests/e2e/legal-desk.spec.ts` reproduziu o seletor com 453 px de largura antes da correção.
+Os sete cenários da Mesa passaram no Chromium, com conferência das opções em 1440 e 360 px.
+Boni pediu revisão da PR antes de decidir sobre integração e publicação.
+
+## Histórico da #243
 
 A #242 foi publicada em 16/12 às 22h43 UTC. A API e o encerramento receberam 100% do tráfego em
 `61167a6-2400dc8a`, com a nova Mesa, tema gelo e marca oficial. A conferência em leitura da etapa 20
