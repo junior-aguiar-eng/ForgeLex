@@ -20,7 +20,13 @@ describe('páginas legais públicas', () => {
     expect(html).toContain('mailto:junior-aguiar@hotmail.com.br');
     expect(html).not.toMatch(placeholders);
     expect(html).not.toMatch(/\b(?:TODO|TBD)\b/);
-    for (const [, href] of html.matchAll(/href="([^"]+)"/g)) {
+    // Os recursos de identidade visual não são links de navegação.
+    for (const asset of ['forgelex-logo.svg', 'forgelex-favicon.svg']) {
+      expect(existsSync(resolve(root, 'brand', asset)), asset).toBe(true);
+    }
+    expect(html).toMatch(/<link\b[^>]*rel="icon"[^>]*href="\/brand\/forgelex-favicon\.svg"/);
+    expect(html).toMatch(/<img\b[^>]*src="\/brand\/forgelex-logo\.svg"[^>]*alt="ForgeLex"/);
+    for (const [, href] of html.matchAll(/<a\b[^>]*?\bhref="([^"]+)"/gi)) {
       if (href.startsWith('/legal/')) expect(existsSync(resolve(root, href.slice(1))), href).toBe(true);
       else expect(href === '/' || href.startsWith('mailto:') || href.startsWith('https://'), href).toBe(true);
     }
