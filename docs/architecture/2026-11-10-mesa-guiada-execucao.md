@@ -3007,3 +3007,41 @@ em memória até verificar se restaram registros dependentes.
 **Limites.** O armazenamento do diário criptografado foi simulado em memória. A verificação por execução
 não identifica órfãos históricos cujo vínculo já desapareceu. Sem publicação ou consulta à conta real.
 A etapa 20 depende de decisão de Boni e começa pela leitura da situação atual.
+
+<a id="etapa-21"></a>
+
+## Etapa 21 · Preparação da publicação (16/12/2026)
+
+**Em andamento, sem publicação.** Boni pediu o avanço para a etapa 21. A etapa 20 continua aberta.
+HEAD e `origin/main` em `1cb90632c3bc69bfbd95a474fdff774c4e517b34`, incluindo a #238. A CI de push
+passou para essa base. As correções locais das etapas 17–19 ainda precisam entrar pela PR. A comparação com
+o último recibo (`b6474ee`) não mostrou novas migrações. Não reaplicar a 0044.
+
+**Verificações públicas.** Em 16/12 às 12h28 UTC, o site, `/app` com `Accept: text/html`, `/health` e
+`/readyz` responderam 200. O HTML configurava o tema gelo. Sem solicitar HTML, `/app` retornou 404 em JSON.
+O ping MCP sem token retornou 401, como previsto. Essas sondas não identificam a revisão em tráfego.
+
+**Verificações locais.**
+
+- Passaram `pnpm build`, `pnpm -r run typecheck`, `pnpm lint` e `pnpm format:check:code`. O comando
+  `deploy-from-main.tests.ps1` passou em 68 casos simulados. O Vitest passou em 108 testes de seis arquivos
+  sobre recibos, build web, contraste, conformidade MCP e rotas de execução e análise.
+- `node scripts/smoke-agentic-rollback.mjs` esperava nove ferramentas. O contrato já inclui
+  `case.save_analysis`. O ensaio agora confere os dez nomes do cenário e integra a configuração da CI.
+  Na repetição, o ciclo ligado, desligado e religado preservou 18 tabelas e a edição salva, retomou uma única vez
+  o trabalho em fila e não chamou o provedor. Usou SQLite em memória e reinício da aplicação no mesmo processo.
+  O [procedimento](../operations/agentic-workspace/runbook.md) distingue o ensaio do recibo histórico.
+- Playwright em Chromium local passou em 21 testes de `shell-gelo`, três de `chunk-recovery` e um de
+  `attachments-gelo`. Login e lixeira usaram dados sintéticos. A região vazia sem nome apareceu ao lado de
+  “Andamento” com anexos habilitados. O novo teste falhou antes do rótulo em `AttachmentChips.tsx`.
+  Depois, “Avisos de anexos” anunciou a extração separadamente. Axe passou nessa tela em 360, 768 e 1440 px.
+  A conferência foi estrutural, sem leitor de tela real. `node scripts/theme-contrast.mjs` não encontrou
+  regressão em 106 pares. Seis pares do gelo ficaram abaixo de 4,5 para 1 na análise estática.
+
+**Impedimentos.** `deploy-from-main.ps1 -DryRun` apontou alterações locais e parou no passo 3 de 7 por
+ausência do comando `gcloud`. Não há acesso configurado ao projeto ou ao banco de produção. Faltam a
+conferência da conta, trabalhos e reservas, revisão em tráfego, flags, backup e reversão entre imagens
+compatíveis com o histórico e o diário. Repetir a simulação no checkout limpo da revisão integrada com CI
+verde antes de solicitar o aval para o SHA exato. Login real, conector autenticado, aba aberta durante a troca
+e exclusão em produção com dados descartáveis autorizados permanecem pendentes. Sem alteração financeira,
+migração, troca de domínio ou tráfego.

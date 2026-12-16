@@ -76,7 +76,10 @@ O corte local não comprova ausência de envio. [Procedimento e limites da simul
 
 ### Operação e validação · etapas 21–24
 
-- Conferir homologação, reversão, uso autenticado da Mesa e da lixeira, leitor de tela e região de status sem nome.
+- Conferir homologação, reversão entre imagens, uso autenticado da Mesa e da lixeira e leitor de tela real.
+  A [preparação da etapa 21](docs/architecture/2026-11-10-mesa-guiada-execucao.md#etapa-21) identificou a região
+  sem nome nos avisos de anexos e corrigiu o rótulo localmente. A medição estática ainda lista seis pares
+  do gelo abaixo de 4,5 para 1. Conferir os usos efetivos antes de alterar as cores.
   Após a primeira exclusão de conversa, não voltar a uma revisão anterior a `f3da757`. Verificar trabalhos v17
   antes de qualquer reversão para versão sem suporte às fichas.
 - Acompanhar a CI da etapa 07 e a ocorrência isolada de `datajud.spec.ts:138` em 04/12, que passou na repetição.

@@ -308,7 +308,7 @@ export function AttachmentChips({
           </p>
         </>
       )}
-      <p role="status" className="sr-only">
+      <p role="status" aria-label="Avisos de anexos" className="sr-only">
         {notice}
       </p>
     </div>

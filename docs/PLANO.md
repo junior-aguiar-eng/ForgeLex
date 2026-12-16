@@ -7,12 +7,13 @@ conferir as fontes, exportar o resultado e entender o recibo. Ainda falta demons
 ativas e um modelo real.
 
 [Progresso](PROGRESSO.md) · [Pendências e produção](../PENDENCIAS.md) · [Regras](../AGENTS.md) ·
-[Registro de execução](architecture/2026-11-10-mesa-guiada-execucao.md#etapa-19)
+[Registro de execução](architecture/2026-11-10-mesa-guiada-execucao.md#etapa-21)
 
 ## Índice de etapas abertas
 
 **Situação.** Boni autorizou as etapas 17 a 19. As correções de histórico, simulação e exclusão foram testadas
-localmente. A próxima etapa é a 20, que começa pela consulta da conta real em leitura. A publicação fica na etapa 21.
+localmente. A preparação da etapa 21 começou. A publicação aguarda a conferência da conta real na etapa 20,
+a integração das correções e a aprovação da revisão exata.
 
 | Fase | Etapas | Resultado esperado |
 | --- | --- | --- |
@@ -73,7 +74,8 @@ registro histórico não cria uma tarefa. As regras de aprovação, publicação
 
 ### 21 · Publicar a versão estabilizada e conferir a operação `[local]`
 
-- **Status:** pendente. Depende das evidências das etapas 17–20 e de autorização para a revisão exata.
+- **Status:** [preparação local em andamento](architecture/2026-11-10-mesa-guiada-execucao.md#etapa-21).
+  Sem publicação. Faltam a etapa 20, a revisão integrada com CI verde, a simulação completa e o aval para o SHA exato.
 - **Origem:** etapas 02, 07, 14 e 15. A candidata deve incluir a correção da #238 e as regressões tratadas.
 - **Antes:** identificar versão em tráfego, flags, trabalhos em curso, reservas e migrações. Conferir CI, backup,
   ensaio de reversão e `-DryRun`. Preservar o tema gelo. Não reaplicar a 0044 já registrada.
@@ -356,7 +358,7 @@ bloqueiam os de código.
 
 ## 2. Decisões de Boni
 
-**16/12/2026.** Boni autorizou a revisão documental e a reformulação do plano existente antes de executar as correções. Em seguida, aprovou o plano v4 e autorizou as etapas 17, 18 e 19 em pedidos sucessivos.
+**16/12/2026.** Boni autorizou a revisão documental e a reformulação do plano existente antes de executar as correções. Em seguida, aprovou o plano v4 e autorizou as etapas 17, 18 e 19 em pedidos sucessivos. Pediu prosseguimento na etapa 21. A etapa 20 continua aberta.
 
 > **TRAVA DE PRODUTO (19/11/2026, inegociável):** a Mesa agêntica é a única superfície; agentes nos bastidores; visual limpo, poucos botões. Texto completo em `AGENTS.md`. Nenhuma fatia pode adicionar tela, painel ou controle que a conversa possa substituir. "Dados do caso" e a tela Casos saem do gelo (a exclusão definitiva fica na lixeira da Mesa).
 
