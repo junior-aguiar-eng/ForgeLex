@@ -209,7 +209,10 @@ export function applyEvent(state: EventState, raw: unknown): EventState {
   if (e.type === 'ERROR' && typeof e.payload.code === 'string') {
     const reason = e.payload.reason;
     next.error =
-      reason === 'BUDGET_EXHAUSTED' || reason === 'TASK_CONTEXT_LIMIT' || reason === 'COMMERCIAL_REQUEST_TOO_LARGE'
+      reason === 'BUDGET_EXHAUSTED' ||
+      reason === 'TASK_CONTEXT_LIMIT' ||
+      reason === 'COMMERCIAL_REQUEST_TOO_LARGE' ||
+      reason === 'TURN_LIMIT_EXCEEDED'
         ? reason
         : e.payload.code;
     next.reconciliation = state.reconciliation || e.payload.code === 'RECONCILIATION_REQUIRED';
@@ -274,6 +277,9 @@ export function sourceLink(
   }
 }
 export function statusText(status: string, code = ''): string {
+  if (code === 'TURN_LIMIT_EXCEEDED') return 'O agente atingiu o limite de etapas antes de concluir o trabalho.';
+  if (code === 'RECONCILIATION_REQUIRED')
+    return 'O trabalho foi interrompido e precisa de conferência antes de outra tentativa.';
   if (/APPROVED_CONTEXT_CHANGED|APPROVED_FACT_REQUIRED/.test(code))
     return 'Um fato ou uma prova do caso mudou. Use Revisar alterações antes de enviar outro pedido.';
   if (code === 'TASK_CONTEXT_LIMIT')
