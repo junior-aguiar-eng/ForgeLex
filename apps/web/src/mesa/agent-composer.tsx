@@ -11,7 +11,7 @@ import { useApp } from '../context/AppContext';
 import { requestApi } from '../api-client';
 import { IconButton, MesaDialog } from './controls';
 import type { AgentPanelProps } from './AgentPanel';
-import { agentRequest, type AgentDocument } from './agent-request';
+import { agentRequest, contextLimit, writtenContext, type AgentDocument } from './agent-request';
 
 type Dialog = 'Materiais do pedido' | 'Conferir e enviar';
 
@@ -36,7 +36,7 @@ export function AgentComposer({
   const { piece, selection, request } = desk;
   const { matterId } = selection;
   const { run, guidance, client, commercial } = session;
-  const [message, setMessage] = useState(guidance?.objective || '');
+  const [message, setMessage] = useState(session.independent ? '' : guidance?.objective || '');
   const [dialog, setDialog] = useState<Dialog>();
   const [preview, setPreview] = useState<string>();
   const [quote, setQuote] = useState<CommercialQuote>();
@@ -55,14 +55,31 @@ export function AgentComposer({
   const include = Boolean(piece) && !omit;
   const snippet = include ? piece?.editSelection : undefined;
   const busy = preparing || session.busy || desk.busy;
+  const previousText = usePrevious ? run?.context.text : undefined;
+  const limit =
+    message.trim().length > 15000
+      ? 'O pedido passa de 15.000 caracteres. Mantenha as instruções aqui e anexe o texto longo em Materiais.'
+      : attachments.items.find((item) => item.pdf && !item.text)?.message ||
+        contextLimit(writtenContext(message, previousText, include ? piece?.localText : undefined, attachments.items));
   const unavailable =
-    busy || !message.trim() || !session.available || Boolean(piece?.loadingSelection || (selection.draftId && !piece));
+    busy ||
+    !!limit ||
+    !message.trim() ||
+    !session.available ||
+    Boolean(piece?.loadingSelection || (selection.draftId && !piece));
   const blocked =
     unavailable ||
     attachments.items.some((item) => item.status !== 'done' || !item.text.trim()) ||
     selected.some((id) => !pinned[id] || !documents.some((doc) => doc.id === id));
   const count = selected.length + attachments.items.length;
   const mounted = useRef(false);
+  const unsent = !!message.trim() || attachments.items.length > 0;
+  useEffect(() => {
+    if (!unsent) return;
+    const protect = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener('beforeunload', protect);
+    return () => window.removeEventListener('beforeunload', protect);
+  }, [unsent]);
   useLayoutEffect(() => {
     mounted.current = active;
     return () => {
@@ -148,9 +165,9 @@ export function AgentComposer({
         message,
         matterId,
         piece: target,
-        conversation: run ?? guidance,
-        guided: Boolean(guidance),
-        previousText: usePrevious ? run?.context.text : undefined,
+        conversation: session.independent ? undefined : (run ?? guidance),
+        guided: !session.independent && Boolean(guidance),
+        previousText,
         documents: selected.map((documentId) => ({ documentId, versionId: pinned[documentId] })),
         attachments: attachments.items,
       });
@@ -164,21 +181,30 @@ export function AgentComposer({
   };
   return (
     <>
-      <div className="quick">
-        <button
-          onClick={() => {
-            setMessage((old) => old || 'Ajuste ' + (snippet ? 'o trecho selecionado' : 'o texto') + ': ');
-            input.current?.focus();
-          }}
-        >
-          <Sparkles />
-          Pedir ajuste
-        </button>
-        <button onClick={() => desk.onPanel('Conferência')}>
-          <SearchCheck />
-          Conferir fontes
-        </button>
-      </div>
+      {session.independent ? (
+        <small className="recovery-hint">Novo pedido em outra conversa. Confira os materiais antes de enviar.</small>
+      ) : (
+        <div className="quick">
+          <button
+            onClick={() => {
+              setMessage((old) => old || 'Ajuste ' + (snippet ? 'o trecho selecionado' : 'o texto') + ': ');
+              input.current?.focus();
+            }}
+          >
+            <Sparkles />
+            Pedir ajuste
+          </button>
+          <button onClick={() => desk.onPanel('Conferência')}>
+            <SearchCheck />
+            Conferir fontes
+          </button>
+        </div>
+      )}
+      {!show && limit && (
+        <p className="material-limit" role="alert">
+          {limit}
+        </p>
+      )}
       <div className="compose">
         {snippet && (
           <div className="mini">
@@ -193,9 +219,8 @@ export function AgentComposer({
           aria-label="Pedido ao agente"
           value={message}
           onChange={(event) => setMessage(event.target.value)}
-          maxLength={15000}
           rows={2}
-          placeholder="Peça um ajuste ou faça uma pergunta…"
+          placeholder={session.independent ? 'Escreva um novo pedido…' : 'Peça um ajuste ou faça uma pergunta…'}
           onKeyDown={(event) => {
             if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing && !unavailable) {
               event.preventDefault();
@@ -253,6 +278,9 @@ export function AgentComposer({
           }}
         >
           {sending && <div className="question whitespace-pre-wrap">{message}</div>}
+          {session.independent && (
+            <p>Este é um novo pedido. O trabalho anterior continua no histórico e não será repetido.</p>
+          )}
           <h3>O que o agente receberá</h3>
           {piece && (
             <label>
@@ -265,7 +293,12 @@ export function AgentComposer({
               {piece?.title} · texto completo
             </label>
           )}
-          {include && piece?.dirty && matterId && <small>Ao enviar, a edição será salva no caso.</small>}
+          {include && piece?.dirty && matterId && (
+            <small>Ao confirmar, a edição será salva em Peças do caso antes de iniciar o pedido.</small>
+          )}
+          {include && !matterId && (
+            <small>O texto acompanha o pedido. Use Salvar para guardar a peça em um caso.</small>
+          )}
           {snippet && <p>Trecho em foco · “{snippet.before}”</p>}
           {run?.context.text && (
             <>
@@ -318,6 +351,7 @@ export function AgentComposer({
             <>
               <AttachmentChips
                 attachments={attachments.items}
+                onPages={attachments.selectPages}
                 notice={attachments.notice}
                 busy={busy}
                 onReplace={attachments.replace}
@@ -327,8 +361,16 @@ export function AgentComposer({
                 onEdit={attachments.edit}
               />
               <AttachButton showLabel disabled={busy} count={attachments.items.length} onFiles={attachments.add} />
-              <small>Dos arquivos anexados, só o texto extraído será enviado.</small>
+              <small>
+                Anexar inclui o texto na conversa e não cria um documento no caso. Para guardá-lo, abra o caso e use
+                Documentos → Guardar texto. O arquivo original fica com você.
+              </small>
             </>
+          )}
+          {limit && !attachments.items.some((item) => item.pdf && item.message === limit) && (
+            <p className="material-limit" role="alert">
+              {limit}
+            </p>
           )}
           {error && <p role="alert">{error}</p>}
           {sending ? (

@@ -2,6 +2,32 @@ import type { StartInput } from '../agentic-workspace/client';
 import type { DeskPiece } from '../agentic-workspace/desk-model';
 import type { Context } from '../agentic-workspace/execution-model';
 import { attachmentContext, type Attachment } from '../agentic-workspace/attachments';
+import { MAX_SOURCE_TEXT_BYTES, MAX_SOURCE_TEXT_CHARS } from '../../../../packages/domain/src/contracts/agentic-limits';
+
+/** Mesmo texto e mesmos limites na conferência e no envio, inclusive separadores e nomes de anexos. */
+export function writtenContext(
+  message: string,
+  previous: string | undefined,
+  localPiece: string | undefined,
+  attachments: readonly Attachment[],
+) {
+  return [
+    previous || message.trim(),
+    localPiece && `Peça aberta (conteúdo do usuário):\n${localPiece}`,
+    attachmentContext(attachments),
+  ]
+    .filter(Boolean)
+    .join('\n\n');
+}
+
+export function contextLimit(text: string) {
+  if (text.length > MAX_SOURCE_TEXT_CHARS)
+    return `O texto tem ${text.length.toLocaleString('pt-BR')} caracteres. O limite é ${MAX_SOURCE_TEXT_CHARS.toLocaleString('pt-BR')}. Divida o material ou retire anexos.`;
+  const bytes = new TextEncoder().encode(text).length;
+  if (bytes > MAX_SOURCE_TEXT_BYTES)
+    return `O texto ocupa ${bytes.toLocaleString('pt-BR')} bytes. O limite é ${MAX_SOURCE_TEXT_BYTES.toLocaleString('pt-BR')} bytes. Divida o material ou retire anexos.`;
+  return '';
+}
 
 export interface AgentDocument {
   id: string;
@@ -46,14 +72,9 @@ export function agentRequest({
   if (piece && !draft && !piece.localText?.trim()) throw new Error('Não foi possível preparar o texto desta peça.');
   if (piece?.editSelection && piece.editSelection.versionId !== draft?.versionId)
     throw new Error('A peça foi atualizada. Selecione o trecho novamente.');
-  const text = [
-    previousText || objective,
-    piece?.localText && `Peça aberta (conteúdo do usuário):\n${piece.localText}`,
-    attachmentContext(attachments),
-  ]
-    .filter(Boolean)
-    .join('\n\n');
-  if (text.length > 100000) throw new Error('O contexto passa de 100.000 caracteres. Reduza o texto ou os anexos.');
+  const text = writtenContext(objective, previousText, piece?.localText, attachments);
+  const limit = contextLimit(text);
+  if (limit) throw new Error(limit);
   return {
     objective,
     ...(matterId ? { matterId } : {}),

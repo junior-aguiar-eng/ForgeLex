@@ -3,7 +3,7 @@ import { ApiRequestError } from '../api-client';
 import type { WorkspaceClient } from './client';
 import { applyEvent, emptyEvents, parseEventFrames, streamRetries, type EventState } from './execution-model';
 
-export function useExecutionEvents(client: WorkspaceClient, executionId: string | null) {
+export function useExecutionEvents(client: WorkspaceClient, executionId: string | null, readAttempt = 0) {
   const [state, setState] = useState<EventState>(() => emptyEvents(executionId ?? ''));
   useEffect(() => {
     if (!executionId) {
@@ -71,6 +71,6 @@ export function useExecutionEvents(client: WorkspaceClient, executionId: string 
     };
     void listen();
     return () => controller.abort();
-  }, [client, executionId]);
+  }, [client, executionId, readAttempt]);
   return state;
 }

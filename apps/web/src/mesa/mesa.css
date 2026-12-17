@@ -1413,7 +1413,15 @@
   align-items: center;
 }
 .mesa.requestOnly .support > *:not(.sr) {
-  width: min(690px, 100%);
+  width: 100%;
+  padding-inline: clamp(20px, 3.5vw, 80px);
+}
+.mesa.requestOnly .tabs {
+  justify-content: flex-start;
+  gap: clamp(12px, 2vw, 32px);
+}
+.mesa.requestOnly .welcome {
+  margin: clamp(32px, 12vh, 140px) auto;
 }
 @media (min-width: 800px) and (max-width: 1149px) {
   .mesa.large .tools button {

@@ -478,7 +478,17 @@ export function CaseDialogs(props: Props) {
       );
       break;
     case 'Adicionar documento':
-      body = matter && <CaseDocumentForm onSave={(input) => run(() => cases.addDocument(matter.id, input))} />;
+      body = matter && (
+        <CaseDocumentForm
+          caseTitle={matter.title}
+          onSave={(input) =>
+            run(
+              () => cases.addDocument(matter.id, input),
+              () => props.onDocumentSaved(matter.title),
+            )
+          }
+        />
+      );
       break;
     case 'Gerenciar documentos':
       body = docs.map((doc) => (

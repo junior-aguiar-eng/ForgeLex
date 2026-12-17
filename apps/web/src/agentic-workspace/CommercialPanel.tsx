@@ -33,7 +33,11 @@ export function CommercialAuthorizationPanel({
     };
   }, [client, attempt]);
   return (
-    <section aria-label="Autorizar trabalho" className="space-y-3 rounded-xl border border-cognac-400 bg-cognac-50 p-4">
+    <section
+      data-chat-update
+      aria-label="Autorizar trabalho"
+      className="space-y-3 rounded-xl border border-cognac-400 bg-cognac-50 p-4"
+    >
       {quote ? (
         <CommercialPriceReview quote={quote} busy={busy} onConfirm={onConfirm} />
       ) : (
@@ -142,7 +146,13 @@ export function CommercialReceiptDetails({ receipt }: { receipt: CommercialRecei
           Valores em atualização. O comprovante final será exibido após o fechamento.
         </p>
       )}
-      <details className="border-t border-champagne-border-subtle pt-2">
+      <details
+        className="border-t border-champagne-border-subtle pt-2"
+        onToggle={(event) => {
+          const receipt = event.currentTarget;
+          if (receipt.open && receipt.closest('[data-chat-transcript]')) receipt.scrollIntoView({ block: 'nearest' });
+        }}
+      >
         <summary className="min-h-11 cursor-pointer text-sm text-stone-600 underline">Custo deste trabalho</summary>
         <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-3">
           {(

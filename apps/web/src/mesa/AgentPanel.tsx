@@ -178,14 +178,37 @@ function AgentContent({
 
   const transcript = useRef<HTMLDivElement>(null);
   const [jump, setJump] = useState(false);
+  const reading = useRef(false);
+  const lastUpdate = useRef('');
   const inChat = tab === 'Agente';
   const end = () => {
     const pane = transcript.current;
-    if (pane) pane.scrollTop = pane.scrollHeight;
+    if (!pane) return;
+    reading.current = false;
+    pane.scrollTop = pane.scrollHeight;
+    setJump(false);
   };
+  // A refresh can replace the entire snapshot without adding a new message.
+  const update = JSON.stringify([
+    session.run?.id,
+    session.run?.messages.at(-1)?.id,
+    session.status,
+    session.results.at(-1)?.delivery.id,
+    session.reviewing,
+    session.problem,
+    session.guidance?.contextRevision,
+  ]);
   useLayoutEffect(() => {
-    if (inChat && !jump) end();
-  }, [inChat, jump, session.status, session.results, session.run?.messages, session.busy]);
+    const pane = transcript.current;
+    if (!inChat || !pane || !pane.clientHeight || lastUpdate.current === update) return;
+    lastUpdate.current = update;
+    if (reading.current) return;
+    // Show the start of a long answer or question, never its last paragraph alone.
+    const target = Array.from(pane.querySelectorAll<HTMLElement>('[data-chat-update], [data-delivery-id]')).at(-1);
+    if (target && target.offsetHeight > pane.clientHeight - 40) {
+      pane.scrollTop += target.getBoundingClientRect().top - pane.getBoundingClientRect().top - 16;
+    } else pane.scrollTop = pane.scrollHeight;
+  }, [inChat, update]);
 
   return (
     <>
@@ -199,7 +222,9 @@ function AgentContent({
         hidden={!inChat}
         onScroll={(e) => {
           const pane = e.currentTarget;
-          setJump(pane.scrollHeight - pane.scrollTop - pane.clientHeight > 45);
+          if (!pane.clientHeight) return;
+          reading.current = pane.scrollHeight - pane.scrollTop - pane.clientHeight > 45;
+          setJump(reading.current);
         }}
       >
         <p role="status" className="sr">
@@ -216,14 +241,20 @@ function AgentContent({
         {session.run?.permissions?.editDraft !== false &&
           session.results.map(({ delivery }) => <Suggestions key={delivery.id} desk={desk} delivery={delivery} />)}
       </div>
+      {jump && inChat && (
+        <div className="jump-only">
+          <button
+            className="jump primary"
+            aria-label="Ir à última atualização"
+            title="Ir à última atualização"
+            onClick={end}
+          >
+            <ArrowDown />
+          </button>
+        </div>
+      )}
       {session.compose && (
         <div className="bottom" hidden={!inChat}>
-          {jump && (
-            <button className="jump primary" onClick={end}>
-              <ArrowDown />
-              Ir à última atualização
-            </button>
-          )}
           <AgentComposer
             desk={desk}
             session={session}

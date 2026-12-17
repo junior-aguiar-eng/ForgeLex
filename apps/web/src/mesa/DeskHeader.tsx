@@ -23,6 +23,7 @@ interface HeaderProps {
   focus: boolean;
   narrow: boolean;
   inCase: boolean;
+  hasPiece: boolean;
   onShowNav(): void;
   onBack(): void;
   onCases(): void;
@@ -52,9 +53,11 @@ export function DeskHeader(props: HeaderProps) {
         <button className="bold" title={title} onClick={props.onManage}>
           {title}
         </button>
-        <button className="pill" onClick={props.onVersions}>
-          {version ? 'v' + version : 'Minuta'}
-        </button>
+        {props.hasPiece && (
+          <button className="pill" onClick={props.onVersions}>
+            {version ? 'v' + version : 'Minuta'}
+          </button>
+        )}
       </div>
       {focus && (
         <button className="link" onClick={props.onAgent}>
@@ -62,19 +65,33 @@ export function DeskHeader(props: HeaderProps) {
           Agente
         </button>
       )}
-      <div className={'saved' + (dirty ? ' pending' : '')} role="status">
-        {dirty || busy ? <Clock3 /> : <CheckCheck />}
-        {busy ? 'Aguarde' : dirty ? 'Não salva' : version ? 'Salvo' : props.inCase ? 'Nova peça' : 'Livre'}
-      </div>
-      <IconButton className="primary save" disabled={!props.canSave} label="Salvar" onClick={props.onSave}>
-        <Save />
-        <span>Salvar</span>
-      </IconButton>
-      <IconButton className="outline export" label="Exportar" onClick={props.onExport} disabled={!props.canExport}>
-        <Download />
-        <span>Exportar</span>
-        <ChevronDown />
-      </IconButton>
+      {props.hasPiece && (
+        <>
+          <div
+            className={'saved' + (dirty ? ' pending' : '')}
+            role="status"
+            title={
+              dirty
+                ? 'Use Salvar para guardar as alterações em Peças.'
+                : version
+                  ? `Versão salva em ${name} → Peças`
+                  : 'Use Salvar para escolher um caso.'
+            }
+          >
+            {dirty || busy || !version ? <Clock3 /> : <CheckCheck />}
+            {busy ? 'Aguarde' : dirty ? 'Não salva' : version ? 'Salva' : props.inCase ? 'Nova peça' : 'Sem salvar'}
+          </div>
+          <IconButton className="primary save" disabled={!props.canSave} label="Salvar" onClick={props.onSave}>
+            <Save />
+            <span>Salvar</span>
+          </IconButton>
+          <IconButton className="outline export" label="Exportar" onClick={props.onExport} disabled={!props.canExport}>
+            <Download />
+            <span>Exportar</span>
+            <ChevronDown />
+          </IconButton>
+        </>
+      )}
       <IconButton label="Exibição e acessibilidade" onClick={props.onSettings}>
         <Settings2 />
       </IconButton>

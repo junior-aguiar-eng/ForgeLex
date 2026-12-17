@@ -54,6 +54,7 @@ describe('Materiais do pedido da Mesa', () => {
     ).toThrow(/anexos/);
   });
   it('limita o contexto completo antes do envio', () => {
+    expect(() => agentRequest({ ...base, previousText: 'á'.repeat(60000) })).toThrow(/112.000 bytes/);
     expect(() => agentRequest({ ...base, previousText: 'a'.repeat(100001) })).toThrow(/100.000/);
   });
 });

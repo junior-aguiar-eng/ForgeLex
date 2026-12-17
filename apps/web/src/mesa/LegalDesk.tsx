@@ -241,6 +241,7 @@ function Workspace({ layout, draft, selection, onOpen, onHistory, onEditorial }:
         onSelect={select}
         onMatterChange={setMatter}
         onRefresh={refresh}
+        onDocumentSaved={(caseTitle) => setMessage(`Documento guardado em ${caseTitle} → Documentos.`)}
         onPanel={panel}
         onRenamePiece={(value) => {
           if (!hasDeskPiece(selection)) {
@@ -263,7 +264,8 @@ function Workspace({ layout, draft, selection, onOpen, onHistory, onEditorial }:
       />
       <DeskHeader
         name={name}
-        title={visiblePiece ? title : 'Novo pedido'}
+        title={visiblePiece ? title : selection.executionId ? 'Conversa' : 'Novo pedido'}
+        hasPiece={visiblePiece}
         version={current?.version.versionNumber ?? 0}
         dirty={dirty}
         busy={busy}
@@ -469,6 +471,14 @@ function Workspace({ layout, draft, selection, onOpen, onHistory, onEditorial }:
               <p>
                 Use Conferência para consultar os documentos e verificar as referências. Em Versões, compare o texto com
                 uma edição salva. A recuperação só cria uma nova versão quando você salva.
+              </p>
+              <p>
+                Pedidos enviados aparecem em Recentes. O texto de anexos acompanha a conversa. Para reutilizá-lo em um
+                caso, escolha Documentos → Guardar texto.
+              </p>
+              <p>
+                Use Salvar para criar uma versão em Peças. Ao enviar uma peça editada de um caso ao agente, a edição é
+                salva antes do pedido. O texto ainda não enviado fica apenas nesta aba.
               </p>
             </>
           )}
