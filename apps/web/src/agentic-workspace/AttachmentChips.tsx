@@ -10,8 +10,6 @@ import {
 } from './attachments';
 import type { SaveState } from './save-controller';
 
-const PREVIEW_CHARS = 4000;
-
 /** Salvar o anexo no caso escolhido (U7, só no gelo). Sem isto, o chip não oferece o botão. */
 export interface SaveToCase {
   caseTitle: string;
@@ -68,6 +66,7 @@ export function AttachButton({
 
 function Chip({
   attachment,
+  onPages,
   busy,
   room,
   onReplace,
@@ -78,6 +77,7 @@ function Chip({
   save,
 }: {
   attachment: Attachment;
+  onPages?: (id: string, first: number, last: number) => void;
   busy: boolean;
   save?: SaveToCase;
   /** Caracteres que o texto deste anexo ainda pode ter (o teto do conjunto menos os outros anexos). */
@@ -93,6 +93,8 @@ function Chip({
   const saveState = save?.stateOf(attachment.id);
   const input = useRef<HTMLInputElement>(null);
   const done = attachment.status === 'done';
+  const pdf = onPages && attachment.pdf;
+  const missing = pdf?.empty.filter((n) => n >= pdf.first && n <= pdf.last) ?? [];
   const recognizing = attachment.status === 'ocr';
   const progress = attachment.ocrProgress;
   const percent = Math.round((progress?.fraction ?? 0) * 100);
@@ -100,9 +102,11 @@ function Chip({
     ? `${attachmentStatusLabel.ocr} página ${progress?.page ?? 1} de ${progress?.pages ?? 1} · ${percent}%`
     : done && attachment.ocr
       ? `Reconhecido por OCR — conferir${attachment.ocr.confidence !== null ? ` · confiança média ${attachment.ocr.confidence}%` : ''}`
-      : done && attachment.pages
-        ? `${attachmentStatusLabel.done} · ${attachment.pages} página${attachment.pages > 1 ? 's' : ''}`
-        : attachmentStatusLabel[attachment.status];
+      : pdf
+        ? `Páginas ${pdf.first} a ${pdf.last} de ${pdf.pages.length}`
+        : done && attachment.pages
+          ? `${attachmentStatusLabel.done} · ${attachment.pages} página${attachment.pages > 1 ? 's' : ''}`
+          : attachmentStatusLabel[attachment.status];
   const button = 'min-h-11 rounded-lg px-2 text-sm font-medium text-cognac-800 hover:bg-ivory-100 disabled:opacity-50';
   return (
     <li
@@ -192,6 +196,43 @@ function Chip({
           Remover
         </button>
       </div>
+      {pdf && onPages && (
+        <>
+          <div className="page-range">
+            <label>
+              Da página
+              <input
+                type="number"
+                aria-label={`Da página de ${attachment.name}`}
+                min={1}
+                max={pdf.pages.length}
+                value={pdf.first || ''}
+                disabled={busy}
+                onChange={(e) => onPages(attachment.id, Number(e.target.value), pdf.last)}
+              />
+            </label>
+            <label>
+              Até a página
+              <input
+                type="number"
+                aria-label={`Até a página de ${attachment.name}`}
+                min={1}
+                max={pdf.pages.length}
+                value={pdf.last || ''}
+                disabled={busy}
+                onChange={(e) => onPages(attachment.id, pdf.first, Number(e.target.value))}
+              />
+            </label>
+          </div>
+          {attachment.message && <p role="alert">{attachment.message}</p>}
+          {missing.length > 0 && (
+            <p role="status">
+              Sem texto extraível {missing.length === 1 ? 'na página' : 'nas páginas'} {missing.join(', ')}. Confira o
+              original.
+            </p>
+          )}
+        </>
+      )}
       {done && save && saveState?.status === 'saved' && (
         <p role="status" className="pb-2 text-sm text-stone-700">
           Salvo no caso “{save.caseTitle}” como “{saveState.title}” ({saveState.paragraphs}{' '}
@@ -235,16 +276,13 @@ function Chip({
           />
         </section>
       )}
-      {done && open && !attachment.ocr && (
+      {done && open && !attachment.ocr && !!attachment.text && (
         <section
           id={region}
           aria-label={`Texto do anexo: ${attachment.name}`}
           className="mb-2 max-h-48 overflow-auto rounded-lg border border-stone-200 bg-white p-2 text-sm"
         >
-          <pre className="whitespace-pre-wrap break-words font-sans">
-            {attachment.text.slice(0, PREVIEW_CHARS)}
-            {attachment.text.length > PREVIEW_CHARS ? '\n… (o restante também segue com o pedido)' : ''}
-          </pre>
+          <pre className="whitespace-pre-wrap break-words font-sans">{attachment.text}</pre>
         </section>
       )}
     </li>
@@ -254,6 +292,7 @@ function Chip({
 /** Anexos do pedido como chips: abrir o texto, trocar e remover, com estado de leitura e aviso de que só o texto é guardado. */
 export function AttachmentChips({
   attachments,
+  onPages,
   notice,
   busy,
   onReplace,
@@ -265,6 +304,7 @@ export function AttachmentChips({
   saveHint,
 }: {
   attachments: readonly Attachment[];
+  onPages?: (id: string, first: number, last: number) => void;
   notice: string;
   busy: boolean;
   /** Salvar no caso escolhido; ausente quando não há caso ou o tema não oferece. */
@@ -286,6 +326,7 @@ export function AttachmentChips({
               <Chip
                 key={attachment.id}
                 attachment={attachment}
+                onPages={onPages}
                 busy={busy}
                 room={attachmentRoom(attachments, attachment.id)}
                 onReplace={(file) => onReplace(attachment.id, file)}

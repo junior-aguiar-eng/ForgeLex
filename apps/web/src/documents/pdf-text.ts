@@ -8,6 +8,7 @@ export interface PdfTextResult {
   filename: string;
   pageCount: number;
   emptyPages: number[];
+  pageTexts: string[];
 }
 
 export async function extractPdfText(file: File, signal?: AbortSignal): Promise<PdfTextResult> {
@@ -76,7 +77,13 @@ export async function extractPdfText(file: File, signal?: AbortSignal): Promise<
           { code: 'PDF_NO_TEXT' },
         );
       signal?.throwIfAborted();
-      return { content: pages.join('\n\n'), filename: `${file.name}.txt`, pageCount: pdf.numPages, emptyPages };
+      return {
+        content: pages.join('\n\n'),
+        filename: `${file.name}.txt`,
+        pageCount: pdf.numPages,
+        emptyPages,
+        pageTexts: pages,
+      };
     })();
     return await Promise.race([
       extraction,

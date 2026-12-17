@@ -12,6 +12,16 @@ import {
 } from './execution-model';
 
 describe('projeção pública do trabalho', () => {
+  it('mostra a causa da interrupção sem perder a exigência de conferência', () => {
+    const state = applyEvent(emptyEvents('run'), {
+      executionId: 'run',
+      sequence: 1,
+      type: 'ERROR',
+      payload: { code: 'RECONCILIATION_REQUIRED', reason: 'TURN_LIMIT_EXCEEDED' },
+    });
+    expect(state.reconciliation).toBe(true);
+    expect(statusText('FAILED', state.error)).toContain('limite de etapas');
+  });
   it('não oferece edição sem permissão atual', () => {
     expect(
       editorLink(

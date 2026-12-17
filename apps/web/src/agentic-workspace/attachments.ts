@@ -24,6 +24,8 @@ export interface Attachment {
   /** Mensagem legível para os estados que não são `done` nem `reading`. */
   message?: string;
   pages?: number;
+  /** Páginas extraídas localmente. Só o texto selecionado entra em attachmentContext. */
+  pdf?: { pages: string[]; empty: number[]; first: number; last: number };
   /** Só em `no-text` de PDF ou imagem, com o OCR ligado: o cliente pode pedir o reconhecimento (U6). */
   canOcr?: boolean;
   /** O texto veio de OCR: pode ter erros, o cliente o confere e pode editá-lo antes de enviar. */
@@ -32,7 +34,7 @@ export interface Attachment {
   ocrProgress?: { page: number; pages: number; fraction: number };
 }
 
-export type AttachmentResult = Pick<Attachment, 'status' | 'text' | 'message' | 'pages' | 'canOcr'>;
+export type AttachmentResult = Pick<Attachment, 'status' | 'text' | 'message' | 'pages' | 'canOcr' | 'pdf'>;
 
 const done = (text: string, pages?: number): AttachmentResult => ({
   status: 'done',
@@ -40,7 +42,10 @@ const done = (text: string, pages?: number): AttachmentResult => ({
   ...(pages ? { pages } : {}),
 });
 
-type TextReader = (file: File, signal?: AbortSignal) => Promise<{ content: string; pageCount?: number }>;
+type TextReader = (
+  file: File,
+  signal?: AbortSignal,
+) => Promise<{ content: string; pageCount?: number; pageTexts?: string[]; emptyPages?: number[] }>;
 
 async function loadPdfReader(): Promise<TextReader> {
   const { extractPdfText } = await import('../documents/pdf-text');
@@ -58,7 +63,7 @@ const DOCX_MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingm
 export async function readAttachment(
   file: File,
   signal?: AbortSignal,
-  pdfReader?: (file: File, signal?: AbortSignal) => Promise<{ content: string; pageCount: number }>,
+  pdfReader?: TextReader,
   docxReader?: TextReader,
 ): Promise<AttachmentResult> {
   const name = file.name.toLowerCase();
@@ -71,7 +76,17 @@ export async function readAttachment(
       const read = pdfReader ?? (await loadPdfReader());
       const result = await read(file, signal);
       const text = result.content.trim();
-      return text ? done(text, result.pageCount) : { status: 'no-text', text: '', message: noTextMessage };
+      if (!text) return { status: 'no-text', text: '', message: noTextMessage };
+      const parsed = done(text, result.pageCount);
+      if (result.pageTexts && result.pageTexts.length > 1) {
+        parsed.pdf = {
+          pages: result.pageTexts,
+          empty: result.emptyPages ?? [],
+          first: 1,
+          last: result.pageTexts.length,
+        };
+      }
+      return parsed;
     }
     if (/\.(txt|md)$/.test(name) || file.type === 'text/plain' || file.type === 'text/markdown') {
       if (file.size > ATTACHMENT_MAX_TEXT_FILE_BYTES) {

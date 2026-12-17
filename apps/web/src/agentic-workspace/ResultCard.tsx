@@ -83,7 +83,9 @@ export function ResultCard({
         <p>
           {proposal
             ? 'Preparei sugestões para sua revisão. A peça continua como estava.'
-            : 'Preparei a minuta para sua revisão.'}
+            : delivery.draftId && delivery.versionId
+              ? 'A minuta foi salva em Peças do caso. Use Salvar para guardar as próximas alterações.'
+              : 'A minuta está nesta conversa. Use Salvar para guardá-la em Peças de um caso.'}
         </p>
         {view.pending.length > 0 && (
           <div className="checkcard">

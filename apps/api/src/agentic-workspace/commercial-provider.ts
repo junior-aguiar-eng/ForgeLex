@@ -5,7 +5,7 @@ import { safeAgentFailure, type AgentFailureDiagnostic } from '@forgelex/agent-c
 import type { AgentProvider } from '@forgelex/agent-core';
 import { MAX_COMMERCIAL_REQUEST_BYTES, type AgenticOwner, type TaskBinding } from '@forgelex/domain';
 import { COMMERCIAL_POLICY, commercialCallUpperBound, type CommercialInferenceService } from '@forgelex/billing-ledger';
-import type { CaseTaskProviderInput } from '@forgelex/legal-workflows';
+import { CASE_TASK_POLICY, type CaseTaskProviderInput } from '@forgelex/legal-workflows';
 import { AGENT_TOOL_NAMES, readBounded, responseUsage, sdkCompatibleSse } from './provider-transport.js';
 
 /** The commercial policy is the single source of truth for the model, its rates and its output ceiling. */
@@ -97,6 +97,16 @@ function createBudgetedOpenAIRuntime(
         parallel_tool_calls: false,
         prompt_cache_options: { mode: 'explicit' },
       });
+      // One tool per round. Another lookup on the last round would leave no turn
+      // for task.submit. The normal schema and source checks still gate acceptance.
+      if (
+        body.tools?.some((tool: { name: string }) => tool.name === 'forgelex_task_submit') &&
+        Array.isArray(body.input) &&
+        body.input.filter((item: { type?: string }) => item?.type === 'function_call_output').length ===
+          CASE_TASK_POLICY.maxTurns - 1
+      ) {
+        body.tool_choice = { type: 'function', name: 'forgelex_task_submit' };
+      }
       const serialized = JSON.stringify(body),
         bytes = Buffer.byteLength(serialized);
       if (bytes > MAX_COMMERCIAL_REQUEST_BYTES) {

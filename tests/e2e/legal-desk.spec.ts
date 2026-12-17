@@ -1,4 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
+import { textPdf } from './fixtures/text-pdf';
 import { expect, test, type Page } from '@playwright/test';
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
@@ -51,6 +52,7 @@ test('salva a peça em novo caso, compara e recupera sem sobrescrever o históri
   await page.getByLabel('Título do documento').fill('Recibo');
   await page.getByLabel('Texto do documento').fill('Recibo sintético de pagamento.');
   await button(page, 'Guardar no caso').click();
+  await expect(page.getByRole('status').filter({ hasText: 'Documento guardado em' })).toBeVisible();
   await button(page, 'Recibo').click();
   await expect(page.getByRole('heading', { name: 'Recibo' })).toBeVisible();
 });
@@ -102,6 +104,272 @@ test('envio exige confirmação e mantém a conversa ao trocar de painel', async
   await button(page, 'Confirmar e enviar').click();
   await expect(page).toHaveURL(/executionId=/);
   await expect(page.getByText(/Trabalho concluído/).first()).toBeVisible({ timeout: 30000 });
+});
+
+test('opções do agente mantêm o seletor compacto à esquerda e a linha clicável', async ({ page }, info) => {
+  await login(page);
+  await page.getByLabel('Pedido ao agente').fill('Preciso de uma minuta. PERGUNTA_MATERIAL');
+  await button(page, 'Enviar pedido').click();
+  await button(page, 'Confirmar e enviar').click();
+  const question = page.getByRole('group', { name: 'Qual a finalidade concreta?' });
+  const option = question.getByRole('radio', { name: 'Organizar informações' });
+  await expect(option).toBeVisible({ timeout: 30000 });
+  for (const width of [1440, 360]) {
+    await page.setViewportSize({ width, height: 850 });
+    await option.scrollIntoViewIfNeeded();
+    await question.screenshot({ path: info.outputPath(`opcoes-${width}.png`) });
+    const bounds = await option.evaluate((radio) => {
+      const mark = radio.getBoundingClientRect();
+      const row = radio.closest('label')!.getBoundingClientRect();
+      const text = radio.nextElementSibling!.getBoundingClientRect();
+      return {
+        size: Math.max(mark.width, mark.height),
+        inset: mark.left - row.left,
+        gap: text.left - mark.right,
+        height: row.height,
+      };
+    });
+    expect(bounds.size).toBeLessThanOrEqual(24);
+    expect(bounds.inset).toBeLessThanOrEqual(20);
+    expect(bounds.gap).toBeGreaterThan(0);
+    expect(bounds.gap).toBeLessThanOrEqual(16);
+    expect(bounds.height).toBeGreaterThanOrEqual(44);
+    const freeText = question.getByRole('textbox', { name: 'Complemento ou outra resposta' });
+    await expect(freeText).toHaveCSS('border-top-style', 'solid');
+    expect(await freeText.evaluate((field) => field.clientWidth / field.closest('label')!.clientWidth)).toBeGreaterThan(
+      0.95,
+    );
+    await question.getByText('Organizar informações', { exact: true }).click();
+    await expect(option).toBeChecked();
+    await option.press('ArrowDown');
+    await expect(question.getByRole('radio', { name: 'Identificar lacunas' })).toBeChecked();
+  }
+});
+
+test('confere anexos extensos até o final e bloqueia excesso em bytes antes de confirmar', async ({ page }) => {
+  await login(page);
+  await page.getByLabel('Pedido ao agente').fill('Analise os comprovantes.');
+  await button(page, 'Materiais do pedido').click();
+  const file = page.getByLabel('Escolher arquivos para anexar', { exact: true });
+  await file.setInputFiles({
+    name: 'autos.txt',
+    mimeType: 'text/plain',
+    buffer: Buffer.from('á'.repeat(60000) + 'Fim dos autos'),
+  });
+  await button(page, 'Abrir o texto do anexo: autos.txt').click();
+  await expect(dialog(page)).toContainText('Fim dos autos');
+  await expect(dialog(page)).toContainText('não cria um documento');
+  await expect(dialog(page).getByRole('alert')).toContainText('112.000 bytes');
+  await button(page, 'Concluir').click();
+  await expect(button(page, 'Enviar pedido')).toBeDisabled();
+  await button(page, 'Materiais do pedido').click();
+  await button(page, 'Remover anexo: autos.txt').click();
+  await file.setInputFiles({
+    name: 'volume.txt',
+    mimeType: 'text/plain',
+    buffer: Buffer.from('Prova. '.repeat(12000) + 'Última folha'),
+  });
+  await button(page, 'Concluir').click();
+  await button(page, 'Enviar pedido').click();
+  const sent = page.waitForRequest((r) => r.method() === 'POST' && r.url().endsWith('/executions'));
+  await button(page, 'Confirmar e enviar').click();
+  expect((await sent).postDataJSON().context.text).toMatch(/Última folha$/);
+});
+
+test('PDF extenso permite escolher páginas sem cortar texto ou omitir páginas ilegíveis em silêncio', async ({
+  page,
+}) => {
+  await login(page);
+  const pedido = page.getByLabel('Pedido ao agente');
+  await pedido.fill('Trecho extenso '.repeat(1100) + 'fim do pedido');
+  await expect(pedido).toHaveValue(/fim do pedido$/);
+  await expect(button(page, 'Enviar pedido')).toBeDisabled();
+  await pedido.fill('Confira os registros do segundo volume.');
+  await button(page, 'Materiais do pedido').click();
+  const pages = Array.from({ length: 100 }, (_, i) =>
+    i === 70
+      ? []
+      : Array.from({ length: 25 }, (_, j) => `Registro da folha ${i + 1} item ${j + 1} com comprovante detalhado.`),
+  );
+  await page
+    .getByLabel('Escolher arquivos para anexar', { exact: true })
+    .setInputFiles({ name: 'volume.pdf', mimeType: 'application/pdf', buffer: textPdf(pages) });
+  await expect(dialog(page).getByRole('alert')).toContainText('100.000', { timeout: 20000 });
+  await expect(dialog(page)).toContainText('Sem texto extraível na página 71');
+  await page.getByLabel('Da página de volume.pdf').fill('71');
+  await page.getByLabel('Até a página de volume.pdf').fill('71');
+  await expect(dialog(page).getByRole('alert')).toContainText('Nenhuma página selecionada');
+  await page.getByLabel('Até a página de volume.pdf').fill('70');
+  await expect(dialog(page).getByRole('alert')).toContainText('intervalo de páginas');
+  await page.getByLabel('Da página de volume.pdf').fill('61');
+  await page.getByLabel('Até a página de volume.pdf').fill('100');
+  await button(page, 'Concluir').click();
+  await button(page, 'Enviar pedido').click();
+  await expect(dialog(page)).toContainText('Páginas 61 a 100 de 100');
+  await dialog(page).screenshot({ path: test.info().outputPath('volume.png') });
+  await page.setViewportSize({ width: 360, height: 800 });
+  expect(await dialog(page).evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  const sent = page.waitForRequest((r) => r.method() === 'POST' && r.url().endsWith('/executions'));
+  await button(page, 'Confirmar e enviar').click();
+  const text = (await sent).postDataJSON().context.text;
+  expect(text).not.toContain('Registro da folha 60 ');
+  expect(text).toContain('Registro da folha 61 item 1');
+  expect(text).toContain('Página 71\n[Sem texto extraível nesta página]');
+  expect(text).toContain('Registro da folha 100 item 25');
+});
+
+test('uma pergunta longa abre no início e preserva a leitura entre os painéis', async ({ page }) => {
+  await login(page);
+  const id = '940ee124-3f9b-4179-90d0-c88578c0a929';
+  const path = '**/api/agentic/executions/' + id;
+  const prompt = 'Qual documento deve ser usado na análise?';
+  const question = {
+    id: 'choice',
+    prompt,
+    reason: 'Documentos disponíveis',
+    version: 1,
+    contextRevision: 1,
+    selection: 'single',
+    options: Array.from({ length: 24 }, (_, i) => ({ id: String(i), label: 'Documento ' + (i + 1) })),
+  };
+  await page.route(path, (route) =>
+    route.fulfill({
+      json: {
+        id,
+        conversationId: id,
+        contextRevision: 1,
+        objective: 'Análise',
+        status: 'WAITING_USER',
+        messages: [{ id: 'a', text: 'Relato extenso. '.repeat(500), createdAt: '2026-01-01' }],
+        question,
+        deliveryIds: [],
+        context: { text: 'Texto', documents: [] },
+        matterId: null,
+      },
+    }),
+  );
+  await page.route(path + '/events?*', (route) =>
+    route.fulfill({
+      contentType: 'text/event-stream',
+      body:
+        'data: ' +
+        JSON.stringify({ executionId: id, sequence: 1, type: 'STATUS', payload: { status: 'WAITING_USER' } }) +
+        '\n\n',
+    }),
+  );
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.goto('/app/trabalho?executionId=' + id);
+  const chat = page.getByRole('region', { name: 'Histórico do agente' });
+  await expect(chat.getByText(prompt, { exact: true })).toBeInViewport();
+  await expect(chat.getByRole('radio', { name: 'Documento 24' })).not.toBeInViewport();
+  await button(page, 'Ir à última atualização').click();
+  await expect(chat.getByRole('radio', { name: 'Documento 24' })).toBeInViewport();
+  expect(await chat.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+});
+
+test('falha mantém histórico, recibo e novo pedido sem reenviar', async ({ page }, info) => {
+  await login(page);
+  const id = '61e91254-b985-4c73-b7f6-231e91f4c523';
+  const path = '**/api/agentic/executions/' + id;
+  const objective = 'Preparar recurso com os documentos selecionados';
+  const posts: string[] = [];
+  page.on('request', (request) => {
+    if (request.method() === 'POST' && request.url().includes('/api/agentic/')) posts.push(request.url());
+  });
+  await page.route('**/api/agentic/actions', (route) =>
+    route.fulfill({ json: { available: true, commercial: true, actions: [] } }),
+  );
+  await page.route('**/api/agentic/commercial/quote', (route) =>
+    route.fulfill({ json: { policyVersion: 'test', availableCents: 2000, maxCostCents: 1150 } }),
+  );
+  await page.route('**/api/agentic/commercial/executions/*/receipt', (route) =>
+    route.fulfill({ json: { status: 'FAILED', reservedCents: 1150, chargedCents: 0, releasedCents: 1150 } }),
+  );
+  const messages = Array.from({ length: 48 }, (_, i) => ({
+    id: String(i),
+    role: 'USER',
+    text: i === 47 ? objective : 'Pedido anterior ' + i,
+    createdAt: new Date(i * 1000).toISOString(),
+  }));
+  await page.route(path, (route) =>
+    route.fulfill({
+      json: {
+        id,
+        conversationId: id,
+        contextRevision: 1,
+        objective,
+        status: 'FAILED',
+        messages,
+        deliveryIds: [],
+        context: { text: 'Material anterior', documents: [] },
+        matterId: null,
+      },
+    }),
+  );
+  const frame = (sequence: number, type: string, payload: object) =>
+    'data: ' + JSON.stringify({ executionId: id, sequence, type, payload }) + '\n\n';
+  await page.route(path + '/events?*', (route) =>
+    route.fulfill({
+      contentType: 'text/event-stream',
+      body:
+        frame(1, 'ERROR', { code: 'RECONCILIATION_REQUIRED', reason: 'TURN_LIMIT_EXCEEDED' }) +
+        frame(2, 'STATUS', { status: 'FAILED' }),
+    }),
+  );
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await page.goto('/app/trabalho?executionId=' + id);
+  const chat = page.getByRole('region', { name: 'Histórico do agente' });
+  await expect(chat.getByRole('alert')).toContainText('limite de etapas');
+  await expect(chat.getByRole('alert')).toBeInViewport();
+  await expect(chat).not.toContainText('serviço está indisponível');
+  await expect(chat).toContainText(objective);
+  await expect(button(page, 'Continuar trabalho')).toHaveCount(0);
+  await expect(page.getByLabel('Pedido ao agente')).toBeVisible();
+  expect(await chat.evaluate((el) => el.clientWidth / el.parentElement!.clientWidth)).toBeGreaterThan(0.85);
+  await page.getByText('Custo deste trabalho', { exact: true }).click();
+  await expect(chat).toContainText('Liberado');
+  await expect(chat.getByText('Liberado')).toBeInViewport();
+  await page.screenshot({ path: info.outputPath('recuperacao.png') });
+  await chat.evaluate((el) => {
+    el.scrollTop = 150;
+  });
+  await expect(button(page, 'Ir à última atualização')).toBeVisible();
+  await button(page, 'Versões').click();
+  await button(page, 'Agente').click();
+  expect(await chat.evaluate((el) => el.scrollTop)).toBeCloseTo(150, 0);
+  await button(page, 'Ir à última atualização').click();
+  await expect(chat.getByRole('alert')).toBeInViewport();
+  await page.reload();
+  await expect(chat.getByRole('alert')).toContainText('limite de etapas');
+  await page.getByLabel('Pedido ao agente').fill('Outro pedido');
+  await button(page, 'Enviar pedido').click();
+  await expect(dialog(page)).toContainText('novo pedido');
+  expect(posts).toEqual([]);
+  await page.route('**/api/agentic/commercial/executions', (route) =>
+    route.fulfill({ status: 503, json: { error: 'EXECUTION_UNAVAILABLE' } }),
+  );
+  const pending = page.waitForRequest((r) => r.method() === 'POST' && r.url().endsWith('/commercial/executions'));
+  await button(page, 'Iniciar trabalho').click();
+  const body = (await pending).postDataJSON();
+  expect(body.conversationId).toBeUndefined();
+  expect(body.context.text).toBe('Outro pedido');
+  await expect(page.getByLabel('Pedido ao agente')).toHaveValue('Outro pedido');
+  expect(posts).toHaveLength(1);
+});
+
+test('indisponibilidade inicial permite recarregar a Mesa sem iniciar trabalho', async ({ page }) => {
+  await page.route('**/api/agentic/actions', (route) =>
+    route.fulfill({ status: 503, json: { error: 'EXECUTION_UNAVAILABLE' } }),
+  );
+  await page.goto('/entrar');
+  await page.getByLabel('E-mail').fill('mesa@forgelex.test');
+  await page.getByRole('textbox', { name: 'Senha', exact: true }).fill('senha-sintetica');
+  await button(page, 'Entrar').click();
+  await expect(button(page, 'Recarregar Mesa')).toBeVisible();
+  await page.unroute('**/api/agentic/actions');
+  await button(page, 'Recarregar Mesa').click();
+  await expect(page.getByLabel('Pedido ao agente')).toBeVisible();
+  await expect(page.getByRole('alert')).toHaveCount(0);
 });
 
 test('painéis responsivos, teclado e acessibilidade', async ({ page }) => {

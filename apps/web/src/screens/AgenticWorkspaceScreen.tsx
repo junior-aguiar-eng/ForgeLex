@@ -42,6 +42,9 @@ export interface AgentSession {
   busy: boolean;
   available: boolean;
   compose: boolean;
+  independent: boolean;
+  reviewing: boolean;
+  problem: string;
   landing: boolean;
   conversation: ReactNode;
   run?: Execution;
@@ -149,7 +152,8 @@ export function AgenticWorkspaceScreen({
     command = useRef<{ hash: string; key: string }>(),
     mounted = useRef(true);
   const submittedRun = useRef<string>();
-  const events = useExecutionEvents(client, id);
+  const [readAttempt, setReadAttempt] = useState(0);
+  const events = useExecutionEvents(client, id, readAttempt);
   const denied = /ACCESS_REVOKED|UNAUTHENTICATED|NOT_FOUND/.test(error || events.error);
   const titles = useDocumentTitles(run?.matterId ?? null, Boolean(run) && !denied && !panel);
   const changeId = useCallback(
@@ -193,7 +197,7 @@ export function AgenticWorkspaceScreen({
     return () => {
       active = false;
     };
-  }, [client, authStatus, fail, onDeskEditorialAvailability]);
+  }, [client, authStatus, fail, onDeskEditorialAvailability, readAttempt]);
   const [pastDeliveries, setPastDeliveries] = useState<{ delivery: Delivery; createdAt: string }[]>([]);
   const transcript = useRef<HTMLDivElement>(null);
   const historyLoaded = useRef('');
@@ -265,7 +269,7 @@ export function AgenticWorkspaceScreen({
   }, [client, id, changeId, fail]);
   useEffect(() => {
     void refresh();
-  }, [refresh, events.cursor]);
+  }, [refresh, events.cursor, readAttempt]);
   const invoke = async (kind: string, body: unknown, fn: (key: string) => Promise<Execution>) => {
     if (busy) return;
     const hash = JSON.stringify({ kind, id, body });
@@ -352,7 +356,9 @@ export function AgenticWorkspaceScreen({
     onNew: newWork,
   });
 
-  const shownError = error || events.error;
+  const shownError = error || (events.executionId === id ? events.error : '');
+  const interrupted = currentStatus === 'FAILED' || currentStatus === 'CANCELLED';
+  const reconciliation = events.executionId === id && events.reconciliation;
   const results = useMemo(
     () => deliveries.map((delivery) => ({ delivery, view: presentDelivery(delivery.delivery) })),
     [deliveries],
@@ -401,15 +407,40 @@ export function AgenticWorkspaceScreen({
         }
       />
     );
+  const failureMessage = statusText('FAILED', shownError);
   const notices = (
     <>
-      {shownError && (
-        <p role="alert" className="break-words rounded-xl border border-amber-300 bg-amber-50 p-4">
-          {statusText('FAILED', shownError)}{' '}
-          {!shownError.match(
-            /ACCESS|BUDGET|BALANCE|FUNDS|NOT_FOUND|APPROVED_|ATTACHMENT_TOO_LARGE|ALREADY_ANALYZED|COMMERCIAL_(DAILY|MONTHLY|EXECUTION_ACTIVE|POLICY)/,
-          ) && 'O serviço está indisponível. Seu pedido permanece nesta tela.'}
-        </p>
+      {panel && !denied && (shownError || currentStatus === 'FAILED') ? (
+        <div role="alert" className="work-error" data-chat-update>
+          <p>{failureMessage}</p>
+          {reconciliation && (
+            <p>
+              {shownError !== 'RECONCILIATION_REQUIRED' && 'Esta execução precisa de conferência. '}Não haverá reenvio
+              automático.
+            </p>
+          )}
+          {(closedPilot === undefined || (id && !run) || shownError === 'EXECUTION_UNAVAILABLE') && (
+            <button
+              className="outline"
+              disabled={busy}
+              onClick={() => {
+                setError('');
+                setReadAttempt((value) => value + 1);
+              }}
+            >
+              Recarregar Mesa
+            </button>
+          )}
+        </div>
+      ) : (
+        shownError && (
+          <p role="alert" className="break-words rounded-xl border border-amber-300 bg-amber-50 p-4">
+            {statusText('FAILED', shownError)}{' '}
+            {!shownError.match(
+              /ACCESS|BUDGET|BALANCE|FUNDS|NOT_FOUND|APPROVED_|ATTACHMENT_TOO_LARGE|ALREADY_ANALYZED|COMMERCIAL_|TASK_CONTEXT_LIMIT|TURN_LIMIT_EXCEEDED|RECONCILIATION_REQUIRED/,
+            ) && 'O serviço está indisponível. Seu pedido permanece nesta tela.'}
+          </p>
+        )
       )}
       {closedPilot && (
         <ClosedPilotPanel
@@ -474,7 +505,8 @@ export function AgenticWorkspaceScreen({
           onCancel={() => void invoke('cancel', {}, (key) => client.cancel(run.id, key))}
         />
       )}
-      {events.reconciliation && (
+      {panel && notices}
+      {!panel && reconciliation && (
         <p role="status">
           O trabalho precisa de conferência antes de outra tentativa. O consumo eventualmente ocorrido não é repetido
           automaticamente.
@@ -519,7 +551,8 @@ export function AgenticWorkspaceScreen({
         ['FAILED', 'CANCELLED'].includes(currentStatus) &&
         !reevaluate &&
         !denied &&
-        !events.reconciliation && (
+        !reconciliation &&
+        (!panel || events.status === currentStatus) && (
           <button
             className="btn-primary min-h-11"
             disabled={busy || Boolean(paidCommand)}
@@ -543,18 +576,22 @@ export function AgenticWorkspaceScreen({
   );
   if (panel) {
     const waiting = Boolean(guidance.id && (!guidance.state || guidance.state.question || guidanceField));
+    const independent = Boolean(run && run.id === id && interrupted && !reevaluate && !denied && !closedPilot);
     return panel.render({
       client,
       commercial,
       busy: busy || Boolean(paidCommand) || guidance.busy,
       available: isActiveSurface && available,
-      compose: closedPilot === false && ((landing && !waiting) || canFollowUp),
+      compose: closedPilot === false && !denied && ((landing && !waiting) || canFollowUp || independent),
+      independent,
+      reviewing: Boolean(paidCommand),
+      problem: shownError,
       landing: landing && !guidance.id && closedPilot === false,
       conversation: (
         <>
-          {notices}
+          {(!run || denied) && notices}
           {guide}
-          {conversation}
+          {!denied && conversation}
           {paidBar('start')}
         </>
       ),

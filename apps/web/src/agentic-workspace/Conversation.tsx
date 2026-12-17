@@ -90,7 +90,10 @@ export function Conversation({
           );
         })}
       {question && (
-        <div className="mr-auto max-w-full rounded-2xl rounded-bl-sm border border-champagne-border bg-white p-5 shadow-card">
+        <div
+          data-chat-update
+          className="mr-auto max-w-full rounded-2xl rounded-bl-sm border border-champagne-border bg-white p-5 shadow-card"
+        >
           <QuestionOptions
             key={`${question.id}:${question.version}:${question.contextRevision}`}
             question={question}
