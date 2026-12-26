@@ -199,5 +199,26 @@ export function useAttachments(reader: typeof readAttachment = readAttachment) {
     [commit],
   );
 
-  return { items, notice, add, replace, remove, clear, recognize, cancelRecognize, edit };
+  const selectPages = (id: string, first: number, last: number) => {
+    commit(
+      current.current.map((item) => {
+        if (item.id !== id || !item.pdf) return item;
+        const { pages, empty } = item.pdf;
+        const valid =
+          Number.isInteger(first) && Number.isInteger(last) && first >= 1 && first <= last && last <= pages.length;
+        const readable = valid && empty.filter((n) => n >= first && n <= last).length < last - first + 1;
+        return {
+          ...item,
+          pdf: { ...item.pdf, first, last },
+          text: readable ? pages.slice(first - 1, last).join('\n\n') : '',
+          message: !valid
+            ? 'Confira o intervalo de páginas.'
+            : !readable
+              ? 'Nenhuma página selecionada tem texto extraível.'
+              : undefined,
+        };
+      }),
+    );
+  };
+  return { items, notice, add, replace, remove, clear, recognize, cancelRecognize, edit, selectPages };
 }

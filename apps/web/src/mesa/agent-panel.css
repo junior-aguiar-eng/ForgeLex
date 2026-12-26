@@ -10,7 +10,77 @@
   font: inherit;
 }
 .mesa .agent-chat p.question {
-  margin: 0 0 1.5em auto;
+  width: fit-content;
+  margin: 0 0 0 auto;
+  padding: 10px 14px;
+}
+.mesa .agent-chat > :not(.sr) + * {
+  margin-top: 16px;
+}
+.mesa .agent-chat .work-error,
+.mesa .material-limit {
+  padding: 12px 16px;
+  border: 1px solid rgb(var(--fl-mesa-check-line));
+  border-radius: 12px;
+  background: rgb(var(--fl-mesa-check-card));
+  color: rgb(var(--fl-mesa-check-ink));
+}
+.mesa .work-error p + p,
+.mesa .work-error button {
+  margin-top: 6px;
+}
+.mesa .recovery-hint {
+  display: block;
+  color: var(--fl-mesa-muted);
+  margin: 6px 0;
+}
+.mesa .jump-only {
+  position: relative;
+}
+.mesa .jump-only .jump {
+  bottom: 8px;
+  border-radius: 50%;
+  padding: 0;
+}
+.mesa .dialogin pre {
+  overflow-wrap: anywhere;
+}
+.mesa .dialogin details p.whitespace-pre-wrap {
+  max-height: 32dvh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.mesa .page-range {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.mesa .page-range label:has(input[type='number']) {
+  display: flex;
+  font-size: 0.9em;
+  margin: 0;
+}
+.mesa .page-range input[type='number'] {
+  width: 5.5em;
+  padding: 4px 8px;
+  margin: 0;
+}
+.mesa .dialogin .question {
+  max-height: 30dvh;
+  overflow: auto;
+}
+.mesa .agent-chat fieldset label:has(> textarea) {
+  display: block;
+}
+.mesa .agent-chat fieldset textarea {
+  margin: 8px 0 0;
+  padding: 10px 12px;
+  border: 1px solid rgb(var(--fl-mesa-input-line));
+  border-radius: 8px;
+}
+.mesa .agent-chat input[type='radio']:focus-visible {
+  border-radius: 50%;
+  outline-offset: 2px;
 }
 .mesa .agent-chat .btn-primary,
 .mesa .dialogin .btn-primary {
@@ -40,14 +110,6 @@
 }
 .mesa .bottom textarea {
   max-height: 25dvh;
-}
-.mesa .bottom .jump {
-  position: sticky;
-  margin: auto;
-  top: 0;
-  bottom: auto;
-  left: auto;
-  transform: none;
 }
 .mesa .agent-checks .item span,
 .mesa .agent-checks .checks button span:not(.number) {

@@ -1,8 +1,33 @@
 # Progresso do ForgeLex
 
-**16/12/2026 · Materiais do pedido na Mesa jurídica 21.2.6**
+**16/12/2026 · Conversas, recuperação e documentos extensos na Mesa jurídica**
 
 ## Ponto de retomada
+
+A [PR #244](https://github.com/junior-aguiar-eng/ForgeLex/pull/244) parte de `80de4a5` (#243).
+Boni pediu que as correções ficassem na mesma PR, sem integração nem publicação até sua revisão.
+
+O registro de produção indicou `TURN_LIMIT_EXCEEDED` após uma pergunta. A Mesa exibia indisponibilidade
+genérica e ocultava o campo de pedido. A PR usa a última rodada da sequência de ferramentas para solicitar
+`task.submit`, com as validações e os limites existentes. A mensagem específica depende do motivo gravado
+em novas execuções. O histórico anterior não foi reescrito. Uma nova conversa exige confirmação própria.
+
+A conversa usa o espaço livre na ausência de peça, preserva a leitura ao alternar painéis e distingue
+o texto do anexo, o documento guardado no caso e a versão da peça. A conferência verifica o contexto escrito
+por caracteres e bytes. O teste com PDF sintético de 100 páginas seleciona 61–100 e sinaliza a página 71
+sem texto. A seleção é feita após a extração local e não altera os limites de leitura ou do provedor.
+
+Passaram os 12 cenários da Mesa no Chromium com dados sintéticos. Nenhum pedido real foi repetido. A qualidade
+de uma peça extensa com o provedor real continua pendente na etapa 22.
+
+### Ajuste inicial das respostas
+
+Os seletores de resposta única usam o mesmo tamanho das caixas de seleção. O campo de resposta livre
+fica abaixo do rótulo. A regressão em
+`tests/e2e/legal-desk.spec.ts` reproduziu o seletor com 453 px de largura antes da correção.
+As opções foram conferidas em 1440 e 360 px.
+
+## Histórico da #243
 
 A #242 foi publicada em 16/12 às 22h43 UTC. A API e o encerramento receberam 100% do tráfego em
 `61167a6-2400dc8a`, com a nova Mesa, tema gelo e marca oficial. A conferência em leitura da etapa 20

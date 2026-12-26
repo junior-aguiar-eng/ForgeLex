@@ -100,9 +100,13 @@ export class ExecutionWorker {
           failureCode: code,
         });
       const cause = error instanceof CaseTaskExecutionError ? (error.diagnostic.failureCode ?? reason) : reason;
-      const contextLimit =
-        cause === 'TASK_CONTEXT_LIMIT' || cause === 'COMMERCIAL_REQUEST_TOO_LARGE' ? cause : undefined;
-      await this.service.failLease(lease, code, contextLimit).catch(() => undefined);
+      const limit =
+        reason === 'TURN_LIMIT_EXCEEDED'
+          ? reason
+          : cause === 'TASK_CONTEXT_LIMIT' || cause === 'COMMERCIAL_REQUEST_TOO_LARGE'
+            ? cause
+            : undefined;
+      await this.service.failLease(lease, code, limit).catch(() => undefined);
     } finally {
       clearInterval(timer);
       if (deadline) clearTimeout(deadline);

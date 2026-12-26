@@ -11,7 +11,12 @@ const codes = z.enum([
   'CONTEXT_CHANGED',
   'BUDGET_EXHAUSTED',
 ]);
-const failureReasons = z.enum(['BUDGET_EXHAUSTED', 'TASK_CONTEXT_LIMIT', 'COMMERCIAL_REQUEST_TOO_LARGE']);
+const failureReasons = z.enum([
+  'BUDGET_EXHAUSTED',
+  'TASK_CONTEXT_LIMIT',
+  'COMMERCIAL_REQUEST_TOO_LARGE',
+  'TURN_LIMIT_EXCEEDED',
+]);
 export type ExecutionFailureReason = z.infer<typeof failureReasons>;
 export interface AuthorizedEventContext {
   executionId: string;

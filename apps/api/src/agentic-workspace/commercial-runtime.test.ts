@@ -823,6 +823,30 @@ it('reordered request keys replay the admitted execution; changed input cannot c
     releasedCents: 0,
   });
 });
+it('explica o limite de turnos sem liberar nova tentativa da etapa pendente', async () => {
+  const f = await fixture();
+  const run = await f.commercial.start(owner, 'turn-limit', input);
+  const worker = new ExecutionWorker(f.commercial.service, {
+    next: () => ({
+      callId: 'limited',
+      run: async () => {
+        throw new Error('TURN_LIMIT_EXCEEDED');
+      },
+    }),
+  });
+  await worker.runOnce();
+  const { events } = await f.commercial.service.listClientEvents(owner, run.id, 0);
+  expect(events.find((event) => event.type === 'ERROR')?.payload).toEqual({
+    code: 'RECONCILIATION_REQUIRED',
+    reason: 'TURN_LIMIT_EXCEEDED',
+  });
+  expect(await f.commercial.finance.getReceipt(owner, run.id)).toMatchObject({
+    status: 'FAILED',
+    chargedCents: 0,
+    releasedCents: 1150,
+  });
+  expect(await worker.runOnce()).toBe(false);
+});
 it('active work deadline aborts an in-flight step and releases its no-delivery reservation', async () => {
   const f = await fixture();
   const run = await f.commercial.start(owner, 'timeout', input);

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { attachmentDocumentInput, readAttachment, type CaseDocumentInput } from '../agentic-workspace/attachments';
 
-export function CaseDocumentForm({ onSave }: { onSave(input: CaseDocumentInput): void }) {
+export function CaseDocumentForm({ onSave, caseTitle }: { onSave(input: CaseDocumentInput): void; caseTitle: string }) {
   const [title, setTitle] = useState('');
   const [filename, setFilename] = useState('');
   const [content, setContent] = useState('');
@@ -39,7 +39,10 @@ export function CaseDocumentForm({ onSave }: { onSave(input: CaseDocumentInput):
 
   return (
     <>
-      <p>Guarde apenas o texto extraído. O original não será armazenado. Isso não envia um pedido.</p>
+      <p>
+        Ao confirmar, o texto ficará em <strong>{caseTitle} → Documentos</strong>. O original fica no seu dispositivo.
+        Para enviar o texto ao agente, selecione-o em Materiais.
+      </p>
       <label>
         Importar arquivo
         <input

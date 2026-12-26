@@ -46,6 +46,7 @@ export interface CaseNavigationProps {
   onShowPiece(): void;
   onProfile(): void;
   onRefresh(): void;
+  onDocumentSaved(caseTitle: string): void;
   onBind(matterId: string): void;
   onDocument(id: string): void;
 }
@@ -79,7 +80,19 @@ export function CaseNavigation(props: CaseNavigationProps) {
         {show && (
           <div className="tree">
             {items}
-            {!count && !data.loading && !(label === 'Documentos' && matter) && <small>Sem itens ativos</small>}
+            {!count && !data.loading && !data.error && (
+              <small>
+                {label === 'Documentos'
+                  ? matter
+                    ? 'Guarde aqui o texto que deseja reutilizar neste caso.'
+                    : 'Abra ou crie um caso para guardar documentos. Anexos do pedido ficam na conversa.'
+                  : label === 'Peças'
+                    ? 'Use Salvar na peça para guardar uma versão no caso.'
+                    : label === 'Conversas'
+                      ? 'Os pedidos enviados ficam em Recentes.'
+                      : 'Sem fontes salvas neste caso.'}
+              </small>
+            )}
           </div>
         )}
       </div>
@@ -125,7 +138,10 @@ export function CaseNavigation(props: CaseNavigationProps) {
               {localPiece && (
                 <button className="selected" aria-current="true" onClick={() => props.onShowPiece()}>
                   <FileText />
-                  {props.title}
+                  <span>
+                    {props.title}
+                    <small>Não salva no caso</small>
+                  </span>
                 </button>
               )}
               {pieces.map((piece) => {

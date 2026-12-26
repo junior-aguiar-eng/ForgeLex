@@ -107,6 +107,66 @@ function fixture({ stop = true, incomplete = false, reject = false, rejectResult
   return { run, finance, transport, submit };
 }
 
+it('reserva a última rodada para a entrega validada, sem outra consulta ou cobrança adicional', async () => {
+  const registry = new ToolRegistry();
+  const read = vi.fn(async () => ({ success: true, data: { accepted: true } }));
+  const submit = vi.fn(async () => ({ success: true, data: { accepted: true } }));
+  for (const [name, execute] of [
+    ['task.get_sources', read],
+    ['task.submit', submit],
+  ] as const)
+    registry.register({
+      name,
+      execute,
+      impactLevel: 'L0_OBSERVATION',
+      description: 'Synthetic tool',
+      inputSchema: z.object({ value: z.string() }),
+      outputSchema: z.object({ accepted: z.boolean() }),
+    });
+  const owner = { tenantId: 't', userId: 'u' };
+  const authorizeCall = vi.fn(async () => ({ shouldExecute: true }));
+  const settleCall = vi.fn(async () => ({ status: 'SETTLED' }));
+  const choices: unknown[] = [];
+  const runtime = createCommercialOpenAIRuntime({
+    apiKey: 'synthetic-only',
+    assertContext: async () => owner,
+    finance: { authorizeCall, settleCall } as any,
+    recordCall: async () => {},
+    transport: async (_url, init) => {
+      const choice = JSON.parse(String(init?.body)).tool_choice;
+      choices.push(choice);
+      return response([
+        {
+          type: 'function_call',
+          id: 'f' + choices.length,
+          call_id: 'c' + choices.length,
+          name: choice?.name ?? 'forgelex_task_get_sources',
+          status: 'completed',
+          arguments: '{"value":"synthetic"}',
+        },
+      ]);
+    },
+  });
+  const provider = runtime.createProvider({ binding: { executionId: 'e' }, registry, role: 'legal-researcher' } as any);
+  const events = [];
+  for await (const event of provider.run({
+    sessionId: 'session',
+    ...owner,
+    prompt: 'Synthetic',
+    tools: registry.list(),
+    maxTurns: 6,
+    finishOnTools: ['task.submit'],
+    abortSignal: new AbortController().signal,
+  }))
+    events.push(event);
+  expect(choices.at(-1)).toEqual({ type: 'function', name: 'forgelex_task_submit' });
+  expect(read).toHaveBeenCalledTimes(5);
+  expect(submit).toHaveBeenCalledOnce();
+  expect(authorizeCall).toHaveBeenCalledTimes(6);
+  expect(settleCall).toHaveBeenCalledTimes(6);
+  expect(events.some((e) => e.type === 'lifecycle:completed')).toBe(true);
+});
+
 it('finishes after a validated handoff without reserving an unnecessary confirmation call', async () => {
   const f = fixture();
   const events = await f.run();

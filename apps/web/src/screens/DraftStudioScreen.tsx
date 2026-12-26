@@ -553,6 +553,7 @@ export const DraftStudioScreen: React.FC<{ renderMesa?: (draft: MesaDraft) => Re
       dirty: dirty || loadingSelection || caseUnavailable || contextChanged,
       loadingSelection,
       deliveryId: importedDelivery?.id,
+      localText: renderMesa && !selectedMatterId ? localSnapshot.current : undefined,
       canOpenDelivery: attached => !loadingSelection && (!dirty || (attached && submittedLocalSnapshot.current === localSnapshot.current)),
       editSelection: !dirty && editSelection?.versionId === versionId ? editSelection : undefined,
       clearEditSelection: () => setEditSelection(undefined),
