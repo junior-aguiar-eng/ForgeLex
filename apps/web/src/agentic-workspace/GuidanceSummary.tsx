@@ -37,7 +37,7 @@ export function GuidanceSummary({
           type="button"
           disabled={disabled}
           onClick={onLeave}
-          className="min-h-11 rounded-lg px-2 text-sm font-medium text-cognac-800 hover:bg-cognac-100"
+          className="min-h-11 rounded-lg px-2 text-sm font-medium text-accent-strong hover:bg-accent-soft"
         >
           Voltar ao pedido livre
         </button>
@@ -55,51 +55,51 @@ export function GuidanceSummary({
       }}
     >
       <div className="flex min-h-11 items-center gap-2">
-        <p className="min-w-0 break-words py-2 text-sm leading-snug text-stone-700">{labels.join(' · ')}</p>
+        <p className="min-w-0 break-words py-2 text-sm leading-snug text-ink-soft">{labels.join(' · ')}</p>
         <button
           ref={toggle}
           type="button"
           disabled={disabled}
           aria-expanded={expanded}
           aria-controls={list}
-          className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-cognac-800 hover:bg-cognac-100"
+          className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-accent-strong hover:bg-accent-soft"
           onClick={() => setExpanded((value) => !value)}
         >
           <Pencil size={15} aria-hidden="true" /> Alterar
         </button>
       </div>
       {structureLine && (
-        <p role="note" className="pb-1 text-xs leading-snug text-stone-700">
+        <p role="note" className="pb-1 text-xs leading-snug text-ink-soft">
           {structureLine}
         </p>
       )}
       {supportNote && (
-        <p role="note" className="pb-2 text-xs leading-snug text-stone-700">
+        <p role="note" className="pb-2 text-xs leading-snug text-ink-soft">
           {supportNote}
         </p>
       )}
-      <div id={list} hidden={!expanded} className="max-w-sm border-l border-stone-200 pl-2">
+      <div id={list} hidden={!expanded} className="max-w-sm border-l border-line-subtle pl-2">
         {fields.map((field) => (
           <button
             key={field}
             type="button"
             disabled={disabled}
             aria-label={`Alterar ${guidanceLabels[field].toLowerCase()}`}
-            className="flex min-h-11 w-full items-center justify-between gap-3 rounded-lg px-2 text-left text-sm hover:bg-ivory-200"
+            className="flex min-h-11 w-full items-center justify-between gap-3 rounded-lg px-2 text-left text-sm hover:bg-canvas-deep"
             onClick={() => {
               setExpanded(false);
               onEdit(field);
             }}
           >
-            <span className="font-medium text-stone-800">{guidanceLabels[field]}</span>
-            <span className="min-w-0 break-words text-right text-stone-600">{guidanceDecisionText(state, field)}</span>
+            <span className="font-medium text-ink-soft">{guidanceLabels[field]}</span>
+            <span className="min-w-0 break-words text-right text-muted">{guidanceDecisionText(state, field)}</span>
           </button>
         ))}
         <button
           type="button"
           disabled={disabled}
           onClick={onLeave}
-          className="min-h-11 rounded-lg px-2 text-sm font-medium text-cognac-800 hover:bg-cognac-100"
+          className="min-h-11 rounded-lg px-2 text-sm font-medium text-accent-strong hover:bg-accent-soft"
         >
           Voltar ao pedido livre
         </button>

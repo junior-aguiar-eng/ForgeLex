@@ -155,7 +155,7 @@ export function ConversationHistoryView({
     <>
       {enabled && container && createPortal(<RecentConversations {...props} expanded />, container)}
       {enabled && !ice && (
-        <button type="button" onClick={() => history.setOpen(true)} className="text-sm text-stone-600 lg:hidden">
+        <button type="button" onClick={() => history.setOpen(true)} className="text-sm text-muted lg:hidden">
           Conversas
         </button>
       )}
@@ -177,7 +177,7 @@ export function ConversationHistoryView({
       )}
       {history.error && <p role="alert">{history.error}</p>}
       {history.notice && (
-        <p role="status" className="text-sm text-stone-700">
+        <p role="status" className="text-sm text-ink-soft">
           {history.notice}
         </p>
       )}

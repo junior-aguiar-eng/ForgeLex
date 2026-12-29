@@ -42,7 +42,7 @@ export function DeskShell({
             id="desk-conversations"
             aria-label="Histórico de conversas"
             ref={historyRef}
-            className={`${historyCollapsed ? 'hidden' : open ? 'hidden xl:block' : 'hidden lg:block'} min-w-0 border-r border-stone-200 bg-stone-50/60 px-3 py-5 lg:h-[calc(100dvh-8rem)] lg:overflow-y-auto`}
+            className={`${historyCollapsed ? 'hidden' : open ? 'hidden xl:block' : 'hidden lg:block'} min-w-0 border-r border-line-subtle bg-surface-muted/60 px-3 py-5 lg:h-[calc(100dvh-8rem)] lg:overflow-y-auto`}
           />
         )}
         <div
@@ -55,7 +55,7 @@ export function DeskShell({
           {piece && (
             <div
               style={!open ? { display: 'none' } : undefined}
-              className={`${mobile === 'chat' ? 'hidden lg:block' : ''} min-w-0 border-l border-stone-200 lg:sticky lg:top-0 lg:self-start`}
+              className={`${mobile === 'chat' ? 'hidden lg:block' : ''} min-w-0 border-l border-line-subtle lg:sticky lg:top-0 lg:self-start`}
             >
               {piece}
             </div>

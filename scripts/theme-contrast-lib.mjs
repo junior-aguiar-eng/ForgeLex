@@ -102,9 +102,12 @@ const SEMANTIC = [
   'ok-tint',
   'warn',
   'danger',
-  'champagne-light',
-  'champagne-border',
-  'champagne-border-subtle',
+  'line',
+  'line-faint',
+  'line-subtle',
+  'line-muted',
+  'line-control',
+  'accent-line',
 ];
 const COLOR_NAME = new RegExp(`^(?:white|black|[a-z]+-\\d{2,3}|${SEMANTIC.join('|')})$`);
 const COLOR_TOKEN = /^(text|bg)-([a-z0-9-]+?)(?:\/(\d{1,3}))?$/;

@@ -8,7 +8,7 @@ import { CitationChecks } from '../components/CitationChecks';
 export type SideTab = 'sources' | 'pending' | 'context';
 
 const tab = (on: boolean) =>
-  `min-h-11 rounded-lg border px-3 text-sm font-medium ${on ? 'border-cognac-600 bg-cognac-100 text-cognac-900' : 'border-transparent text-stone-700 hover:bg-ivory-100'}`;
+  `min-h-11 rounded-lg border px-3 text-sm font-medium ${on ? 'border-accent bg-accent-soft text-accent-strong' : 'border-transparent text-ink-soft hover:bg-canvas'}`;
 
 function sourceNote(s: PresentedSource): string {
   if (s.kind === 'AUTHORITY')
@@ -45,16 +45,16 @@ export function SourceCard({
   return (
     <li
       data-source-number={source.n}
-      className={`space-y-1 rounded-xl bg-white p-4 ${active ? 'border-2 border-cognac-600' : 'border border-champagne-border'}`}
+      className={`space-y-1 rounded-xl bg-white p-4 ${active ? 'border-2 border-accent' : 'border border-line'}`}
     >
-      <p className="text-sm text-stone-600">
+      <p className="text-sm text-muted">
         Fonte {source.n} · {source.label}
       </p>
-      {title && <p className="break-words font-semibold text-stone-900">{title}</p>}
-      {note && <p className="text-sm text-stone-700">{note}</p>}
+      {title && <p className="break-words font-semibold text-ink">{title}</p>}
+      {note && <p className="text-sm text-ink-soft">{note}</p>}
       {source.kind === 'AUTHORITY' && <CitationChecks />}
       {source.source.approvedItem && (
-        <div className="space-y-3 text-sm text-stone-700">
+        <div className="space-y-3 text-sm text-ink-soft">
           <p>{source.source.approvedItem.text}</p>
           <p>
             {source.source.approvedItem.status === 'DISPUTED'
@@ -64,7 +64,7 @@ export function SourceCard({
                 : 'Prova registrada no caso.'}
           </p>
           {source.source.approvedItem.sources.map((ref, i) => (
-            <blockquote key={i} className="border-l-2 border-cognac-300 pl-3">
+            <blockquote key={i} className="border-l-2 border-accent-line pl-3">
               {ref.relation === 'CONTRADICTS' && <span>Trecho contrário ao relato: </span>}“{ref.quote}”
               {matterId && (
                 <button
@@ -82,7 +82,7 @@ export function SourceCard({
       )}
       {typeof link === 'string' ? (
         <a
-          className="inline-flex min-h-11 items-center text-cognac-700 underline"
+          className="inline-flex min-h-11 items-center text-accent-strong underline"
           href={link}
           target="_blank"
           rel="noopener noreferrer"
@@ -90,7 +90,7 @@ export function SourceCard({
           Abrir fonte externa
         </a>
       ) : link ? (
-        <button className="min-h-11 text-cognac-700 underline" onClick={() => onRead(link)}>
+        <button className="min-h-11 text-accent-strong underline" onClick={() => onRead(link)}>
           Abrir documento
         </button>
       ) : null}
@@ -136,7 +136,7 @@ export function SideTable({
     <aside
       ref={ref}
       aria-label="Mesa lateral"
-      className="min-w-0 space-y-4 rounded-2xl border border-champagne-border bg-ivory-50 p-4 lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto"
+      className="min-w-0 space-y-4 rounded-2xl border border-line bg-surface-muted p-4 lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto"
     >
       <div className="flex items-center gap-2">
         <div role="group" aria-label="Seções da mesa lateral" className="flex flex-1 flex-wrap gap-1">
@@ -168,7 +168,7 @@ export function SideTable({
         </div>
         <button
           aria-label="Fechar mesa lateral"
-          className="min-h-11 min-w-11 rounded-lg text-xl text-stone-800"
+          className="min-h-11 min-w-11 rounded-lg text-xl text-ink-soft"
           onClick={onClose}
         >
           ×
@@ -190,7 +190,7 @@ export function SideTable({
             ))}
           </ul>
         ) : (
-          <p className="text-sm text-stone-700">Este resultado não cita fontes.</p>
+          <p className="text-sm text-ink-soft">Este resultado não cita fontes.</p>
         ))}
 
       {current === 'pending' && (
@@ -198,20 +198,15 @@ export function SideTable({
           {view?.pending.length ? (
             <ul className="space-y-3">
               {view.pending.map((point) => (
-                <li
-                  key={point}
-                  className="break-words rounded-xl border border-champagne-border bg-white p-4 text-stone-900"
-                >
+                <li key={point} className="break-words rounded-xl border border-line bg-white p-4 text-ink">
                   {point}
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="text-sm text-stone-700">Nenhum ponto adicional foi apontado.</p>
+            <p className="text-sm text-ink-soft">Nenhum ponto adicional foi apontado.</p>
           )}
-          <p className="text-sm text-stone-600">
-            Este resultado é preliminar e exige a sua revisão antes de qualquer uso.
-          </p>
+          <p className="text-sm text-muted">Este resultado é preliminar e exige a sua revisão antes de qualquer uso.</p>
         </div>
       )}
 
@@ -221,7 +216,7 @@ export function SideTable({
           <p className="whitespace-pre-wrap">{context.text || 'Sem texto adicional.'}</p>
           {context.draft && matterId && (
             <a
-              className="inline-flex min-h-11 items-center text-cognac-700 underline"
+              className="inline-flex min-h-11 items-center text-accent-strong underline"
               href={`/app/rascunhos?${new URLSearchParams({ matterId, draftId: context.draft.draftId, versionId: context.draft.versionId, returnExecution: run.id })}`}
               onClick={(e) => {
                 if (!e.ctrlKey && !e.metaKey && !e.shiftKey && e.button === 0) {
@@ -235,7 +230,7 @@ export function SideTable({
           )}
           {context.documents.map((d, i) => (
             <button
-              className="block min-h-11 text-left text-cognac-700 underline"
+              className="block min-h-11 text-left text-accent-strong underline"
               key={d.documentId}
               onClick={() => {
                 if (matterId) onRead({ matterId, ...d });
@@ -251,7 +246,7 @@ export function SideTable({
                 {run.history.map((h) => (
                   <li key={h.executionId}>
                     <a
-                      className="inline-flex min-h-11 items-center text-cognac-700 underline"
+                      className="inline-flex min-h-11 items-center text-accent-strong underline"
                       href={`/app/trabalho?executionId=${encodeURIComponent(h.executionId)}`}
                     >
                       Resultado de {new Date(h.createdAt).toLocaleString('pt-BR')}

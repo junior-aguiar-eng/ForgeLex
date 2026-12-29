@@ -25,7 +25,7 @@ export function JudgmentYearSelect({ value, onChange }: { value: string; onChang
 export function SearchChargeNotice() {
   const { searchCostCents } = useApp();
   return (
-    <div className="surface-subtle p-3 text-xs leading-relaxed text-stone-600">
+    <div className="surface-subtle p-3 text-xs leading-relaxed text-muted">
       <p>
         {SAVED_RESEARCH_ENABLED
           ? SAVED_RESEARCH_NOTICE
@@ -45,7 +45,7 @@ export function ResearchCoverageNotice() {
   const { tribunals } = useApp();
   const courts = tribunals.data.filter((item) => item.searchable).map((item) => item.code);
   return (
-    <p className="text-xs text-stone-600">
+    <p className="text-xs text-muted">
       {courts.length
         ? `Cobertura disponível para esta pesquisa: ${courts.join(', ')}.`
         : 'A cobertura da pesquisa será informada quando o serviço estiver disponível.'}
@@ -56,7 +56,7 @@ export function ResearchCoverageNotice() {
 export function ResearchRetentionNotice() {
   if (SAVED_RESEARCH_ENABLED) return null;
   return (
-    <p className="text-xs leading-relaxed text-stone-600">
+    <p className="text-xs leading-relaxed text-muted">
       Copie a referência e a ementa para conservar o resultado. O histórico guarda os termos e filtros da consulta, não
       uma cópia dos resultados. Consultar novamente gera uma nova cobrança.
     </p>
@@ -66,7 +66,7 @@ export function ResearchRetentionNotice() {
 export function ExecutedSearchLabel({ execution }: { execution: SearchExecution | null }) {
   if (!execution) return null;
   return (
-    <p className="text-xs text-stone-600">
+    <p className="text-xs text-muted">
       Consulta exibida: {execution.intent.query} · {execution.intent.court} ·{' '}
       {execution.intent.judgmentYear ?? 'Todos os anos'}
       {execution.ordering === 'JUDGMENT_DATE_DESC' && ` · ${JUDGMENT_DATE_ORDER_LABEL}`}

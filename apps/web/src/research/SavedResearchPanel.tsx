@@ -94,7 +94,7 @@ export function SavedResearchPanel({
           </button>
         )}
       </div>
-      {showNotice && <p className="text-xs leading-relaxed text-stone-600">{SAVED_RESEARCH_NOTICE}</p>}
+      {showNotice && <p className="text-xs leading-relaxed text-muted">{SAVED_RESEARCH_NOTICE}</p>}
       {loading ? (
         <p role="status">Carregando pesquisas salvas…</p>
       ) : (
@@ -113,15 +113,15 @@ export function SavedResearchPanel({
       )}
       <ul className="grid gap-3 sm:grid-cols-2">
         {items.map((item) => (
-          <li key={item.id} className="rounded-xl border border-stone-200 p-4 min-w-0 break-words">
+          <li key={item.id} className="rounded-xl border border-line-subtle p-4 min-w-0 break-words">
             <h3 className="font-semibold">{item.criteria.query}</h3>
-            <p className="text-xs text-stone-600">
+            <p className="text-xs text-muted">
               {item.criteria.court ?? 'Tribunais disponíveis'} · {item.criteria.judgmentYear ?? 'Todos os anos'} · Até{' '}
               {item.criteria.limit} resultados · {item.resultCount} encontrados
             </p>
-            <p className="text-xs text-stone-600">Pesquisa de {new Date(item.searchedAt).toLocaleString('pt-BR')}</p>
+            <p className="text-xs text-muted">Pesquisa de {new Date(item.searchedAt).toLocaleString('pt-BR')}</p>
             {canResearchAgain?.(item.criteria) === false && (
-              <p className="text-xs text-stone-600">Tribunal indisponível para novas pesquisas.</p>
+              <p className="text-xs text-muted">Tribunal indisponível para novas pesquisas.</p>
             )}
             <div className="mt-3 flex flex-wrap gap-2">
               <button
@@ -158,7 +158,7 @@ export function SavedResearchPanel({
             Fechar pesquisa salva
           </button>
           {opened.ordering === 'JUDGMENT_DATE_DESC' && (
-            <p className="text-xs text-stone-600">{JUDGMENT_DATE_ORDER_LABEL}</p>
+            <p className="text-xs text-muted">{JUDGMENT_DATE_ORDER_LABEL}</p>
           )}
           <DecisionReader
             key={opened.id}

@@ -3,9 +3,7 @@
 @tailwind utilities;
 
 /*
- * Fontes do tema gelo (DEC-3), hospedadas no próprio site. Têm nome próprio ("ForgeLex ...") para não disputar com as
- * fontes do tema clássico, que ainda vêm de fora até a limpeza final (V7): o navegador só baixa um arquivo daqui quando
- * o tema gelo está ativo e a família é usada.
+ * Fontes do ForgeLex (DEC-3), hospedadas no próprio site.
  */
 @font-face {
   font-family: 'ForgeLex Inter';
@@ -58,114 +56,10 @@
 
 @layer base {
   /*
-   * Temas (V0 e V1). Todo tom de cor do app vive aqui como "R G B", para o Tailwind compor a transparência
-   * (`rgb(var(--fl-x) / 0.5)`). O tema clássico é o padrão e guarda os valores de sempre; o tema gelo troca cada
-   * variável quando o `<html>` recebe `data-theme="gelo"` (script do index.html). Primeiro os tons legados, que as
-   * classes atuais usam, depois os papéis semânticos, as bordas de controle, as fontes, os raios e o foco.
+   * Tema único do ForgeLex (gelo, V7). Todo tom de cor vive aqui como "R G B", para o Tailwind compor
+   * a transparência (`rgb(var(--fl-x) / 0.5)`).
    */
   :root {
-    --fl-ivory-50: 252 251 248;
-    --fl-ivory-100: 248 246 240;
-    --fl-ivory-200: 242 239 232;
-    --fl-ivory-300: 231 226 214;
-    --fl-cognac-50: 253 248 243;
-    --fl-cognac-100: 249 237 224;
-    --fl-cognac-200: 242 215 191;
-    --fl-cognac-400: 184 122 62;
-    --fl-cognac-500: 156 106 54;
-    --fl-cognac-600: 142 93 42;
-    --fl-cognac-700: 115 72 29;
-    --fl-cognac-800: 90 55 22;
-    --fl-cognac-900: 61 36 14;
-    --fl-stone-50: 250 250 249;
-    --fl-stone-100: 245 245 244;
-    --fl-stone-200: 231 229 228;
-    --fl-stone-300: 214 211 209;
-    --fl-stone-400: 168 162 158;
-    --fl-stone-500: 120 113 108;
-    --fl-stone-600: 87 83 78;
-    --fl-stone-700: 68 64 60;
-    --fl-stone-800: 41 37 36;
-    --fl-stone-900: 28 25 23;
-    --fl-stone-950: 12 10 9;
-    --fl-amber-50: 255 251 235;
-    --fl-amber-100: 254 243 199;
-    --fl-amber-200: 253 230 138;
-    --fl-amber-300: 252 211 77;
-    --fl-amber-600: 217 119 6;
-    --fl-amber-700: 180 83 9;
-    --fl-amber-800: 146 64 14;
-    --fl-amber-900: 120 53 15;
-    --fl-emerald-50: 236 253 245;
-    --fl-emerald-200: 167 243 208;
-    --fl-emerald-300: 110 231 183;
-    --fl-emerald-600: 5 150 105;
-    --fl-emerald-700: 4 120 87;
-    --fl-emerald-800: 6 95 70;
-    --fl-champagne-light: 244 237 226;
-    --fl-canvas: 251 249 245;
-    --fl-canvas-deep: 241 238 232;
-    --fl-surface: 255 255 255;
-    --fl-surface-muted: 253 251 247;
-    --fl-line: 180 150 110;
-    --fl-line-control: 239 232 223;
-    --fl-ink: 45 39 33;
-    --fl-ink-soft: 68 64 60;
-    --fl-muted: 113 105 95;
-    --fl-subtle: 120 113 108;
-    --fl-accent: 142 93 42;
-    --fl-accent-strong: 115 72 29;
-    --fl-accent-soft: 249 237 224;
-    --fl-accent-tint: 249 237 224;
-    --fl-ok-tint: 236 253 245;
-    --fl-ok: 4 120 87;
-    --fl-warn: 180 83 9;
-    --fl-danger: 185 28 28;
-    --fl-placeholder: 161 154 145;
-    --fl-scrollbar-track: 244 237 226;
-    --fl-scrollbar-thumb: 212 195 172;
-    --fl-scrollbar-thumb-hover: 184 122 62;
-    --fl-shadow-ink: 66 45 25;
-    --fl-shadow-cta: 91 55 22;
-    --fl-field-border: rgb(180 150 110 / 0.2);
-    --fl-btn-border: rgb(142 93 42 / 0.28);
-    --fl-btn-border-hover: rgb(142 93 42 / 0.5);
-    --fl-font-body: 'Inter', system-ui, -apple-system, sans-serif;
-    --fl-font-heading: 'Merriweather', 'Playfair Display', Georgia, serif;
-    --fl-font-sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    --fl-font-serif: Georgia, Cambria, "Times New Roman", serif;
-    --fl-radius-control: 0.75rem;
-    --fl-radius-card: 1rem;
-    --fl-radius-card-subtle: 0.875rem;
-    --fl-focus-width: 3px;
-    --fl-focus-offset: 2px;
-  }
-
-  [data-theme="gelo"] {
-    --fl-ivory-50: 247 250 251;
-    --fl-ivory-100: 244 247 248;
-    --fl-ivory-200: 237 242 244;
-    --fl-ivory-300: 226 232 235;
-    --fl-cognac-50: 245 249 250;
-    --fl-cognac-100: 240 246 247;
-    --fl-cognac-200: 210 227 231;
-    --fl-cognac-400: 47 122 142;
-    --fl-cognac-500: 31 112 133;
-    --fl-cognac-600: 15 92 110;
-    --fl-cognac-700: 11 69 82;
-    --fl-cognac-800: 8 54 66;
-    --fl-cognac-900: 5 37 46;
-    --fl-stone-50: 247 250 251;
-    --fl-stone-100: 238 242 244;
-    --fl-stone-200: 226 232 235;
-    --fl-stone-300: 201 210 215;
-    --fl-stone-400: 150 162 169;
-    --fl-stone-500: 103 114 122;
-    --fl-stone-600: 76 88 95;
-    --fl-stone-700: 42 54 60;
-    --fl-stone-800: 26 36 40;
-    --fl-stone-900: 16 22 25;
-    --fl-stone-950: 8 12 14;
     --fl-amber-50: 255 251 235;
     --fl-amber-100: 254 243 199;
     --fl-amber-200: 253 230 138;
@@ -180,12 +74,13 @@
     --fl-emerald-600: 40 119 89;
     --fl-emerald-700: 31 107 76;
     --fl-emerald-800: 23 84 57;
-    --fl-champagne-light: 237 243 245;
     --fl-canvas: 244 247 248;
     --fl-canvas-deep: 236 241 243;
     --fl-surface: 255 255 255;
     --fl-surface-muted: 247 250 251;
     --fl-line: 123 150 164;
+    --fl-line-subtle: 226 232 235;
+    --fl-line-muted: 201 210 215;
     --fl-line-control: 126 139 146;
     --fl-ink: 16 22 25;
     --fl-ink-soft: 42 54 60;
@@ -195,6 +90,7 @@
     --fl-accent-strong: 11 69 82;
     --fl-accent-soft: 240 246 247;
     --fl-accent-tint: 232 241 243;
+    --fl-accent-line: 210 227 231;
     --fl-ok-tint: 234 244 238;
     --fl-ok: 31 107 76;
     --fl-warn: 180 83 9;
@@ -398,17 +294,6 @@
 }
 ::-webkit-scrollbar-thumb:hover {
   background: rgb(var(--fl-scrollbar-thumb-hover));
-}
-
-.champagne-card {
-  background: rgb(var(--fl-surface));
-  border: 1px solid rgb(var(--fl-line) / 0.22);
-  box-shadow: 0 1px 4px rgb(var(--fl-shadow-ink) / 0.035);
-}
-
-.champagne-card-subtle {
-  background: rgb(var(--fl-surface-muted));
-  border: 1px solid rgb(var(--fl-line) / 0.16);
 }
 
 .glass-pill {

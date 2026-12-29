@@ -39,7 +39,7 @@ export function DeskToolbar({
   onCollapsePiece: () => void;
 }) {
   return (
-    <header className="flex min-h-11 flex-wrap items-center gap-2 border-b border-stone-200 px-4 text-[13px]">
+    <header className="flex min-h-11 flex-wrap items-center gap-2 border-b border-line-subtle px-4 text-[13px]">
       {!historyInSidebar && (
         <button
           type="button"
@@ -47,7 +47,7 @@ export function DeskToolbar({
           aria-expanded={!historyCollapsed}
           aria-controls="desk-conversations"
           onClick={onToggleHistory}
-          className="hidden rounded-lg p-2 text-stone-600 hover:bg-stone-100 lg:block"
+          className="hidden rounded-lg p-2 text-muted hover:bg-canvas-deep lg:block"
         >
           {historyCollapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
         </button>
@@ -60,7 +60,7 @@ export function DeskToolbar({
             type="button"
             aria-label="Pendências de revisão"
             title="Pendências de revisão"
-            className="grid size-8 place-items-center rounded-lg text-stone-600 hover:bg-stone-100"
+            className="grid size-8 place-items-center rounded-lg text-muted hover:bg-canvas-deep"
             onClick={onOpenQueue}
           >
             <ListChecks size={16} aria-hidden="true" />
@@ -70,7 +70,7 @@ export function DeskToolbar({
             aria-label="Pesquisa e fontes"
             title="Pesquisa e fontes"
             onClick={onOpenResearch}
-            className="grid size-8 place-items-center rounded-lg text-stone-600 hover:bg-stone-100"
+            className="grid size-8 place-items-center rounded-lg text-muted hover:bg-canvas-deep"
           >
             <Search size={16} aria-hidden="true" />
           </button>
@@ -81,7 +81,7 @@ export function DeskToolbar({
         aria-label={hasPiece ? 'Abrir peça' : 'Nova peça'}
         title={hasPiece ? 'Abrir peça' : 'Nova peça'}
         onClick={onReopenPiece}
-        className="grid size-8 place-items-center rounded-lg text-stone-600 hover:bg-stone-100"
+        className="grid size-8 place-items-center rounded-lg text-muted hover:bg-canvas-deep"
       >
         <Plus size={16} aria-hidden="true" />
       </button>
@@ -90,7 +90,7 @@ export function DeskToolbar({
           type="button"
           aria-label="Recolher peça"
           onClick={onCollapsePiece}
-          className="grid size-8 place-items-center rounded-lg text-stone-500 hover:bg-stone-100"
+          className="grid size-8 place-items-center rounded-lg text-subtle hover:bg-canvas-deep"
         >
           <PanelRightClose size={18} />
         </button>
@@ -107,12 +107,12 @@ export function DeskMobileTabs({
   onChange: (tab: 'chat' | 'piece') => void;
 }) {
   return (
-    <nav aria-label="Áreas da mesa" className="flex justify-center gap-2 border-b border-stone-200 p-2 lg:hidden">
+    <nav aria-label="Áreas da mesa" className="flex justify-center gap-2 border-b border-line-subtle p-2 lg:hidden">
       <button
         type="button"
         aria-pressed={mobile === 'chat'}
         onClick={() => onChange('chat')}
-        className="inline-flex items-center gap-2 rounded-lg px-4 py-2 aria-pressed:bg-stone-200"
+        className="inline-flex items-center gap-2 rounded-lg px-4 py-2 aria-pressed:bg-line-subtle"
       >
         <MessageSquare size={16} />
         Conversa
@@ -121,7 +121,7 @@ export function DeskMobileTabs({
         type="button"
         aria-pressed={mobile === 'piece'}
         onClick={() => onChange('piece')}
-        className="inline-flex items-center gap-2 rounded-lg px-4 py-2 aria-pressed:bg-stone-200"
+        className="inline-flex items-center gap-2 rounded-lg px-4 py-2 aria-pressed:bg-line-subtle"
       >
         <FileText size={16} />
         Peça

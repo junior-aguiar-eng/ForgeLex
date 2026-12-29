@@ -5,7 +5,7 @@ import JSZip from 'jszip';
 import { randomUUID } from 'node:crypto';
 
 // Sair da Mesa para outra tela e voltar: no gelo os casos vivem na Mesa e não há item "Casos" na lateral (U7).
-const leaveDesk = process.env.FORGELEX_E2E_THEME === 'gelo' ? 'Jurisprudência' : 'Casos';
+const leaveDesk = 'Jurisprudência';
 const api = 'http://127.0.0.1:3301';
 const headers = { authorization: 'Bearer phase7-e2e-access-token' };
 
@@ -263,7 +263,7 @@ test('histórico lateral visível, exclusão recuperável e seletor legível', a
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
   await page.screenshot({ path: 'test-results/writing-desk/history-desktop.png', fullPage: true });
   // No tema gelo a lista fica dentro da lateral do app, que tem o próprio botão; no clássico, a Mesa tem a coluna.
-  const ice = process.env.FORGELEX_E2E_THEME === 'gelo';
+  const ice = true;
   await page.getByRole('button', { name: ice ? 'Recolher menu lateral' : 'Recolher conversas' }).click();
   await expect(sidebar).not.toBeVisible();
   await page.getByRole('button', { name: ice ? 'Expandir menu lateral' : 'Mostrar conversas' }).click();

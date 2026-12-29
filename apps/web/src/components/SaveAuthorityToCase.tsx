@@ -132,7 +132,7 @@ function SaveDialog({
         event.stopPropagation();
         onClose();
       }}
-      className="w-[calc(100%-2rem)] max-w-lg rounded-2xl border border-champagne-border bg-white p-6 text-stone-900 shadow-xl backdrop:bg-stone-950/40"
+      className="w-[calc(100%-2rem)] max-w-lg rounded-2xl border border-line bg-white p-6 text-ink shadow-xl backdrop:bg-ink/40"
     >
       <div className="space-y-4">
         <div className="flex items-start justify-between gap-3">
@@ -146,7 +146,7 @@ function SaveDialog({
         <p className="text-sm break-words">
           {item.court} · {item.processNumber}
         </p>
-        <p className="text-xs text-stone-600">
+        <p className="text-xs text-muted">
           A fonte e a ementa serão preservadas para consulta e uso nos rascunhos. Salvar não cobra uma nova pesquisa.
         </p>
         <label className="block text-sm font-semibold">
@@ -171,12 +171,12 @@ function SaveDialog({
           </select>
         </label>
         {loading && (
-          <p role="status" className="text-sm text-stone-500">
+          <p role="status" className="text-sm text-subtle">
             Carregando casos…
           </p>
         )}
         {!loading && cases.length === 0 && !error && (
-          <p className="text-sm text-stone-600">Crie um caso em Casos para guardar este julgado.</p>
+          <p className="text-sm text-muted">Crie um caso em Casos para guardar este julgado.</p>
         )}
         {error && (
           <div role="alert" className="text-sm text-amber-800">

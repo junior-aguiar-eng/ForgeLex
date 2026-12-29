@@ -65,9 +65,7 @@ export function OAuthConsentScreen() {
     return (
       <main className="page-container py-16">
         <h1 className="font-editorial text-3xl">Solicitação inválida</h1>
-        <p className="mt-4 text-stone-600">
-          Inicie a conexão pelo ChatGPT ou Claude para autorizar o aplicativo correto.
-        </p>
+        <p className="mt-4 text-muted">Inicie a conexão pelo ChatGPT ou Claude para autorizar o aplicativo correto.</p>
         <a className="btn-secondary mt-6" href="/conectar">
           Voltar às conexões
         </a>
@@ -77,16 +75,16 @@ export function OAuthConsentScreen() {
   return (
     <main className="min-h-screen bg-canvas px-4 py-10 sm:py-16">
       <div className="mx-auto max-w-xl">
-        <a href="/" className="inline-flex items-center gap-3 font-editorial text-2xl font-bold text-stone-900">
+        <a href="/" className="inline-flex items-center gap-3 font-editorial text-2xl font-bold text-ink">
           <BrandLogo alt="ForgeLex" height={32} />
         </a>
         <section className="surface mt-8 space-y-6 p-6 sm:p-8" aria-labelledby="consent-title">
           <header>
             <p className="eyebrow">Autorização de acesso</p>
-            <h1 id="consent-title" className="mt-2 font-editorial text-3xl font-bold text-stone-900">
+            <h1 id="consent-title" className="mt-2 font-editorial text-3xl font-bold text-ink">
               {details ? `Conectar ${details.client.name || 'aplicativo externo'}` : 'Verificando solicitação…'}
             </h1>
-            <p className="mt-3 text-sm text-stone-600">Conta ForgeLex: {account?.user.email}</p>
+            <p className="mt-3 text-sm text-muted">Conta ForgeLex: {account?.user.email}</p>
           </header>
           {error && (
             <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-900">
@@ -95,17 +93,17 @@ export function OAuthConsentScreen() {
           )}
           {details && (
             <>
-              <div className="rounded-xl border border-stone-200 bg-stone-50 p-4">
-                <p className="text-xs font-semibold uppercase tracking-wide text-stone-500">Aplicativo solicitante</p>
-                <p className="mt-2 font-semibold text-stone-900">{details.client.name || 'Nome não informado'}</p>
-                <p className="mt-1 break-all text-sm text-stone-600">Retorno: {new URL(details.redirect_uri).origin}</p>
-                <p className="mt-2 text-xs text-stone-500">
+              <div className="rounded-xl border border-line-subtle bg-surface-muted p-4">
+                <p className="text-xs font-semibold uppercase tracking-wide text-subtle">Aplicativo solicitante</p>
+                <p className="mt-2 font-semibold text-ink">{details.client.name || 'Nome não informado'}</p>
+                <p className="mt-1 break-all text-sm text-muted">Retorno: {new URL(details.redirect_uri).origin}</p>
+                <p className="mt-2 text-xs text-subtle">
                   Confira se este é o aplicativo no qual você iniciou a conexão.
                 </p>
               </div>
               <div>
-                <h2 className="font-semibold text-stone-900">O que você está autorizando</h2>
-                <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-6 text-stone-700">
+                <h2 className="font-semibold text-ink">O que você está autorizando</h2>
+                <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-6 text-ink-soft">
                   <li>
                     Identificar sua conta com os dados solicitados:{' '}
                     {details.scope
@@ -129,8 +127,8 @@ export function OAuthConsentScreen() {
                   </li>
                 </ul>
               </div>
-              <p className="flex gap-3 border-t border-stone-200 pt-5 text-sm leading-6 text-stone-600">
-                <ShieldCheck className="mt-1 h-5 w-5 shrink-0 text-cognac-800" aria-hidden="true" />
+              <p className="flex gap-3 border-t border-line-subtle pt-5 text-sm leading-6 text-muted">
+                <ShieldCheck className="mt-1 h-5 w-5 shrink-0 text-accent-strong" aria-hidden="true" />
                 Você pode revogar o acesso em Conectar IA. Esta conexão não autoriza administrar sua conta, criar chaves
                 ou encerrar seu acesso.
               </p>

@@ -43,11 +43,6 @@ test('salva no caso sem nova cobrança, deduplica e mantém a fonte para reutili
   expect(saved.items[0].authority).toEqual(source);
   await dialog.getByRole('button', { name: 'Fechar', exact: true }).click();
   await expect(page.getByPlaceholder('Tema, tese ou número do processo')).toHaveValue('vazamento');
-  await page.goto(`/app/casos?caso=${matter.id}`);
-  const collection = page.getByRole('region', { name: 'Julgados do caso' });
-  await expect(collection.getByText(source.processNumber, { exact: true })).toBeVisible();
-  await collection.getByRole('button', { name: 'Copiar Citação', exact: true }).click();
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain(source.syllabus);
   expect(await balance(page)).toBe(afterSearch);
 });
 

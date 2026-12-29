@@ -49,25 +49,25 @@ export function Conversation({
                   className={
                     inPanel
                       ? 'question whitespace-pre-wrap'
-                      : 'ml-auto w-fit max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-sm bg-cognac-100 px-4 py-3 text-stone-900'
+                      : 'ml-auto w-fit max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-sm bg-accent-soft px-4 py-3 text-ink'
                   }
                 >
                   {m.text}
                 </p>
               )}
               {m.question && !pendingNow && (
-                <p className="mr-auto w-fit max-w-[85%] rounded-2xl rounded-bl-sm border border-champagne-border bg-white px-4 py-3">
+                <p className="mr-auto w-fit max-w-[85%] rounded-2xl rounded-bl-sm border border-line bg-white px-4 py-3">
                   {m.question.prompt}
                 </p>
               )}
               {m.answer && (
                 <div className="ml-auto w-fit max-w-[85%] space-y-1">
-                  <p className="whitespace-pre-wrap rounded-2xl rounded-br-sm bg-cognac-100 px-4 py-3 text-stone-900">
+                  <p className="whitespace-pre-wrap rounded-2xl rounded-br-sm bg-accent-soft px-4 py-3 text-ink">
                     {answerText(m.answer, messages)}
                   </p>
                   {onCorrect && (
                     <button
-                      className="min-h-11 text-sm text-cognac-700 underline"
+                      className="min-h-11 text-sm text-accent-strong underline"
                       disabled={busy}
                       onClick={() => {
                         if (busy) return;
@@ -92,7 +92,7 @@ export function Conversation({
       {question && (
         <div
           data-chat-update
-          className="mr-auto max-w-full rounded-2xl rounded-bl-sm border border-champagne-border bg-white p-5 shadow-card"
+          className="mr-auto max-w-full rounded-2xl rounded-bl-sm border border-line bg-white p-5 shadow-card"
         >
           <QuestionOptions
             key={`${question.id}:${question.version}:${question.contextRevision}`}

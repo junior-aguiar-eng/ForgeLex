@@ -15,7 +15,7 @@ export function DataJudPage({ title = 'Consulta processual' }: { title?: string 
   const [error, setError] = useState('');
   // No tema gelo (V2) o campo leva a borda de controle (3:1) e as movimentações viram linha do tempo.
   const ice = activeTheme() === 'gelo';
-  const fieldBorder = ice ? 'border-line-control' : 'border-champagne-border';
+  const fieldBorder = ice ? 'border-line-control' : 'border-line';
   const inFlight = useRef<AbortController | null>(null);
   useEffect(() => () => inFlight.current?.abort(), []);
 
@@ -64,7 +64,7 @@ export function DataJudPage({ title = 'Consulta processual' }: { title?: string 
             aria-label="Consultar processo"
           >
             <div className="min-w-0 md:w-52 md:shrink-0">
-              <label htmlFor="datajud-court" className="block text-sm font-semibold text-stone-800">
+              <label htmlFor="datajud-court" className="block text-sm font-semibold text-ink-soft">
                 Tribunal
               </label>
               <select
@@ -76,7 +76,7 @@ export function DataJudPage({ title = 'Consulta processual' }: { title?: string 
                   if (selected) setCourtId(selected.id);
                 }}
                 aria-describedby="datajud-court-help"
-                className={`mt-2 min-h-12 w-full rounded-xl border ${fieldBorder} bg-white px-4 text-stone-900 disabled:opacity-70`}
+                className={`mt-2 min-h-12 w-full rounded-xl border ${fieldBorder} bg-white px-4 text-ink disabled:opacity-70`}
               >
                 {DATAJUD_COURTS.map((entry) => (
                   <option key={entry.id} value={entry.id}>
@@ -84,12 +84,12 @@ export function DataJudPage({ title = 'Consulta processual' }: { title?: string 
                   </option>
                 ))}
               </select>
-              <p id="datajud-court-help" className="mt-2 text-xs text-stone-600">
+              <p id="datajud-court-help" className="mt-2 text-xs text-muted">
                 Tribunal do processo.
               </p>
             </div>
             <div className="min-w-0 flex-1">
-              <label htmlFor="datajud-number" className="block text-sm font-semibold text-stone-800">
+              <label htmlFor="datajud-number" className="block text-sm font-semibold text-ink-soft">
                 Número do processo
               </label>
               <input
@@ -105,9 +105,9 @@ export function DataJudPage({ title = 'Consulta processual' }: { title?: string 
                 value={number}
                 onChange={(event) => setNumber(event.target.value)}
                 aria-describedby="datajud-number-help"
-                className={`mt-2 min-h-12 w-full rounded-xl border ${fieldBorder} bg-white px-4 text-stone-900`}
+                className={`mt-2 min-h-12 w-full rounded-xl border ${fieldBorder} bg-white px-4 text-ink`}
               />
-              <p id="datajud-number-help" className="mt-2 text-xs text-stone-600">
+              <p id="datajud-number-help" className="mt-2 text-xs text-muted">
                 Use a numeração CNJ do {court.code}, com ou sem pontuação.
               </p>
             </div>
@@ -120,13 +120,13 @@ export function DataJudPage({ title = 'Consulta processual' }: { title?: string 
               {busy ? 'Consultando…' : 'Consultar'}
             </button>
           </form>
-          <p className="mt-5 border-t border-champagne-border pt-4 text-sm leading-6 text-stone-600">
+          <p className="mt-5 border-t border-line pt-4 text-sm leading-6 text-muted">
             Fonte: CNJ / DataJud, com dados remetidos pelo {court.code}. As informações podem estar incompletas ou
             desatualizadas. Confirme a situação do processo e os prazos no tribunal. Esta consulta não guarda um
             histórico dos processos.
           </p>
         </div>
-        <p role="status" className="text-sm text-stone-600">
+        <p role="status" className="text-sm text-muted">
           {busy
             ? 'Consultando o DataJud…'
             : result && !error
@@ -144,69 +144,69 @@ export function DataJudPage({ title = 'Consulta processual' }: { title?: string 
         {result && (
           <section role="region" aria-labelledby="datajud-result-heading" className="space-y-5">
             <div>
-              <h2 id="datajud-result-heading" className="font-editorial text-2xl font-bold text-stone-900">
+              <h2 id="datajud-result-heading" className="font-editorial text-2xl font-bold text-ink">
                 Resultado da consulta
               </h2>
-              <p className="mt-2 break-words text-base font-semibold text-stone-800">
+              <p className="mt-2 break-words text-base font-semibold text-ink-soft">
                 {result.court} · Processo {formatCnjNumber(result.processNumber)}
               </p>
-              <p className="mt-1 text-sm text-stone-600">
+              <p className="mt-1 text-sm text-muted">
                 Consultado em {formatDataJudDate(result.consultedAt)} · Horários em Brasília
               </p>
             </div>
             {result.records.length === 0 && (
               <div className="surface p-6">
-                <h3 className="font-semibold text-stone-900">Nenhum registro retornado</h3>
-                <p className="mt-2 text-sm leading-6 text-stone-600">
+                <h3 className="font-semibold text-ink">Nenhum registro retornado</h3>
+                <p className="mt-2 text-sm leading-6 text-muted">
                   A ausência no DataJud não comprova a inexistência do processo ou de movimentações. Confira o número e
                   consulte o tribunal.
                 </p>
               </div>
             )}
             {result.truncated && (
-              <p className="rounded-xl border border-champagne-border bg-white p-4 text-sm text-stone-700">
+              <p className="rounded-xl border border-line bg-white p-4 text-sm text-ink-soft">
                 Há mais registros na fonte. Esta consulta exibe até 20 entradas; outros graus ou classes podem não
                 aparecer.
               </p>
             )}
             {result.records.map((entry, index) => (
               <article key={`${entry.id}:${index}`} className="surface min-w-0 p-5 sm:p-7">
-                <h3 className="break-words font-editorial text-xl font-bold text-stone-900">
+                <h3 className="break-words font-editorial text-xl font-bold text-ink">
                   {entry.caseClass?.nome ?? 'Classe não informada'}
                   {entry.degree ? ` · ${entry.degree}` : ''}
                 </h3>
                 <dl className="mt-4 grid gap-4 text-sm sm:grid-cols-2">
                   <div>
-                    <dt className="font-semibold text-stone-700">Órgão julgador</dt>
-                    <dd className="mt-1 break-words text-stone-600">{entry.judgingBody?.nome ?? 'Não informado'}</dd>
+                    <dt className="font-semibold text-ink-soft">Órgão julgador</dt>
+                    <dd className="mt-1 break-words text-muted">{entry.judgingBody?.nome ?? 'Não informado'}</dd>
                   </div>
                   <div>
-                    <dt className="font-semibold text-stone-700">Ajuizamento</dt>
-                    <dd className="mt-1 text-stone-600">{formatDataJudDate(entry.filedAt)}</dd>
+                    <dt className="font-semibold text-ink-soft">Ajuizamento</dt>
+                    <dd className="mt-1 text-muted">{formatDataJudDate(entry.filedAt)}</dd>
                   </div>
                   <div>
-                    <dt className="font-semibold text-stone-700">Atualização informada pela fonte</dt>
-                    <dd className="mt-1 text-stone-600">{formatDataJudDate(entry.sourceUpdatedAt)}</dd>
+                    <dt className="font-semibold text-ink-soft">Atualização informada pela fonte</dt>
+                    <dd className="mt-1 text-muted">{formatDataJudDate(entry.sourceUpdatedAt)}</dd>
                   </div>
                   <div>
-                    <dt className="font-semibold text-stone-700">Atualização no índice DataJud</dt>
-                    <dd className="mt-1 text-stone-600">{formatDataJudDate(entry.indexedAt)}</dd>
+                    <dt className="font-semibold text-ink-soft">Atualização no índice DataJud</dt>
+                    <dd className="mt-1 text-muted">{formatDataJudDate(entry.indexedAt)}</dd>
                   </div>
                   {entry.subjects.length > 0 && (
                     <div className="sm:col-span-2">
-                      <dt className="font-semibold text-stone-700">Assuntos</dt>
-                      <dd className="mt-1 break-words text-stone-600">
+                      <dt className="font-semibold text-ink-soft">Assuntos</dt>
+                      <dd className="mt-1 break-words text-muted">
                         {entry.subjects.map((subject) => subject.nome).join(' · ')}
                       </dd>
                     </div>
                   )}
                 </dl>
-                <details className="mt-6 border-t border-champagne-border pt-4" open={result.records.length === 1}>
-                  <summary className="cursor-pointer rounded text-sm font-semibold text-stone-800">
+                <details className="mt-6 border-t border-line pt-4" open={result.records.length === 1}>
+                  <summary className="cursor-pointer rounded text-sm font-semibold text-ink-soft">
                     Movimentações retornadas ({entry.movements.length})
                   </summary>
                   {entry.movements.length === 0 ? (
-                    <p className="mt-3 text-sm text-stone-600">Movimentações não retornadas pelo DataJud.</p>
+                    <p className="mt-3 text-sm text-muted">Movimentações não retornadas pelo DataJud.</p>
                   ) : ice ? (
                     <ol className="mt-4">
                       {entry.movements.map((movement, position) => (
@@ -228,11 +228,11 @@ export function DataJudPage({ title = 'Consulta processual' }: { title?: string 
                       ))}
                     </ol>
                   ) : (
-                    <ol className="mt-4 divide-y divide-stone-200">
+                    <ol className="mt-4 divide-y divide-line-subtle">
                       {entry.movements.map((movement, position) => (
                         <li key={`${movement.code}:${movement.occurredAt}:${position}`} className="py-3">
-                          <p className="break-words text-sm font-medium text-stone-800">{movement.name}</p>
-                          <p className="mt-1 text-xs text-stone-600">
+                          <p className="break-words text-sm font-medium text-ink-soft">{movement.name}</p>
+                          <p className="mt-1 text-xs text-muted">
                             {formatDataJudDate(movement.occurredAt)}
                             {movement.code !== undefined ? ` · Código ${movement.code}` : ''}
                           </p>
@@ -247,7 +247,7 @@ export function DataJudPage({ title = 'Consulta processual' }: { title?: string 
               href="https://www.cnj.jus.br/sistemas/datajud/api-publica/"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 text-sm font-semibold text-cognac-800 hover:underline"
+              className="inline-flex items-center gap-2 text-sm font-semibold text-accent-strong hover:underline"
             >
               Sobre a fonte CNJ / DataJud <ExternalLink className="h-4 w-4" aria-hidden="true" />
             </a>

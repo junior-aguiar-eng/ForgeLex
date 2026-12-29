@@ -134,7 +134,7 @@ Test-Case 'copia tudo do build anterior e troca só o SHA' {
   Assert-Equal $result['_SOURCE_SHA'] $sha
   Assert-Equal $result['_VITE_FORGELEX_AGENTIC_WORKSPACE_ENABLED'] 'true'
   Assert-Equal $result['_VITE_FORGELEX_CASE_WORKSPACE_ENABLED'] 'true'
-  Assert-Equal $result.Count 16
+  Assert-Equal $result.Count 15
 }
 Test-Case 'flags da Mesa ausentes no build anterior valem false, como no cloudbuild.yaml' {
   $result = New-BuildSubstitutions -Previous $goodSubs -Sha $sha
@@ -154,30 +154,17 @@ Test-Case 'flags da Mesa presentes no build anterior são preservadas e podem se
   Assert-Equal $on['_VITE_FORGELEX_OCR_ENABLED'] 'true'
   Assert-Throws { New-BuildSubstitutions -Previous $goodSubs -Sha $sha -Overrides @{ '_VITE_FORGELEX_DESK_SHELL' = 'sim' } } 'Flag inválida'
 }
-Test-Case 'tema e texto público do modelo novo ausentes no build anterior valem classico e false, como no cloudbuild.yaml' {
+Test-Case 'texto público do modelo novo ausente vale false, presente é preservado e só muda de propósito (V7: tema único gelo)' {
   $result = New-BuildSubstitutions -Previous $goodSubs -Sha $sha
-  Assert-Equal $result['_VITE_FORGELEX_THEME'] 'classico'
   Assert-Equal $result['_VITE_FORGELEX_PUBLIC_MODEL'] 'false'
-}
-Test-Case 'tema e texto público presentes no build anterior são preservados e só mudam de propósito' {
+  Assert-True (-not $result.Contains('_VITE_FORGELEX_THEME')) 'substituição de tema não existe mais após V7'
   $prev = @{}; foreach ($key in $goodSubs.Keys) { $prev[$key] = $goodSubs[$key] }
   $prev['_VITE_FORGELEX_THEME'] = 'gelo'; $prev['_VITE_FORGELEX_PUBLIC_MODEL'] = 'true'
   $kept = New-BuildSubstitutions -Previous $prev -Sha $sha
-  Assert-Equal $kept['_VITE_FORGELEX_THEME'] 'gelo'
   Assert-Equal $kept['_VITE_FORGELEX_PUBLIC_MODEL'] 'true'
-  $back = New-BuildSubstitutions -Previous $prev -Sha $sha -Overrides @{ '_VITE_FORGELEX_THEME' = 'classico'; '_VITE_FORGELEX_PUBLIC_MODEL' = 'false' }
-  Assert-Equal $back['_VITE_FORGELEX_THEME'] 'classico'
+  Assert-True (-not $kept.Contains('_VITE_FORGELEX_THEME')) 'substituição legada de tema deve ser descartada ao herdar'
+  $back = New-BuildSubstitutions -Previous $prev -Sha $sha -Overrides @{ '_VITE_FORGELEX_PUBLIC_MODEL' = 'false' }
   Assert-Equal $back['_VITE_FORGELEX_PUBLIC_MODEL'] 'false'
-  $on = New-BuildSubstitutions -Previous $goodSubs -Sha $sha -Overrides @{ '_VITE_FORGELEX_THEME' = 'gelo' }
-  Assert-Equal $on['_VITE_FORGELEX_THEME'] 'gelo'
-}
-Test-Case 'só classico e gelo vão à produção: previa, vazio e maiúsculas são recusados' {
-  foreach ($bad in 'previa', 'Gelo', 'escuro') {
-    Assert-Throws { New-BuildSubstitutions -Previous $goodSubs -Sha $sha -Overrides @{ '_VITE_FORGELEX_THEME' = $bad } } 'Tema inválido'
-  }
-  $prev = @{}; foreach ($key in $goodSubs.Keys) { $prev[$key] = $goodSubs[$key] }
-  $prev['_VITE_FORGELEX_THEME'] = 'previa'
-  Assert-Throws { New-BuildSubstitutions -Previous $prev -Sha $sha } 'Tema inválido'
   Assert-Throws { New-BuildSubstitutions -Previous $goodSubs -Sha $sha -Overrides @{ '_VITE_FORGELEX_PUBLIC_MODEL' = 'sim' } } 'Flag inválida'
 }
 Test-Case 'domínio do site (item 14): ausente vale o atual, presente é preservado, só muda de propósito e só https' {
@@ -233,7 +220,6 @@ Write-Host 'build-from-main (Resolve-MainBuildSubstitutions)'
 # Build publicado com o gelo e a Mesa completa: o que o build de inspeção de migrations precisa herdar (01/12/2026).
 $script:releasedSubs = @{}
 foreach ($key in $goodSubs.Keys) { $script:releasedSubs[$key] = $goodSubs[$key] }
-$script:releasedSubs['_VITE_FORGELEX_THEME'] = 'gelo'
 $script:releasedSubs['_VITE_FORGELEX_PUBLIC_MODEL'] = 'true'
 $script:releasedSubs['_VITE_FORGELEX_DESK_SHELL'] = 'true'
 $script:releasedSubs['_VITE_FORGELEX_LEGAL_DESK'] = 'true'
@@ -253,18 +239,17 @@ Test-Case 'herda do último build bem-sucedido todas as substituições e troca 
   }
   Assert-True ($script:releasedSubs['_SOURCE_SHA'] -ne $sha) 'a fixture deveria ter outro SHA'
 }
-Test-Case 'sem parâmetro, o build nunca volta ao tema clássico nem desliga a Mesa' {
+Test-Case 'sem parâmetro, o build nunca desliga a Mesa nem o modelo público' {
   $subs = (Resolve-MainBuildSubstitutions -Builds $script:releasedBuilds -ImageUri $goodSubs['_IMAGE_URI'] -Sha $sha).Substitutions
-  Assert-Equal $subs['_VITE_FORGELEX_THEME'] 'gelo'
   foreach ($key in '_VITE_FORGELEX_PUBLIC_MODEL', '_VITE_FORGELEX_DESK_SHELL', '_VITE_FORGELEX_LEGAL_DESK', '_VITE_FORGELEX_ATTACHMENTS_ENABLED', '_VITE_FORGELEX_MATTER_CHIPS_ENABLED', '_VITE_FORGELEX_OCR_ENABLED') {
     Assert-Equal $subs[$key] 'true' $key
   }
 }
 Test-Case 'parâmetros informados trocam só a substituição deles' {
-  $overrides = ConvertTo-InterfaceOverrides @{ Theme = 'classico'; CaseWorkspaceEnabled = 'false' }
+  $overrides = ConvertTo-InterfaceOverrides @{ PublicModelEnabled = 'false'; CaseWorkspaceEnabled = 'false' }
   Assert-Equal $overrides.Count 2
   $subs = (Resolve-MainBuildSubstitutions -Builds $script:releasedBuilds -ImageUri $goodSubs['_IMAGE_URI'] -Sha $sha -Overrides $overrides).Substitutions
-  Assert-Equal $subs['_VITE_FORGELEX_THEME'] 'classico'
+  Assert-Equal $subs['_VITE_FORGELEX_PUBLIC_MODEL'] 'false'
   Assert-Equal $subs['_VITE_FORGELEX_CASE_WORKSPACE_ENABLED'] 'false'
   Assert-Equal $subs['_VITE_FORGELEX_DESK_SHELL'] 'true'
   Assert-Equal $subs['_VITE_PUBLIC_ORIGIN'] 'https://forgelex.com.br'
@@ -272,19 +257,19 @@ Test-Case 'parâmetros informados trocam só a substituição deles' {
 Test-Case 'cada parâmetro de interface tem sua substituição, e omitido não vira troca' {
   $all = @{
     AgenticWorkspaceEnabled = 'true'; CaseWorkspaceEnabled = 'true'; SavedResearchEnabled = 'true'; DeskShellEnabled = 'true'; LegalDeskEnabled = 'true'
-    AttachmentsEnabled = 'true'; MatterChipsEnabled = 'true'; OcrEnabled = 'true'; Theme = 'gelo'; PublicModelEnabled = 'true'
+    AttachmentsEnabled = 'true'; MatterChipsEnabled = 'true'; OcrEnabled = 'true'; PublicModelEnabled = 'true'
     PublicOrigin = 'https://forgelex.com.br'; ProjectId = 'nao-e-flag'
   }
   $overrides = ConvertTo-InterfaceOverrides $all
-  Assert-Equal $overrides.Count 11
-  foreach ($key in @($script:FlagSubstitutions) + @($script:ThemeSubstitution, $script:PublicOriginSubstitution)) {
+  Assert-Equal $overrides.Count 10
+  foreach ($key in @($script:FlagSubstitutions) + @($script:PublicOriginSubstitution)) {
     Assert-True ($overrides.ContainsKey($key)) "falta o parâmetro de $key"
   }
   Assert-Equal (ConvertTo-InterfaceOverrides @{}).Count 0
   # O deploy passa o $PSBoundParameters de verdade, que não é um hashtable.
-  function Invoke-WithBoundParameters { param([string]$Theme, [switch]$DryRun) ConvertTo-InterfaceOverrides $PSBoundParameters }
+  function Invoke-WithBoundParameters { param([string]$PublicModelEnabled, [switch]$DryRun) ConvertTo-InterfaceOverrides $PSBoundParameters }
   Assert-Equal (Invoke-WithBoundParameters -DryRun).Count 0
-  Assert-Equal (Invoke-WithBoundParameters -Theme 'gelo')['_VITE_FORGELEX_THEME'] 'gelo'
+  Assert-Equal (Invoke-WithBoundParameters -PublicModelEnabled 'true')['_VITE_FORGELEX_PUBLIC_MODEL'] 'true'
 }
 Test-Case 'Supabase informado troca URL, project ref e chave; o resto continua herdado' {
   $otherRef = 'zyxwvutsrq9876543210'
@@ -292,7 +277,6 @@ Test-Case 'Supabase informado troca URL, project ref e chave; o resto continua h
   Assert-Equal $subs['_SUPABASE_PROJECT_REF'] $otherRef
   Assert-Equal $subs['_VITE_SUPABASE_URL'] "https://$otherRef.supabase.co"
   Assert-Equal $subs['_VITE_SUPABASE_PUBLISHABLE_KEY'] 'sb_publishable_OUTRACHAVE1234'
-  Assert-Equal $subs['_VITE_FORGELEX_THEME'] 'gelo'
   Assert-Throws { Resolve-MainBuildSubstitutions -Builds $script:releasedBuilds -ImageUri $goodSubs['_IMAGE_URI'] -Sha $sha -SupabasePublishableKey 'sb_secret_ABCDEFGH1234' } 'publishable'
 }
 Test-Case 'sem build anterior, exige o obrigatório explícito e usa os padrões do cloudbuild.yaml no resto' {
@@ -305,7 +289,6 @@ Test-Case 'sem build anterior, exige o obrigatório explícito e usa os padrões
   Assert-Equal $resolved.Substitutions['_IMAGE_URI'] $goodSubs['_IMAGE_URI']
   Assert-Equal $resolved.Substitutions['_SUPABASE_PROJECT_REF'] $ref
   Assert-Equal $resolved.Substitutions['_SOURCE_SHA'] $sha
-  Assert-Equal $resolved.Substitutions['_VITE_FORGELEX_THEME'] 'classico'
 }
 Test-Case 'build-from-main.ps1 lê o último build e não exige flag nem Supabase' {
   $buildSource = Get-Content -Raw (Join-Path $PSScriptRoot 'build-from-main.ps1')

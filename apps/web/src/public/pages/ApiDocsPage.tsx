@@ -43,13 +43,13 @@ response = httpx.get('${apiUrl}/api/v2/jurisprudencias',
           ].map(([title, body]) => (
             <article key={title} className="surface p-6">
               <h2 className="font-editorial text-xl font-bold">{title}</h2>
-              <p className="mt-3 text-sm leading-6 text-stone-600">{body}</p>
+              <p className="mt-3 text-sm leading-6 text-muted">{body}</p>
             </article>
           ))}
         </div>
         <div className="surface p-6">
           <h2 className="font-editorial text-xl font-bold">Consulta pública gratuita TJAL</h2>
-          <p className="mt-3 text-sm leading-6 text-stone-600">
+          <p className="mt-3 text-sm leading-6 text-muted">
             Use POST /api/v2/datajud/tjal/process com um objeto contendo processNumber, o número CNJ do TJAL. Não exige
             conta, saldo, assinatura ou Idempotency-Key e não gera débito. Os dados básicos e as movimentações têm
             origem no CNJ / DataJud; não são resultados da pesquisa jurisprudencial paga.
@@ -60,10 +60,10 @@ response = httpx.get('${apiUrl}/api/v2/jurisprudencias',
         </div>
         <div className="surface p-6">
           <div className="flex items-center gap-2">
-            <Code2 className="h-5 w-5 text-cognac-700" aria-hidden="true" />
+            <Code2 className="h-5 w-5 text-accent-strong" aria-hidden="true" />
             <h2 className="font-editorial text-xl font-bold">Exemplo de pesquisa</h2>
           </div>
-          <p className="mt-3 text-sm text-stone-600">
+          <p className="mt-3 text-sm text-muted">
             Substitua os valores entre sinais de menor e maior. Os trechos mostram requisições, não resultados ao vivo.
           </p>
           <div className="mt-5 grid gap-4 lg:grid-cols-3">
@@ -73,12 +73,12 @@ response = httpx.get('${apiUrl}/api/v2/jurisprudencias',
               ['Python', python],
             ].map(([label, code]) => (
               <div key={label} className="min-w-0">
-                <h3 className="text-sm font-semibold text-stone-800">{label}</h3>
+                <h3 className="text-sm font-semibold text-ink-soft">{label}</h3>
                 <pre
                   tabIndex={0}
                   role="region"
                   aria-label={`Exemplo de pesquisa em ${label}`}
-                  className="mt-2 overflow-x-auto rounded-xl bg-stone-900 p-4 text-xs leading-5 text-stone-100"
+                  className="mt-2 overflow-x-auto rounded-xl bg-ink p-4 text-xs leading-5 text-canvas-deep"
                 >
                   <code>{code}</code>
                 </pre>
@@ -88,7 +88,7 @@ response = httpx.get('${apiUrl}/api/v2/jurisprudencias',
         </div>
         <div className="surface p-6">
           <h2 className="font-editorial text-xl font-bold">Contratos e referência</h2>
-          <p className="mt-3 text-sm leading-6 text-stone-600">
+          <p className="mt-3 text-sm leading-6 text-muted">
             Consulte o documento OpenAPI para endpoints, parâmetros, respostas e escopos vigentes. A criação e revogação
             de chaves exigem conta autenticada.
           </p>

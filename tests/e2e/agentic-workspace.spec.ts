@@ -3,7 +3,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { randomUUID } from 'node:crypto';
 
 // Sair da Mesa para outra tela e voltar: no gelo os casos vivem na Mesa e não há item "Casos" na lateral (U7).
-const leaveDesk = process.env.FORGELEX_E2E_THEME === 'gelo' ? 'Jurisprudência' : 'Casos';
+const leaveDesk = 'Jurisprudência';
 const api = 'http://127.0.0.1:3301',
   headers = { authorization: 'Bearer phase7-e2e-access-token' };
 
@@ -147,9 +147,7 @@ test('regressão final: resposta tardia não troca URL de outra superfície ou s
     .click();
   release();
   await expect(page.locator('[data-agentic-workspace] article')).toHaveCount(1);
-  await expect(page).toHaveURL(
-    process.env.FORGELEX_E2E_THEME === 'gelo' ? /\/app\/pesquisa(?:\?|$)/ : /\/app\/casos(?:\?|$)/,
-  );
+  await expect(page).toHaveURL(/\/app\/pesquisa(?:\?|$)/);
   await page.getByRole('button', { name: 'Mesa', exact: true }).click();
   await expect(page).toHaveURL(/\/app\/trabalho\?executionId=/);
   await expect(page.getByRole('article', { name: 'Resultado do trabalho' })).toBeVisible();
@@ -306,7 +304,7 @@ test('regressão final: falha em outra área preserva trabalho e edição não s
     .getByRole('navigation', { name: 'Navegação principal', exact: true })
     // No tema gelo (V2) o item de pesquisa se chama Jurisprudência.
     .getByRole('button', {
-      name: process.env.FORGELEX_E2E_THEME === 'gelo' ? 'Jurisprudência' : 'Pesquisa',
+      name: 'Jurisprudência',
       exact: true,
     })
     .click();
@@ -703,7 +701,7 @@ test('compara conferir fonte e editar a mesma minuta nos dois percursos com font
       'Fixture determinística; mede somente o subpercurso documental, sem avaliação de qualidade jurídica ou redução de tempo humano.',
   };
   // No gelo o percurso anterior (a tela de casos) não existe mais: só se mede o da Mesa.
-  for (const mode of process.env.FORGELEX_E2E_THEME === 'gelo' ? ['trabalho'] : ['anterior', 'trabalho']) {
+  for (const mode of ['trabalho']) {
     await page.goto(mode === 'anterior' ? '/app' : workUrl);
     let interventions = 0,
       screens = 0;

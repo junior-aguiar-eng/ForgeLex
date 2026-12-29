@@ -41,7 +41,7 @@ const api = <T,>(path: string, init?: RequestInit) => requestApi<T>(path, init, 
 /** Tipo do item e, no que o usuário informou pela conversa, o selo: não é fato da análise nem prova. */
 export function ReviewItemKind({ item }: { item: Pick<Item, 'kind' | 'classification' | 'userAdded'> }) {
   return (
-    <span className="mb-1 block text-xs text-stone-500">
+    <span className="mb-1 block text-xs text-subtle">
       {labels[item.kind]}
       {item.classification === 'DISPUTED' ? ' · controvertido' : ''}
       {item.userAdded ? ' · informado por você, a confirmar' : ''}
@@ -186,7 +186,7 @@ export function EvidenceReviewPanel({
         </p>
       )}
       {notice && (
-        <p role="status" className="text-sm text-stone-600">
+        <p role="status" className="text-sm text-muted">
           {notice}
         </p>
       )}
@@ -211,7 +211,7 @@ export function EvidenceReviewPanel({
           aria-labelledby={titleId}
           onCancel={() => setOpen(false)}
           onClose={() => setOpen(false)}
-          className="m-auto max-h-[85dvh] w-[calc(100%-2rem)] max-w-2xl overflow-y-auto rounded-2xl border border-champagne-border bg-white p-5 text-stone-900 shadow-xl backdrop:bg-stone-900/30 sm:p-6"
+          className="m-auto max-h-[85dvh] w-[calc(100%-2rem)] max-w-2xl overflow-y-auto rounded-2xl border border-line bg-white p-5 text-ink shadow-xl backdrop:bg-ink/30 sm:p-6"
         >
           <div className="flex items-center justify-between gap-4">
             <h3 id={titleId} className="font-editorial text-xl">
@@ -221,10 +221,10 @@ export function EvidenceReviewPanel({
               Fechar
             </button>
           </div>
-          <p className="mb-4 text-sm text-stone-600">
+          <p className="mb-4 text-sm text-muted">
             Escolha o que deseja guardar. Você pode editar os textos antes de aprovar.
           </p>
-          <div className="divide-y divide-champagne-border">
+          <div className="divide-y divide-line">
             {review?.items.map((item, index) => {
               const decision = review.decisions[item.id];
               return (
@@ -234,7 +234,7 @@ export function EvidenceReviewPanel({
                   </legend>
                   {decision ? (
                     <p className="text-sm">
-                      <span className="text-stone-500">
+                      <span className="text-subtle">
                         {decision.action === 'ADOPT' ? 'Guardado no caso' : 'Descartado'}:{' '}
                       </span>
                       {decision.text}
@@ -263,7 +263,7 @@ export function EvidenceReviewPanel({
                         <textarea
                           aria-label={`Texto do item ${index + 1}`}
                           rows={3}
-                          className="w-full rounded border border-stone-300 p-2"
+                          className="w-full rounded border border-line-muted p-2"
                           value={edits[item.id] ?? item.text}
                           onChange={(e) => setEdits((previous) => ({ ...previous, [item.id]: e.target.value }))}
                         />
@@ -278,7 +278,7 @@ export function EvidenceReviewPanel({
                             value={dates[item.id] ?? item.eventDate ?? ''}
                             onChange={(e) => setDates((previous) => ({ ...previous, [item.id]: e.target.value }))}
                           />
-                          {item.dateText && <span className="block text-stone-500">No relato: {item.dateText}</span>}
+                          {item.dateText && <span className="block text-subtle">No relato: {item.dateText}</span>}
                         </label>
                       )}
                     </>
@@ -294,7 +294,7 @@ export function EvidenceReviewPanel({
                       {item.references.map((ref, i) => {
                         const source = sources.find((source) => source.id === ref.sourceId);
                         return (
-                          <blockquote key={i} className="mb-3 border-l-2 border-cognac-300 pl-3 text-stone-700">
+                          <blockquote key={i} className="mb-3 border-l-2 border-accent-line pl-3 text-ink-soft">
                             {relations[ref.relation]}: “{ref.quote}”
                             {source && (
                               <button

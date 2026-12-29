@@ -32,10 +32,6 @@ export function iceNavigation(flags: { deskEnabled: boolean; casesEnabled: boole
   return {
     work: [
       ...(flags.deskEnabled ? [{ tab: 'work' as const, label: 'Mesa', icon: 'desk' as const }] : []),
-      // Com a Mesa, os casos vivem nela e "Dados do caso" abre a partir de um caso; sem a Mesa, a tela Casos é o lugar.
-      ...(flags.casesEnabled && !flags.deskEnabled
-        ? [{ tab: 'matter' as const, label: 'Casos', icon: 'cases' as const }]
-        : []),
       { tab: 'research', label: 'Jurisprudência', icon: 'research' },
     ],
     resources: [

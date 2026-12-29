@@ -72,7 +72,7 @@ export function MatterChips({
     requestAnimationFrame(() => addButton.current?.focus());
   };
 
-  const button = 'min-h-11 rounded-lg px-3 text-sm font-medium text-cognac-800 hover:bg-ivory-100 disabled:opacity-50';
+  const button = 'min-h-11 rounded-lg px-3 text-sm font-medium text-accent-strong hover:bg-canvas disabled:opacity-50';
   return (
     <section aria-label="Matérias do pedido" className="space-y-2">
       <div className="flex flex-wrap items-center gap-2">
@@ -81,14 +81,14 @@ export function MatterChips({
             {chips.map((chip) => (
               <li
                 key={chip.token}
-                className="inline-flex min-h-11 items-center gap-1 rounded-full bg-champagne-light pl-3 pr-1 text-sm text-cognac-900"
+                className="inline-flex min-h-11 items-center gap-1 rounded-full bg-canvas-deep pl-3 pr-1 text-sm text-accent-strong"
               >
                 <span>{chip.label}</span>
                 <button
                   type="button"
                   disabled={disabled}
                   aria-label={`Remover matéria: ${chip.label}`}
-                  className="inline-flex size-9 items-center justify-center rounded-full hover:bg-cognac-100 disabled:opacity-50"
+                  className="inline-flex size-9 items-center justify-center rounded-full hover:bg-accent-soft disabled:opacity-50"
                   onClick={() => {
                     onChange(chips.filter((item) => item.token !== chip.token));
                     setStatus(`Matéria removida: ${chip.label}.`);
@@ -106,7 +106,7 @@ export function MatterChips({
             type="button"
             disabled={disabled || full}
             title={full ? `Até ${MAX_MATTERS} matérias por pedido` : undefined}
-            className="inline-flex min-h-11 items-center gap-1 rounded-full px-3 text-sm font-medium text-cognac-800 hover:bg-ivory-100 disabled:opacity-50"
+            className="inline-flex min-h-11 items-center gap-1 rounded-full px-3 text-sm font-medium text-accent-strong hover:bg-canvas disabled:opacity-50"
             onClick={() => {
               setStep({ kind: 'asking', busy: false });
               requestAnimationFrame(() => input.current?.focus());
@@ -127,7 +127,7 @@ export function MatterChips({
             if (event.key === 'Escape') close();
           }}
         >
-          <label className="block text-sm font-medium text-stone-800">
+          <label className="block text-sm font-medium text-ink-soft">
             Qual matéria você quer incluir? Escreva em poucas palavras.
             <input
               ref={input}
@@ -135,11 +135,11 @@ export function MatterChips({
               maxLength={200}
               disabled={step.busy}
               onChange={(event) => setText(event.target.value)}
-              className="mt-1 min-h-11 w-full rounded-xl border border-stone-300 bg-white px-3 text-sm font-normal focus-visible:border-cognac-700 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-cognac-700"
+              className="mt-1 min-h-11 w-full rounded-xl border border-line-muted bg-white px-3 text-sm font-normal focus-visible:border-accent-strong focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent-strong"
             />
           </label>
           {step.message && (
-            <p role="note" className="text-sm text-stone-700">
+            <p role="note" className="text-sm text-ink-soft">
               {step.message}
             </p>
           )}
@@ -157,12 +157,12 @@ export function MatterChips({
         <div
           role="group"
           aria-label="Matéria sugerida"
-          className="space-y-2 rounded-xl border border-stone-200 bg-white p-3"
+          className="space-y-2 rounded-xl border border-line-subtle bg-white p-3"
           onKeyDown={(event) => {
             if (event.key === 'Escape') close();
           }}
         >
-          <p className="text-sm text-stone-900">
+          <p className="text-sm text-ink">
             Pelo que você escreveu, a matéria é: <strong>{step.suggestion.label}</strong>. Está correto?
           </p>
           <div className="flex flex-wrap gap-2">

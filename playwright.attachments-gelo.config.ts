@@ -8,7 +8,5 @@ export default defineConfig({
   ...attachments,
   outputDir: 'test-results/attachments-gelo',
   testMatch: 'attachments-gelo.spec.ts',
-  webServer: servers.map((server, index) =>
-    index === 0 ? server : { ...server, env: { ...server.env, VITE_FORGELEX_THEME: 'gelo' } },
-  ),
+  webServer: servers.map((server, index) => (index === 0 ? server : { ...server, env: { ...server.env } })),
 });

@@ -110,8 +110,7 @@ trabalhador ativo nem liberação pendente. Nenhuma conciliação repetida.
   cobrança nem de modelo real.
 - Ainda faltam a validação com leitor de tela real e o ensaio de reversão entre imagens. A
   [preparação da etapa 21](docs/architecture/2026-11-10-mesa-guiada-execucao.md#etapa-21) identificou a região sem
-  nome nos avisos de anexos e corrigiu o rótulo localmente. A medição estática ainda lista seis pares do gelo abaixo
-  de 4,5 para 1; conferir os usos efetivos antes de alterar as cores. Após a primeira exclusão de conversa, não
+  nome nos avisos de anexos e corrigiu o rótulo localmente. A medição estática de contraste agora lista 0 pares abaixo de 4,5 para 1 após a V7. Após a primeira exclusão de conversa, não
   voltar a uma revisão anterior a `f3da757`. Verificar trabalhos v17 antes de qualquer reversão para versão sem
   suporte às fichas.
 - **Etapa 22 (prioridade real seguinte):** executar o cenário 1 real (peça completa com provedor real, fichas ativas,
@@ -122,8 +121,13 @@ trabalhador ativo nem liberação pendente. Nenhuma conciliação repetida.
 - **Dependências / segurança:** os 2 alertas reportados pelo Dependabot em 29/12/2026 (`postcss-selector-parser`
   `GHSA-67xj-gfww-g738` e `hono` `GHSA-fchq-xxfc-3c5m`) foram corrigidos em `pnpm-workspace.yaml` (`7.2.1` e
   `4.13.28`) na PR #245.
-- Verificar o risco de pausa do Supabase. A janela mínima de 12/12 para retirar o clássico passou; confirmar
-  eventuais reversões antes de considerar atendido o critério da etapa 03.
+- **Limpeza Cloud Run (29/12/2026):** removidas as 10 tags públicas antigas (set–nov/2026, anteriores ao Daybreak)
+  em `forgelex-api-prod` e 128 revisões pré-dezembro (78 em `api-prod`, restando 9 de dezembro; 50 em `closure`,
+  restando 8 de dezembro). Tráfego preservado 100% em `80de4a5-bbe28305`, `/health` e `/readyz` 200.
+- **Etapa 03 / V7 (29/12/2026):** concluída na branch `frente/v-limpeza-classico` (tema clássico, flag
+  `VITE_FORGELEX_THEME`, `MatterWorkspaceScreen` e tons legados removidos; `theme-contrast.mjs` com 0 pares abaixo
+  de 4,5:1).
+- Verificar o risco de pausa do Supabase (etapa 06).
 - Mudança de domínio, M4/M5 e Ratione seguem como decisões posteriores. As obrigações fiscais permanecem na
   [seção própria](#pendências-humanas-e-externas).
 

@@ -41,7 +41,7 @@ export function AttachButton({
         className={
           showLabel
             ? 'outline'
-            : 'inline-flex min-h-11 min-w-11 items-center justify-center rounded-full text-stone-700 hover:bg-ivory-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cognac-700 disabled:opacity-50'
+            : 'inline-flex min-h-11 min-w-11 items-center justify-center rounded-full text-ink-soft hover:bg-canvas focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-strong disabled:opacity-50'
         }
         onClick={() => input.current?.click()}
       >
@@ -107,18 +107,18 @@ function Chip({
         : done && attachment.pages
           ? `${attachmentStatusLabel.done} · ${attachment.pages} página${attachment.pages > 1 ? 's' : ''}`
           : attachmentStatusLabel[attachment.status];
-  const button = 'min-h-11 rounded-lg px-2 text-sm font-medium text-cognac-800 hover:bg-ivory-100 disabled:opacity-50';
+  const button = 'min-h-11 rounded-lg px-2 text-sm font-medium text-accent-strong hover:bg-canvas disabled:opacity-50';
   return (
     <li
-      className="min-w-0 rounded-xl border border-stone-200 bg-ivory-50 px-3 py-1"
+      className="min-w-0 rounded-xl border border-line-subtle bg-surface-muted px-3 py-1"
       aria-busy={attachment.status === 'reading' || recognizing}
     >
       <div className="flex min-w-0 flex-wrap items-center gap-x-2">
-        <FileText size={16} aria-hidden="true" className="shrink-0 text-stone-600" />
-        <span className="min-w-0 flex-1 break-words text-sm font-medium text-stone-900" title={attachment.name}>
+        <FileText size={16} aria-hidden="true" className="shrink-0 text-muted" />
+        <span className="min-w-0 flex-1 break-words text-sm font-medium text-ink" title={attachment.name}>
           {attachment.name}
         </span>
-        <span className={`text-xs ${done && attachment.ocr ? 'font-medium text-amber-900' : 'text-stone-600'}`}>
+        <span className={`text-xs ${done && attachment.ocr ? 'font-medium text-amber-900' : 'text-muted'}`}>
           {detail}
         </span>
         {done && (
@@ -234,7 +234,7 @@ function Chip({
         </>
       )}
       {done && save && saveState?.status === 'saved' && (
-        <p role="status" className="pb-2 text-sm text-stone-700">
+        <p role="status" className="pb-2 text-sm text-ink-soft">
           Salvo no caso “{save.caseTitle}” como “{saveState.title}” ({saveState.paragraphs}{' '}
           {saveState.paragraphs === 1 ? 'parágrafo' : 'parágrafos'}). O documento salvo não muda se você editar o texto
           depois.
@@ -254,7 +254,7 @@ function Chip({
         />
       )}
       {!done && attachment.status !== 'reading' && !recognizing && attachment.message && (
-        <p role="note" className="pb-2 text-sm text-stone-700">
+        <p role="note" className="pb-2 text-sm text-ink-soft">
           {attachment.message}
         </p>
       )}
@@ -268,7 +268,7 @@ function Chip({
             Texto reconhecido por OCR: pode ter erros de leitura. Corrija o que estiver errado antes de enviar.
           </p>
           <textarea
-            className="h-48 w-full rounded border border-stone-300 p-2 font-sans text-sm"
+            className="h-48 w-full rounded border border-line-muted p-2 font-sans text-sm"
             aria-label={`Texto reconhecido por OCR de ${attachment.name} (editável)`}
             value={attachment.text}
             maxLength={room}
@@ -280,7 +280,7 @@ function Chip({
         <section
           id={region}
           aria-label={`Texto do anexo: ${attachment.name}`}
-          className="mb-2 max-h-48 overflow-auto rounded-lg border border-stone-200 bg-white p-2 text-sm"
+          className="mb-2 max-h-48 overflow-auto rounded-lg border border-line-subtle bg-white p-2 text-sm"
         >
           <pre className="whitespace-pre-wrap break-words font-sans">{attachment.text}</pre>
         </section>
@@ -339,14 +339,14 @@ export function AttachmentChips({
             ))}
           </ul>
           {attachments.length >= ATTACHMENT_MAX_FILES && (
-            <p className="text-xs text-stone-700">
+            <p className="text-xs text-ink-soft">
               Limite de {ATTACHMENT_MAX_FILES} anexos por pedido. Remova um para anexar outro.
             </p>
           )}
           {saveHint && attachments.some((attachment) => attachment.status === 'done') && (
-            <p className="text-xs text-stone-600">{saveHint}</p>
+            <p className="text-xs text-muted">{saveHint}</p>
           )}
-          <p className="text-xs text-stone-600">
+          <p className="text-xs text-muted">
             Guardamos só o texto extraído, não o arquivo. Confira o texto antes de enviar
             {attachmentChars(attachments)
               ? ` (${attachmentChars(attachments).toLocaleString('pt-BR')} caracteres)`

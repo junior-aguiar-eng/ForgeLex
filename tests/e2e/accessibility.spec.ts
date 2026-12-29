@@ -69,16 +69,7 @@ const publicRoutes = [
   '/entrar',
   '/cadastro',
 ];
-const workspaceRoutes = [
-  '/app',
-  '/pesquisa',
-  '/casos',
-  '/rascunhos',
-  '/revisao',
-  '/conta',
-  '/conectar',
-  '/conta/seguranca',
-];
+const workspaceRoutes = ['/app', '/pesquisa', '/rascunhos', '/revisao', '/conta', '/conectar', '/conta/seguranca'];
 
 for (const width of [1366, 320]) {
   test.describe(`WCAG 2.1 AA em ${width}px`, () => {

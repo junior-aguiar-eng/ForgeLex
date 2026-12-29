@@ -51,11 +51,11 @@ export function PublicHeader({ model = false }: { model?: boolean }) {
   }, [open]);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-champagne-border bg-canvas/95 backdrop-blur-md">
+    <header className="sticky top-0 z-40 border-b border-line bg-canvas/95 backdrop-blur-md">
       <div className="page-container flex min-h-16 items-center gap-4">
         <a
           href="/"
-          className="inline-flex shrink-0 items-center gap-2.5 rounded-lg text-stone-900"
+          className="inline-flex shrink-0 items-center gap-2.5 rounded-lg text-ink"
           aria-label="ForgeLex, página inicial"
         >
           <BrandLogo height={34} />
@@ -65,7 +65,7 @@ export function PublicHeader({ model = false }: { model?: boolean }) {
             <a
               key={item.href}
               href={item.href}
-              className="rounded-lg px-3 py-2 text-sm font-medium text-stone-600 hover:bg-white hover:text-stone-900"
+              className="rounded-lg px-3 py-2 text-sm font-medium text-muted hover:bg-white hover:text-ink"
             >
               {item.label}
             </a>
@@ -86,27 +86,27 @@ export function PublicHeader({ model = false }: { model?: boolean }) {
           aria-label={open ? 'Fechar menu' : 'Abrir menu'}
           aria-expanded={open}
           aria-controls="public-menu"
-          className="ml-auto inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-champagne-border xl:hidden sm:ml-0"
+          className="ml-auto inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-line xl:hidden sm:ml-0"
         >
           {open ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
         </button>
       </div>
       {open && (
-        <div id="public-menu" ref={menu} className="page-container border-t border-champagne-border py-3 xl:hidden">
+        <div id="public-menu" ref={menu} className="page-container border-t border-line py-3 xl:hidden">
           <nav aria-label="Navegação pública mobile" className="flex flex-col">
             {links.map((item) => (
               <a
                 key={item.href}
                 href={item.href}
-                className="rounded-lg px-3 py-3 text-sm font-medium text-stone-700 hover:bg-white"
+                className="rounded-lg px-3 py-3 text-sm font-medium text-ink-soft hover:bg-white"
               >
                 {item.label}
               </a>
             ))}
-            <a href="/entrar" className="rounded-lg px-3 py-3 text-sm font-medium text-stone-700 sm:hidden">
+            <a href="/entrar" className="rounded-lg px-3 py-3 text-sm font-medium text-ink-soft sm:hidden">
               Entrar
             </a>
-            <a href="/cadastro" className="rounded-lg px-3 py-3 text-sm font-semibold text-cognac-800 sm:hidden">
+            <a href="/cadastro" className="rounded-lg px-3 py-3 text-sm font-semibold text-accent-strong sm:hidden">
               Criar acesso
             </a>
           </nav>

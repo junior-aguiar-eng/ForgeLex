@@ -24,9 +24,9 @@ export function EditorialApplicationControls({
   const proposalHash = events.at(-1)?.proposalHash;
   if (!accepted.length || !proposalHash || review.stale || review.application) return null;
   return (
-    <fieldset disabled={disabled} className="my-4 min-w-0 space-y-3 rounded-xl border border-champagne-border p-4">
+    <fieldset disabled={disabled} className="my-4 min-w-0 space-y-3 rounded-xl border border-line p-4">
       <legend className="px-1 font-semibold">Criar versão com ajustes conferidos</legend>
-      <p className="text-sm text-stone-600">
+      <p className="text-sm text-muted">
         Selecione os ajustes aceitos que deseja aplicar. A versão original será preservada; a nova versão será um
         rascunho que exige conferência. Sugestões substantivas não são aplicadas.
       </p>
@@ -44,7 +44,7 @@ export function EditorialApplicationControls({
           />
           <span>
             Aplicar ajuste editorial {index + 1}
-            <span className="mt-1 block break-words whitespace-pre-wrap text-stone-600">
+            <span className="mt-1 block break-words whitespace-pre-wrap text-muted">
               {item.before} → {item.after}
             </span>
           </span>
@@ -53,7 +53,7 @@ export function EditorialApplicationControls({
       <label className="block text-sm">
         Fundamento da aplicação
         <textarea
-          className="mt-1 w-full rounded border border-stone-300 p-2"
+          className="mt-1 w-full rounded border border-line-muted p-2"
           maxLength={1000}
           rows={2}
           value={reason}

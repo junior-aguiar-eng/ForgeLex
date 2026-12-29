@@ -115,7 +115,7 @@ function Reader({ source, token, onClose }: { source: DocumentSource; token: str
         <mark
           key={index}
           data-active-match={index === occurrence}
-          className={index === occurrence ? 'bg-amber-300 text-stone-950' : 'bg-amber-100 text-stone-950'}
+          className={index === occurrence ? 'bg-amber-300 text-ink' : 'bg-amber-100 text-ink'}
         >
           {bundle!.version.content.slice(from, to)}
         </mark>,
@@ -141,29 +141,32 @@ function Reader({ source, token, onClose }: { source: DocumentSource; token: str
           onClose();
         }
       }}
-      className="w-[min(64rem,calc(100vw-2rem))] max-h-[90vh] rounded-2xl p-0 text-stone-900 backdrop:bg-black/40"
+      className="w-[min(64rem,calc(100vw-2rem))] max-h-[90vh] rounded-2xl p-0 text-ink backdrop:bg-black/40"
     >
       <div className="flex max-h-[90vh] flex-col">
-        <header className="flex shrink-0 items-start justify-between gap-3 border-b border-stone-200 p-5 sm:px-8">
+        <header className="flex shrink-0 items-start justify-between gap-3 border-b border-line-subtle p-5 sm:px-8">
           <div className="min-w-0">
-            <h2 id="document-reader-title" className="text-xs font-semibold uppercase tracking-wider text-cognac-800">
+            <h2
+              id="document-reader-title"
+              className="text-xs font-semibold uppercase tracking-wider text-accent-strong"
+            >
               Leitura do documento
             </h2>
             {bundle && (
               <>
                 <h3 className="mt-2 break-words font-editorial text-2xl font-bold">{bundle.document.title}</h3>
-                <p className="mt-1 text-sm text-stone-600">
+                <p className="mt-1 text-sm text-muted">
                   Versão {bundle.version.versionNumber}
                   {versionId ? ' · citada no rascunho' : ''}
                 </p>
-                <p className="mt-1 break-words text-xs text-stone-600">
+                <p className="mt-1 break-words text-xs text-muted">
                   {bundle.document.originalFilename} · {new Date(bundle.version.createdAt).toLocaleString('pt-BR')}
                 </p>
                 {bundle.document.lifecycleState === 'ARCHIVED' && (
-                  <p className="mt-2 text-sm text-cognac-800">Arquivado · leitura do conteúdo preservado</p>
+                  <p className="mt-2 text-sm text-accent-strong">Arquivado · leitura do conteúdo preservado</p>
                 )}
                 {bundle.document.lifecycleState === 'TRASHED' && (
-                  <p className="mt-2 text-sm text-cognac-800">Na lixeira · leitura do conteúdo preservado</p>
+                  <p className="mt-2 text-sm text-accent-strong">Na lixeira · leitura do conteúdo preservado</p>
                 )}
               </>
             )}
@@ -194,12 +197,12 @@ function Reader({ source, token, onClose }: { source: DocumentSource; token: str
         )}
         {bundle && (
           <>
-            <div className="shrink-0 space-y-3 border-b border-stone-200 bg-stone-50 px-5 py-4 sm:px-8">
+            <div className="shrink-0 space-y-3 border-b border-line-subtle bg-surface-muted px-5 py-4 sm:px-8">
               <div className="flex flex-wrap items-end gap-2">
                 <label className="min-w-0 flex-1 text-xs font-semibold">
                   Buscar no documento
-                  <span className="mt-1 flex items-center gap-2 rounded-lg border border-stone-300 bg-white px-3 focus-within:ring-2 focus-within:ring-cognac-700">
-                    <Search className="h-4 w-4 shrink-0 text-stone-500" aria-hidden="true" />
+                  <span className="mt-1 flex items-center gap-2 rounded-lg border border-line-muted bg-white px-3 focus-within:ring-2 focus-within:ring-accent-strong">
+                    <Search className="h-4 w-4 shrink-0 text-subtle" aria-hidden="true" />
                     <input
                       type="search"
                       value={query}
@@ -231,7 +234,7 @@ function Reader({ source, token, onClose }: { source: DocumentSource; token: str
                 </button>
               </div>
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <p role="status" className="text-xs text-stone-600">
+                <p role="status" className="text-xs text-muted">
                   {query.trim()
                     ? search.matches.length
                       ? `${occurrence + 1} de ${search.matches.length} ocorrências${search.truncated ? ' · primeiras 1.000' : ''}`
@@ -239,7 +242,7 @@ function Reader({ source, token, onClose }: { source: DocumentSource; token: str
                     : `${paragraphs.length} parágrafos`}
                 </p>
                 {!!paragraphs.length && (
-                  <label className="flex items-center gap-2 whitespace-nowrap text-xs text-stone-600">
+                  <label className="flex items-center gap-2 whitespace-nowrap text-xs text-muted">
                     Ir para parágrafo
                     <select
                       className="input-control min-h-11 max-w-40 text-xs"
@@ -287,7 +290,7 @@ function Reader({ source, token, onClose }: { source: DocumentSource; token: str
                       aria-label={`Parágrafo ${part.anchor.ordinal + 1}`}
                       data-anchor-id={part.anchor.id}
                       data-cited={part.anchor.id === anchorId}
-                      className={`rounded-sm outline-offset-4 focus:outline focus:outline-2 focus:outline-cognac-700 ${part.anchor.id === anchorId ? 'bg-cognac-100' : ''}`}
+                      className={`rounded-sm outline-offset-4 focus:outline focus:outline-2 focus:outline-accent-strong ${part.anchor.id === anchorId ? 'bg-accent-soft' : ''}`}
                     >
                       {highlighted(part.start, part.end)}
                     </span>

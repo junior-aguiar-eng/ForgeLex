@@ -329,10 +329,10 @@ export function Composer({
   return (
     <section aria-label="Novo pedido" className="space-y-3">
       {piece && !pieceConflict && (!guided || canSendGuide) && (
-        <p className="text-xs text-stone-500">{`Sobre a peça: ${piece.title}`} · Ao enviar, uso o texto aberto.</p>
+        <p className="text-xs text-subtle">{`Sobre a peça: ${piece.title}`} · Ao enviar, uso o texto aberto.</p>
       )}
       {piece?.editSelection && !pieceConflict && (
-        <div className="flex items-start gap-2 text-sm text-stone-700">
+        <div className="flex items-start gap-2 text-sm text-ink-soft">
           <span className="min-w-0 flex-1 truncate">Trecho para editar · {piece.editSelection.before}</span>
           <button type="button" className="shrink-0 underline" onClick={piece.clearEditSelection}>
             Retirar seleção
@@ -340,19 +340,19 @@ export function Composer({
         </div>
       )}
       {piecePending && (
-        <p role="status" className="text-xs text-stone-600">
+        <p role="status" className="text-xs text-muted">
           A peça selecionada precisa estar disponível para enviar.
         </p>
       )}
       {pieceConflict && (
-        <p role="status" className="text-xs text-stone-600">
+        <p role="status" className="text-xs text-muted">
           Abra uma nova conversa para trabalhar com a peça de outro caso.
         </p>
       )}
       {pendingQuestion && !descriptionOpen && (goal || !guidanceState?.question?.allowFreeText) && (
         <button
           type="button"
-          className="min-h-11 lg:min-h-9 rounded-lg px-2 text-sm lg:text-[13px] font-medium text-cognac-800 hover:bg-ivory-100"
+          className="min-h-11 lg:min-h-9 rounded-lg px-2 text-sm lg:text-[13px] font-medium text-accent-strong hover:bg-canvas"
           onClick={() => {
             setDescriptionOpen(true);
             requestAnimationFrame(() => inputRef.current?.focus());
@@ -365,12 +365,12 @@ export function Composer({
         hidden={pendingQuestion && !descriptionOpen}
         role="group"
         aria-label="Mensagem"
-        className="space-y-2 rounded-3xl border border-stone-200 bg-white p-4 shadow-[0_1px_2px_rgba(28,25,23,0.04),0_12px_32px_-16px_rgba(28,25,23,0.18)] transition-shadow has-[textarea:focus-visible]:border-cognac-700 has-[textarea:focus-visible]:ring-1 has-[textarea:focus-visible]:ring-cognac-700"
+        className="space-y-2 rounded-3xl border border-line-subtle bg-white p-4 shadow-[0_1px_2px_rgb(var(--fl-shadow-ink)/0.04),0_12px_32px_-16px_rgb(var(--fl-shadow-ink)/0.18)] transition-shadow has-[textarea:focus-visible]:border-accent-strong has-[textarea:focus-visible]:ring-1 has-[textarea:focus-visible]:ring-accent-strong"
       >
         <textarea
           ref={inputRef}
           aria-label="O que você precisa fazer?"
-          className="max-h-[60dvh] min-h-[7rem] w-full resize-none overflow-y-auto border-0 bg-transparent p-1 text-[1.0625rem] leading-7 text-stone-900 placeholder:text-stone-500 focus-visible:outline-none"
+          className="max-h-[60dvh] min-h-[7rem] w-full resize-none overflow-y-auto border-0 bg-transparent p-1 text-[1.0625rem] leading-7 text-ink placeholder:text-subtle focus-visible:outline-none"
           maxLength={15000}
           rows={guided ? 3 : 4}
           value={message}
@@ -411,7 +411,7 @@ export function Composer({
           {!minimal && !guided && !followUp && (
             <select
               aria-label="Opção do pedido"
-              className="min-h-11 lg:min-h-9 w-auto max-w-full shrink-0 cursor-pointer rounded-full border-0 bg-transparent py-2 pl-2 pr-7 text-sm lg:text-[13px] text-stone-600 hover:bg-stone-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cognac-600"
+              className="min-h-11 lg:min-h-9 w-auto max-w-full shrink-0 cursor-pointer rounded-full border-0 bg-transparent py-2 pl-2 pr-7 text-sm lg:text-[13px] text-muted hover:bg-canvas-deep focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
               value={action ?? ''}
               disabled={busy}
               onChange={(event) => setAction(actions.find((item) => item.id === event.target.value)?.id)}
@@ -428,7 +428,7 @@ export function Composer({
             <button
               type="button"
               aria-expanded={scopeOpen}
-              className="inline-flex min-h-11 lg:min-h-9 min-w-0 max-w-[12rem] items-center rounded-full px-2 text-sm lg:text-[13px] text-stone-600 hover:bg-stone-100"
+              className="inline-flex min-h-11 lg:min-h-9 min-w-0 max-w-[12rem] items-center rounded-full px-2 text-sm lg:text-[13px] text-muted hover:bg-canvas-deep"
               title={scopeSummary}
               onClick={() => setScopeOpen((open) => !open)}
             >
@@ -439,7 +439,7 @@ export function Composer({
             <button
               type="button"
               disabled={busy || preparing || guidanceBusy || piecePending}
-              className="inline-flex min-h-11 lg:min-h-9 items-center gap-1.5 rounded-full px-2 text-sm lg:text-[13px] text-stone-600 hover:bg-stone-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cognac-700"
+              className="inline-flex min-h-11 lg:min-h-9 items-center gap-1.5 rounded-full px-2 text-sm lg:text-[13px] text-muted hover:bg-canvas-deep focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-strong"
               onClick={() => {
                 startFromComposer.current = true;
                 const selectedMatter = piece ? piece.matterId : matter;
@@ -476,15 +476,15 @@ export function Composer({
         </div>
       </div>
       {commercial && !quote && (
-        <p role="status" className="px-2 text-xs text-stone-600">
+        <p role="status" className="px-2 text-xs text-muted">
           {quoteFailed ? 'Preço indisponível. Recarregue a página para consultar novamente.' : 'Consultando preço…'}
         </p>
       )}
       {commercial && quote && (
-        <p className="px-2 text-xs leading-5 text-stone-600">
+        <p className="px-2 text-xs leading-5 text-muted">
           Até {reais(quote.maxCostCents)} por trabalho (o não usado é devolvido) · Saldo {reais(quote.availableCents)}
           {quote.availableCents < quote.maxCostCents && (
-            <strong className="font-semibold text-stone-800"> · Saldo insuficiente</strong>
+            <strong className="font-semibold text-ink-soft"> · Saldo insuficiente</strong>
           )}{' '}
           · Processado por IA ·{' '}
           <a href="/legal/privacidade.html" target="_blank" rel="noreferrer" className="underline">
@@ -496,29 +496,26 @@ export function Composer({
       {!guided && onGuide && (
         <div className="space-y-1">
           {guidanceBusy && (
-            <p role="status" className="text-sm text-stone-700">
+            <p role="status" className="text-sm text-ink-soft">
               Preparando seu pedido…
             </p>
           )}
           {guidanceError && (
-            <p role="alert" className="text-sm text-stone-700">
+            <p role="alert" className="text-sm text-ink-soft">
               {guidanceError}
             </p>
           )}
         </div>
       )}
       {(!guided || canSendGuide) && scopeOpen && (
-        <section
-          aria-label="Caso e documentos"
-          className="space-y-4 rounded-2xl border border-champagne-border bg-white p-4"
-        >
+        <section aria-label="Caso e documentos" className="space-y-4 rounded-2xl border border-line bg-white p-4">
           {
             <label className="block text-sm font-medium">
               Caso
               <select
                 aria-label="Caso"
                 disabled={Boolean(followUp || piece || guided)}
-                className="mt-2 min-h-11 w-full rounded-lg border border-stone-300 p-2 font-normal"
+                className="mt-2 min-h-11 w-full rounded-lg border border-line-muted p-2 font-normal"
                 value={matter}
                 onChange={(e) => {
                   setMatter(e.target.value);
@@ -539,7 +536,7 @@ export function Composer({
             <label className="block text-sm font-medium">
               Minuta do caso (opcional)
               <select
-                className="mt-2 min-h-11 w-full rounded-lg border border-stone-300 p-2 font-normal"
+                className="mt-2 min-h-11 w-full rounded-lg border border-line-muted p-2 font-normal"
                 value={selectedDraft ? `${selectedDraft.draftId}:${selectedDraft.versionId}` : ''}
                 onChange={(e) => {
                   const d = drafts.find((x) => `${x.id}:${x.currentVersionId}` === e.target.value);
@@ -589,9 +586,7 @@ export function Composer({
       )}
 
       {!guided && matter && scopeOpen && <EvidenceChangesPanel key={matter} matterId={matter} disabled={busy} />}
-      {!available && (
-        <p className="text-sm text-stone-600">O processamento deste trabalho ainda não está disponível.</p>
-      )}
+      {!available && <p className="text-sm text-muted">O processamento deste trabalho ainda não está disponível.</p>}
     </section>
   );
 }

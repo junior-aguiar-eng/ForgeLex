@@ -30,8 +30,6 @@ $script:OptionalFlagSubstitutions = @(
 )
 # Tema do app (V6). Não é true/false: só 'classico' (padrão) e 'gelo' podem ir à produção. 'previa' é de homologação.
 # Ausente no build anterior = 'classico', igual ao padrão do cloudbuild.yaml; quando o build traz, o valor dele é preservado.
-$script:ThemeSubstitution = '_VITE_FORGELEX_THEME'
-$script:AllowedThemes = @('classico', 'gelo')
 # Domínio do site (item 14). Ausente no build anterior = o domínio atual, igual ao padrão do cloudbuild.yaml; quando o
 # build traz, o valor dele é preservado. Só muda na virada de domínio, de propósito, com -PublicOrigin.
 $script:PublicOriginSubstitution = '_VITE_PUBLIC_ORIGIN'
@@ -176,11 +174,10 @@ function New-BuildSubstitutions {
   foreach ($key in $script:OptionalFlagSubstitutions) {
     $result[$key] = if ($Previous.ContainsKey($key) -and -not [string]::IsNullOrWhiteSpace($Previous[$key])) { [string]$Previous[$key] } else { 'false' }
   }
-  $result[$script:ThemeSubstitution] = if ($Previous.ContainsKey($script:ThemeSubstitution) -and -not [string]::IsNullOrWhiteSpace($Previous[$script:ThemeSubstitution])) { [string]$Previous[$script:ThemeSubstitution] } else { 'classico' }
   $result[$script:PublicOriginSubstitution] = if ($Previous.ContainsKey($script:PublicOriginSubstitution) -and -not [string]::IsNullOrWhiteSpace($Previous[$script:PublicOriginSubstitution])) { [string]$Previous[$script:PublicOriginSubstitution] } else { $script:DefaultPublicOrigin }
   $result['_SOURCE_SHA'] = $Sha
   foreach ($key in $Overrides.Keys) {
-    if ($key -notin $script:FlagSubstitutions -and $key -notin @($script:ThemeSubstitution, $script:PublicOriginSubstitution)) { throw "Só as flags de interface, o tema e o domínio podem ser trocados: $key" }
+    if ($key -notin $script:FlagSubstitutions -and $key -ne $script:PublicOriginSubstitution) { throw "Só as flags de interface e o domínio podem ser trocados: $key" }
     $result[$key] = [string]$Overrides[$key]
   }
   if ($result['_SOURCE_SHA'] -notmatch '^[0-9a-f]{40}$') { throw 'SHA de origem inválido.' }
@@ -192,9 +189,6 @@ function New-BuildSubstitutions {
   if ($ref -ne $result['_SUPABASE_PROJECT_REF']) { throw 'A URL e o project ref do Supabase divergem.' }
   foreach ($flag in $script:FlagSubstitutions) {
     if ($result[$flag] -notin @('true', 'false')) { throw "Flag inválida: $flag deve ser 'true' ou 'false'." }
-  }
-  if ($result[$script:ThemeSubstitution] -cnotin $script:AllowedThemes) {
-    throw "Tema inválido: $($script:ThemeSubstitution) deve ser 'classico' ou 'gelo' em produção."
   }
   if ($result[$script:PublicOriginSubstitution] -notmatch '^https://[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$') {
     throw "Domínio público inválido: $($script:PublicOriginSubstitution) deve ser https://host, sem barra nem caminho."
@@ -220,7 +214,6 @@ $script:InterfaceParameters = [ordered]@{
   AttachmentsEnabled      = '_VITE_FORGELEX_ATTACHMENTS_ENABLED'
   MatterChipsEnabled      = '_VITE_FORGELEX_MATTER_CHIPS_ENABLED'
   OcrEnabled              = '_VITE_FORGELEX_OCR_ENABLED'
-  Theme                   = '_VITE_FORGELEX_THEME'
   PublicModelEnabled      = '_VITE_FORGELEX_PUBLIC_MODEL'
   PublicOrigin            = '_VITE_PUBLIC_ORIGIN'
 }

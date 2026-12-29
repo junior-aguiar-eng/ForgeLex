@@ -36,7 +36,7 @@ export function ConfirmationDialog({
         event.stopPropagation();
         if (!busy) onCancel();
       }}
-      className="rounded-2xl border border-stone-200 p-5 max-w-md w-[calc(100%-2rem)] backdrop:bg-black/50"
+      className="rounded-2xl border border-line-subtle p-5 max-w-md w-[calc(100%-2rem)] backdrop:bg-black/50"
     >
       <h2 id="research-confirm-title" className="font-editorial text-xl font-bold">
         {title}

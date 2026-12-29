@@ -6,7 +6,7 @@ import { CASE_WORKSPACE_ENABLED } from '../config/site-capabilities';
 import { EvidenceReviewPanel } from './EvidenceReviewPanel';
 
 const marker =
-  'mx-0.5 inline-flex min-h-7 min-w-7 items-center justify-center rounded-full border border-cognac-400 bg-cognac-50 px-1.5 align-super text-xs font-semibold leading-none text-cognac-900 hover:bg-cognac-100';
+  'mx-0.5 inline-flex min-h-7 min-w-7 items-center justify-center rounded-full border border-accent bg-accent-soft px-1.5 align-super text-xs font-semibold leading-none text-accent-strong hover:bg-accent-soft';
 
 /** The deliverable as the lawyer reads it: a text with numbered sources. Everything else lives in the side table. */
 export function ResultCard({
@@ -43,8 +43,8 @@ export function ResultCard({
     return requirement ? [{ audit, requirement }] : [];
   });
   const verifiedRequirements = proceduralChecks.length > 0 && (
-    <details className="mt-3 text-sm text-stone-700">
-      <summary className="cursor-pointer font-medium text-cognac-800">Requisitos processuais verificados</summary>
+    <details className="mt-3 text-sm text-ink-soft">
+      <summary className="cursor-pointer font-medium text-accent-strong">Requisitos processuais verificados</summary>
       <ul className="mt-2 space-y-3">
         {proceduralChecks.map(({ audit, requirement }) => (
           <li key={requirement.id}>
@@ -52,10 +52,10 @@ export function ResultCard({
             {[...audit.norms, ...audit.documents].map(({ sourceId, quote }, index) => {
               const source = view.sources.find(({ id }) => id === sourceId);
               return (
-                <blockquote key={index} className="mt-1 border-l border-stone-300 pl-3">
+                <blockquote key={index} className="mt-1 border-l border-line-muted pl-3">
                   <p>{quote}</p>
                   {source && (
-                    <button type="button" className="text-cognac-800 underline" onClick={() => onSource(source.n)}>
+                    <button type="button" className="text-accent-strong underline" onClick={() => onSource(source.n)}>
                       Fonte {source.n} · {source.label}
                     </button>
                   )}
@@ -141,19 +141,19 @@ export function ResultCard({
       <article
         data-delivery-id={delivery.id}
         aria-label="Resultado do trabalho"
-        className="rounded-xl border border-stone-200 bg-white p-4"
+        className="rounded-xl border border-line-subtle bg-white p-4"
       >
-        <p className="mb-2 text-sm text-stone-600">
+        <p className="mb-2 text-sm text-muted">
           A peça está aberta ao lado. Você pode editar o texto ou pedir ajustes aqui.
         </p>
         <button
           type="button"
           onClick={() => onEditor(link)}
-          className="text-left font-editorial text-lg text-cognac-900"
+          className="text-left font-editorial text-lg text-accent-strong"
         >
           {delivery.delivery.document.title}
         </button>
-        <div className="mt-3 flex flex-wrap gap-3 text-sm text-cognac-800">
+        <div className="mt-3 flex flex-wrap gap-3 text-sm text-accent-strong">
           {view.sources.length > 0 && (
             <button type="button" onClick={onSources}>
               Fontes ({view.sources.length})
@@ -167,7 +167,7 @@ export function ResultCard({
         </div>
         {verifiedRequirements}
         {receipt && (
-          <details className="mt-3 text-xs text-stone-500">
+          <details className="mt-3 text-xs text-subtle">
             <summary className="cursor-pointer">Recibo</summary>
             {receipt}
           </details>
@@ -181,7 +181,7 @@ export function ResultCard({
         type="button"
         aria-label={`Fonte ${n}`}
         aria-pressed={activeSource === n}
-        className={marker + (activeSource === n ? ' bg-champagne-light' : '')}
+        className={marker + (activeSource === n ? ' bg-canvas-deep' : '')}
         onClick={() => onSource(n)}
       >
         {n}
@@ -191,33 +191,33 @@ export function ResultCard({
     <article
       aria-label="Resultado do trabalho"
       data-delivery-id={delivery.id}
-      className="space-y-5 rounded-2xl border border-champagne-border bg-white p-5 shadow-card sm:p-8"
+      className="space-y-5 rounded-2xl border border-line bg-white p-5 shadow-card sm:p-8"
     >
       {assistant}
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
-        <h2 className="break-words font-editorial text-2xl text-stone-900">{view.title}</h2>
+        <h2 className="break-words font-editorial text-2xl text-ink">{view.title}</h2>
         {view.pending.length > 0 && (
           <button
             type="button"
-            className="min-h-11 rounded-full border border-cognac-400 bg-cognac-50 px-4 text-sm font-medium text-cognac-900"
+            className="min-h-11 rounded-full border border-accent bg-accent-soft px-4 text-sm font-medium text-accent-strong"
             onClick={onPending}
           >
             {view.pending.length} {view.pending.length === 1 ? 'ponto' : 'pontos'} a conferir
           </button>
         )}
       </div>
-      <p className="text-sm text-stone-600">Preliminar: exige a sua revisão antes de qualquer uso.</p>
+      <p className="text-sm text-muted">Preliminar: exige a sua revisão antes de qualquer uso.</p>
       {verifiedRequirements}
-      <div className="space-y-4 break-words font-serif leading-8 text-stone-900">
+      <div className="space-y-4 break-words font-serif leading-8 text-ink">
         {view.blocks.map((block, i) =>
           block.kind === 'heading' ? (
-            <h3 key={i} className="pt-2 font-sans text-xs font-semibold uppercase tracking-wide text-stone-600">
+            <h3 key={i} className="pt-2 font-sans text-xs font-semibold uppercase tracking-wide text-muted">
               {block.text}
             </h3>
           ) : (
             <p key={i} className="whitespace-pre-wrap">
               {block.tag && (
-                <span className="mr-2 font-sans text-xs font-semibold uppercase text-stone-600">{block.tag}</span>
+                <span className="mr-2 font-sans text-xs font-semibold uppercase text-muted">{block.tag}</span>
               )}
               {block.text}
               {cites(block.citations)}
@@ -225,7 +225,7 @@ export function ResultCard({
           ),
         )}
       </div>
-      <div className="flex flex-wrap items-center gap-3 border-t border-champagne-border-subtle pt-4">
+      <div className="flex flex-wrap items-center gap-3 border-t border-line-faint pt-4">
         {link && (
           <a
             href={link}

@@ -16,7 +16,6 @@ export default defineConfig(({ mode }) => {
       publicSitePlugin({
         model: env.VITE_FORGELEX_PUBLIC_MODEL === 'true',
         origin: env.VITE_PUBLIC_ORIGIN,
-        theme: env.VITE_FORGELEX_THEME,
       }),
       ...(ocr ? [ocrAssetsPlugin()] : []),
     ],

@@ -267,7 +267,7 @@ export function EditorialCommercialControls({
       )}
       {busy && <p role="status">Conferindo revisão…</p>}
       {error && <p role="alert">{error}</p>}
-      <p className="text-xs text-stone-600">
+      <p className="text-xs text-muted">
         A revisão não aplica alterações à minuta. Confira a proposta antes de decidir.
       </p>
     </section>

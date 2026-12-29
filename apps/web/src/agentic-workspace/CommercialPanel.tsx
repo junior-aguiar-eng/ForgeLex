@@ -36,7 +36,7 @@ export function CommercialAuthorizationPanel({
     <section
       data-chat-update
       aria-label="Autorizar trabalho"
-      className="space-y-3 rounded-xl border border-cognac-400 bg-cognac-50 p-4"
+      className="space-y-3 rounded-xl border border-accent bg-accent-soft p-4"
     >
       {quote ? (
         <CommercialPriceReview quote={quote} busy={busy} onConfirm={onConfirm} />
@@ -111,14 +111,14 @@ export function CommercialPriceReview({
   return (
     <div className="space-y-3" aria-label="Preço do trabalho">
       <p>Este trabalho custa até {reais(quote.maxCostCents)}. O saldo não utilizado será liberado.</p>
-      <p className="text-sm text-stone-600">
+      <p className="text-sm text-muted">
         A pesquisa STJ realizada neste trabalho está incluída no limite, sem cobrança separada.
       </p>
-      <p className="text-sm text-stone-600">
+      <p className="text-sm text-muted">
         Sem entrega utilizável, não há cobrança. Ao cancelar, uma entrega parcial utilizável pode ser cobrada dentro
         deste limite.
       </p>
-      <p className="text-sm text-stone-600">
+      <p className="text-sm text-muted">
         Ao iniciar, o pedido, as fontes selecionadas e os fatos e provas já aprovados do caso serão enviados à OpenAI
         para processamento.{' '}
         <a href="/legal/privacidade.html" target="_blank" rel="noreferrer" className="underline">
@@ -142,18 +142,18 @@ export function CommercialReceiptDetails({ receipt }: { receipt: CommercialRecei
   return (
     <div className="space-y-2">
       {receipt.status === 'ACTIVE' && (
-        <p role="status" className="text-sm text-stone-600">
+        <p role="status" className="text-sm text-muted">
           Valores em atualização. O comprovante final será exibido após o fechamento.
         </p>
       )}
       <details
-        className="border-t border-champagne-border-subtle pt-2"
+        className="border-t border-line-faint pt-2"
         onToggle={(event) => {
           const receipt = event.currentTarget;
           if (receipt.open && receipt.closest('[data-chat-transcript]')) receipt.scrollIntoView({ block: 'nearest' });
         }}
       >
-        <summary className="min-h-11 cursor-pointer text-sm text-stone-600 underline">Custo deste trabalho</summary>
+        <summary className="min-h-11 cursor-pointer text-sm text-muted underline">Custo deste trabalho</summary>
         <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-3">
           {(
             [

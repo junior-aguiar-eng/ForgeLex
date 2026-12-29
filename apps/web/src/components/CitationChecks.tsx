@@ -14,7 +14,7 @@ export function CitationChecks({ identity }: { identity?: SearchResultItem['veri
   // Tema gelo: o estado da identidade vira o selo (ícone e texto), com a mesma frase ao lado.
   const ice = activeTheme() === 'gelo';
   return (
-    <dl className="space-y-1 text-xs text-stone-600">
+    <dl className="space-y-1 text-xs text-muted">
       {identity && (
         <div>
           <dt className="inline font-semibold">Identidade do julgado. </dt>

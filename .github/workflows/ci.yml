@@ -55,7 +55,7 @@ jobs:
       - name: Unit tests
         run: pnpm exec vitest run
 
-      - name: Contraste dos temas (o gelo não pode piorar um par que o clássico cumpre)
+      - name: Contraste do tema único (V7)
         run: node scripts/theme-contrast.mjs
 
       - name: Ensaio de reversão da Mesa com SQLite e provedor simulado
@@ -194,13 +194,7 @@ jobs:
       - run: pnpm test:e2e:phase7
       - run: pnpm test:e2e:mcp-site
       - run: pnpm test:e2e:accessibility
-      - run: pnpm test:e2e:documents
-      - run: pnpm test:e2e:document-reader
       - run: pnpm test:e2e:draft-review
-      - run: pnpm test:e2e:case-ai
-      - name: Complete case analysis and draft workflow
-        run: pnpm exec playwright test --config playwright.case-flow.config.ts tests/e2e/case-flow.spec.ts
-      - run: pnpm exec playwright test --config playwright.matter-lifecycle.config.ts
       - run: pnpm test:e2e:research
       - name: Saved research and isolated MCP Apps reader
         run: pnpm exec playwright test --config playwright.saved-research.config.ts
@@ -287,12 +281,8 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps chromium
-      - run: pnpm test:e2e:public
-      - name: Public site and in-app consultation with the ice theme on
+      - name: Public site and in-app consultation
         run: pnpm test:e2e:public
-        env:
-          VITE_FORGELEX_THEME: gelo
-          FORGELEX_E2E_THEME: gelo
       - name: Public home with the new public model on (VITE_FORGELEX_PUBLIC_MODEL)
         run: pnpm exec playwright test --config playwright.public-model.config.ts
       - run: pnpm build

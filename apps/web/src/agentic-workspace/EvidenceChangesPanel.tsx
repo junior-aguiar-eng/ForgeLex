@@ -120,7 +120,7 @@ export function EvidenceChangesPanel({ matterId, disabled = false }: { matterId:
         </p>
       )}
       {notice && (
-        <p role="status" className="text-sm text-stone-600">
+        <p role="status" className="text-sm text-muted">
           {notice}
         </p>
       )}
@@ -128,7 +128,7 @@ export function EvidenceChangesPanel({ matterId, disabled = false }: { matterId:
   );
   const content = (snapshot: ApprovedItemSnapshot, relatedText?: string) => (
     <>
-      <p className="text-sm text-stone-600">{label(snapshot)}</p>
+      <p className="text-sm text-muted">{label(snapshot)}</p>
       <p className="whitespace-pre-wrap break-words">{snapshot.text}</p>
       {snapshot.kind === 'EVIDENCE' && snapshot.relation && (
         <p className="text-sm">
@@ -140,7 +140,7 @@ export function EvidenceChangesPanel({ matterId, disabled = false }: { matterId:
         <summary className="min-h-11 cursor-pointer py-2 underline">Conferir fontes</summary>
         {!snapshot.sources.length && <p>Sem trecho documental vinculado.</p>}
         {snapshot.sources.map((source, index) => (
-          <blockquote key={index} className="mb-3 border-l-2 border-cognac-300 pl-3">
+          <blockquote key={index} className="mb-3 border-l-2 border-accent-line pl-3">
             <p>
               {relations[source.relation]}: “{source.quote}”
             </p>
@@ -181,7 +181,7 @@ export function EvidenceChangesPanel({ matterId, disabled = false }: { matterId:
           aria-labelledby={title}
           onCancel={() => setOpen(false)}
           onClose={() => setOpen(false)}
-          className="m-auto max-h-[85dvh] w-[calc(100%-2rem)] max-w-2xl overflow-y-auto rounded-2xl border border-champagne-border bg-white p-5 text-stone-900 shadow-xl backdrop:bg-stone-900/30 sm:p-6"
+          className="m-auto max-h-[85dvh] w-[calc(100%-2rem)] max-w-2xl overflow-y-auto rounded-2xl border border-line bg-white p-5 text-ink shadow-xl backdrop:bg-ink/30 sm:p-6"
         >
           <div className="flex items-center justify-between gap-4">
             <h3 id={title} className="font-editorial text-xl">
@@ -191,7 +191,7 @@ export function EvidenceChangesPanel({ matterId, disabled = false }: { matterId:
               Fechar
             </button>
           </div>
-          <p className="mb-4 text-sm text-stone-600">
+          <p className="mb-4 text-sm text-muted">
             Confira o que mudou. Aprove apenas os itens que deseja voltar a usar nos pedidos.
           </p>
           {review?.items.length === 0 && <p>Não há alterações pendentes de aprovação.</p>}
@@ -199,14 +199,14 @@ export function EvidenceChangesPanel({ matterId, disabled = false }: { matterId:
             <fieldset
               key={key(item)}
               disabled={busy || uncertain}
-              className="min-w-0 space-y-3 border-b border-champagne-border py-4"
+              className="min-w-0 space-y-3 border-b border-line py-4"
             >
               <legend className="sr-only">Alteração {index + 1}</legend>
               <div>
                 <h4 className="font-medium">Última aprovação</h4>
                 {content(item.previous, item.previousRelatedFactText)}
                 {item.previousSourcesUnavailable && (
-                  <p className="text-sm text-stone-600">
+                  <p className="text-sm text-muted">
                     A fonte anterior está indisponível. Confira as fontes atuais antes de aprovar.
                   </p>
                 )}

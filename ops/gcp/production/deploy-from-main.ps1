@@ -36,8 +36,7 @@ param(
   [ValidateSet('true', 'false')][string]$AttachmentsEnabled,
   [ValidateSet('true', 'false')][string]$MatterChipsEnabled,
   [ValidateSet('true', 'false')][string]$OcrEnabled,
-  # Tema do app (V6) e texto público do modelo novo (V5A). Mesma regra: só mudam se informados.
-  [ValidateSet('classico', 'gelo')][string]$Theme,
+  # Texto público do modelo novo (V5A). Mesma regra: só muda se informado.
   [ValidateSet('true', 'false')][string]$PublicModelEnabled,
   # Domínio do site (item 14), só na virada de domínio. Mesma regra: só muda se informado.
   [string]$PublicOrigin,
