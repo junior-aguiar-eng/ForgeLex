@@ -569,9 +569,13 @@ export function AgenticWorkspaceScreen({
             Continuar trabalho
           </button>
         )}
-      {run.matterId && !denied && !closedPilot && !active && !canFollowUp && (
-        <EvidenceChangesPanel key={run.matterId} matterId={run.matterId} disabled={busy} />
-      )}
+      {run.matterId &&
+        !denied &&
+        !closedPilot &&
+        !active &&
+        (!canFollowUp || /APPROVED_CONTEXT_CHANGED|APPROVED_FACT_REQUIRED/.test(shownError)) && (
+          <EvidenceChangesPanel key={run.matterId} matterId={run.matterId} disabled={busy} />
+        )}
     </>
   );
   if (panel) {

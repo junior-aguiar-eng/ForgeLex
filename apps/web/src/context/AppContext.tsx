@@ -7,8 +7,8 @@ import { consumeDeskEntry } from '../navigation/desk-entry';
 import { canonicalPathname, iceCaseDestination, isKnownPath, navigateToTab, resolveVisibleTab, routeForTab, tabForPath, updateDocumentTitle, type AppTab, type CaseRouteContext } from '../navigation/routes';
 
 import { AGENTIC_WORKSPACE_ENABLED, CASE_WORKSPACE_ENABLED, isDeskEnabled } from '../config/site-capabilities';
-import type { DeskSelection } from '../agentic-workspace/desk-selection';
-import { readDeskLocation, writeDeskLocation } from '../navigation/desk-location';
+import { hasDeskPiece, type DeskSelection } from '../agentic-workspace/desk-selection';
+import { deskLocation, readDeskLocation, writeDeskLocation } from '../navigation/desk-location';
 import { useAuth } from '../auth/AuthContext';
 import { browserStorage, writeVerifiedCitation } from '../screens/first-steps-storage';
 
@@ -184,7 +184,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         ? iceCaseDestination(known, hasCase, isDeskEnabled(CASE_WORKSPACE_ENABLED, AGENTIC_WORKSPACE_ENABLED))
         : known;
       if (destination !== known) {
-        window.history.replaceState({ ...window.history.state }, document.title, routeForTab(destination).path);
+        const piece = known === 'draft_studio' && destination === 'work' ? readDeskLocation(window.location.href) : null;
+        const nextPath = piece && hasDeskPiece(piece) ? deskLocation(piece) : routeForTab(destination).path;
+        window.history.replaceState({ ...window.history.state }, document.title, nextPath);
       }
       const requestedTab = destination;
       const tab = resolveVisibleTab(requestedTab, CASE_WORKSPACE_ENABLED);

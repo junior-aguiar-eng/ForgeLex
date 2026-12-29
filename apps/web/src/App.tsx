@@ -15,7 +15,7 @@ import { DataJudPage } from './public/pages/DataJudPage';
 import { resolveSiteRoute, safeWorkspaceDestination, type SiteRoute } from './navigation/site-routes';
 
 import { resolveVisibleTab, type AppTab } from './navigation/routes';
-import { CASE_WORKSPACE_ENABLED, LEGAL_DESK_ENABLED } from './config/site-capabilities';
+import { CASE_WORKSPACE_ENABLED, DESK_ENABLED, LEGAL_DESK_ENABLED } from './config/site-capabilities';
 
 const OverviewScreen = lazy(() =>
   import('./screens/OverviewScreen').then(({ OverviewScreen: screen }) => ({ default: screen })),
@@ -136,7 +136,7 @@ const AppContent: React.FC = () => {
           </div>
           <main className="min-w-0 flex-1">
             {visibleTab !== 'work' && <IceFrame tab={visibleTab} />}
-            {!legalDesk && (
+            {DESK_ENABLED && !legalDesk && (
               <div key="retained-work" hidden={visibleTab !== 'work'}>
                 <ScreenLoadBoundary>
                   <Suspense fallback={<div className="page-container py-16">Carregando trabalho…</div>}>

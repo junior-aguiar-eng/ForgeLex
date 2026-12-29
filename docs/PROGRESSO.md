@@ -20,6 +20,10 @@ Continuação do saneamento autorizado por Boni em 29/12/2026 (após a integraç
     paletas legadas removidas de `tailwind.config.js` e `src/index.css`.
   - Reforçado `apps/web/src/theme-tokens.test.ts` para barrar hexadecimais literais, `rgb()`/`hsl()` em TSX e
     qualquer token legado. Contraste estático caiu para **0 pares abaixo de 4,5:1**.
+  - Alinhamento final na PR #246: removidos controles clássicos mortos em `Composer` (incluindo `MatterChips`) e 8
+    suítes E2E pré-regra-do-mínimo (substituídas por `shell-gelo` e `attachments-gelo`), corrigido carregamento
+    ansioso de `WritingDeskScreen` fora da flag, preservados parâmetros de peça no redirecionamento `/app/rascunhos`
+    e reexposto `Revisar alterações` em conflito de evidências na Mesa mínima; todas as suítes E2E ativas alinhadas.
 
 ### Próxima sequência recomendada
 

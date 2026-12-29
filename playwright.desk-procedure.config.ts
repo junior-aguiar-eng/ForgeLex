@@ -1,5 +1,5 @@
 import { defineConfig } from '@playwright/test';
-import guidance from './playwright.desk-guidance.config';
+import guidance from './playwright.desk-base.config';
 
 const servers = Array.isArray(guidance.webServer) ? guidance.webServer : [];
 export default defineConfig({

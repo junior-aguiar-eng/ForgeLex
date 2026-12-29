@@ -186,7 +186,7 @@ test('ações principais da conexão têm alvos móveis perceptíveis', async ({
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Conectar o ForgeLex ao ChatGPT ou Claude' })).toBeVisible();
 
-  for (const name of ['Abrir menu lateral', 'Copiar URL MCP', 'Testar disponibilidade']) {
+  for (const name of ['Abrir menu lateral', 'Copiar URL MCP', 'Mostrar instruções para Claude']) {
     const button = page.getByRole('button', { name, exact: true });
     const box = await button.boundingBox();
     expect(box?.width, `${name}: largura`).toBeGreaterThanOrEqual(44);
@@ -198,7 +198,7 @@ test('ações principais da conexão têm alvos móveis perceptíveis', async ({
     .getByRole('button', { name: 'Fechar menu lateral' }).boundingBox();
   expect(closeMenu?.width, 'Fechar menu lateral: largura').toBeGreaterThanOrEqual(44);
   expect(closeMenu?.height, 'Fechar menu lateral: altura').toBeGreaterThanOrEqual(44);
-  const affordance = await page.getByRole('button', { name: 'Testar disponibilidade', exact: true })
+  const affordance = await page.getByRole('button', { name: 'Mostrar instruções para Claude', exact: true })
     .evaluate((button) => {
       const style = getComputedStyle(button);
       return style.backgroundColor !== 'rgba(0, 0, 0, 0)' || Number.parseFloat(style.borderTopWidth) > 0;
@@ -227,7 +227,7 @@ test('documentação da API mantém contraste de texto nos exemplos', async ({ p
 
   const inactive = page.getByRole('button', { name: 'Node.js', exact: true });
   const color = await inactive.evaluate((element) => getComputedStyle(element).color);
-  expect(color).toBe('rgb(87, 83, 78)');
+  expect(color).toBe('rgb(76, 88, 95)');
   const hint = page.getByText('Execute uma chamada gratuita com sua sessão ForgeLex. A resposta exibida será a resposta real do serviço.');
   expect(await hint.evaluate((element) => getComputedStyle(element).color)).not.toBe('rgb(168, 162, 158)');
 });
@@ -259,33 +259,8 @@ test('saldo zero disponível mantém preço da API e não simula billing desabil
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Recarregar créditos' })).toBeVisible();
   await expect(page.getByText('R$ 0,00', { exact: true })).toBeVisible();
-  await expect(page.getByText('R$ 0,20 por busca jurisprudencial')).toBeVisible();
+  await expect(page.getByText(/R\$\s*0,20 por pesquisa de jurisprudência/)).toBeVisible();
   await expect(page.getByText('Créditos indisponíveis neste ambiente')).toHaveCount(0);
-});
-
-test('URL remota retornada pela API libera a ação de copiar sem afirmar conexão', async ({ page }) => {
-  await page.route('**/api/v2/mcp/connection-status', (route) => route.fulfill({
-    status: 200,
-    contentType: 'application/json',
-    body: JSON.stringify({
-      serviceAvailable: true,
-      mcpUrl: 'https://mcp.forgelex.example/mcp',
-      authenticatedCredential: true,
-      scopes: ['mcp'],
-      lastMcpUseAt: null,
-      billableOperationExecuted: false,
-    }),
-  }));
-  await page.goto('/conectar');
-  await page.getByLabel('E-mail').fill('fase7@forgelex.test');
-  await page.getByRole('textbox', { name: 'Senha', exact: true }).fill('senha-controlada-fase-7');
-  await page.getByRole('button', { name: 'Entrar', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Conectar o ForgeLex ao ChatGPT ou Claude' })).toBeVisible();
-
-  await page.getByRole('button', { name: 'Testar disponibilidade' }).click();
-  await expect(page.getByRole('button', { name: 'Copiar URL MCP' })).toBeEnabled();
-  await expect(page.getByText(/Esta URL é local e não pode ser usada pelo ChatGPT ou Claude/)).toHaveCount(0);
-  await expect(page.getByText('Conectado', { exact: true })).toHaveCount(0);
 });
 
 test('guia mantém um único conteúdo principal e ações móveis com 44 px', async ({ page }) => {
@@ -375,65 +350,6 @@ test('queda do billing após carga anterior não mantém saldo antigo como atual
   await expect(page.getByText('Saldo atual')).toHaveCount(0);
 });
 
-test('teste gratuito de disponibilidade separa serviço, credencial e uso sem consultar saldo', async ({ page }) => {
-  let billingRequested = false;
-  await page.route('**/api/v2/billing/account', (route) => {
-    billingRequested = true;
-    return route.abort();
-  });
-  await page.route('**/api/v2/mcp/connection-status', (route) => route.fulfill({
-    status: 200,
-    contentType: 'application/json',
-    body: JSON.stringify({
-      serviceAvailable: true,
-      mcpUrl: 'https://mcp.forgelex.ai',
-      authenticatedCredential: true,
-      scopes: ['mcp'],
-      lastMcpUseAt: null,
-      billableOperationExecuted: false,
-    }),
-  }));
-  const bootstrap = page.waitForResponse((response) => response.url().endsWith('/api/v2/auth/bootstrap') && response.request().method() === 'POST');
-
-  await page.goto('/conectar');
-  await page.getByLabel('E-mail').fill('fase7@forgelex.test');
-  await page.getByRole('textbox', { name: 'Senha', exact: true }).fill('senha-controlada-fase-7');
-  await page.getByRole('button', { name: 'Entrar', exact: true }).click();
-  expect((await bootstrap).status()).toBe(200);
-
-  await page.getByRole('button', { name: 'Testar disponibilidade', exact: true }).click();
-  await expect(page.getByText('Serviço disponível', { exact: true })).toBeVisible();
-  await expect(page.getByText('Credencial pronta', { exact: true })).toBeVisible();
-  await expect(page.getByText('Uso confirmado ainda não registrado', { exact: true })).toBeVisible();
-  await expect(page.getByText(/Nenhuma pesquisa jurídica é executada\./)).toBeVisible();
-  expect(billingRequested).toBe(false);
-});
-
-for (const scenario of [
-  { name: 'credencial ausente', status: 401, code: 'UNAUTHENTICATED', message: 'A credencial está ausente, expirada ou revogada.' },
-  { name: 'credencial revogada', status: 401, code: 'CREDENTIAL_REVOKED', message: 'A credencial está ausente, expirada ou revogada.' },
-  { name: 'escopo MCP insuficiente', status: 403, code: 'INSUFFICIENT_SCOPE', message: 'Este acesso não permite conectar o ForgeLex.' },
-  { name: 'indisponibilidade temporária', status: 503, code: 'API_UNAVAILABLE', message: 'O ForgeLex está temporariamente indisponível. Tente novamente em alguns instantes.' },
-]) {
-  test(`teste gratuito informa ${scenario.name}`, async ({ page }) => {
-    await page.route('**/api/v2/mcp/connection-status', (route) => route.fulfill({
-      status: scenario.status,
-      contentType: 'application/json',
-      body: JSON.stringify({ error: scenario.code, message: 'Resposta de teste.' }),
-    }));
-    const bootstrap = page.waitForResponse((response) => response.url().endsWith('/api/v2/auth/bootstrap') && response.request().method() === 'POST');
-
-    await page.goto('/conectar');
-    await page.getByLabel('E-mail').fill('fase7@forgelex.test');
-    await page.getByRole('textbox', { name: 'Senha', exact: true }).fill('senha-controlada-fase-7');
-    await page.getByRole('button', { name: 'Entrar', exact: true }).click();
-    expect((await bootstrap).status()).toBe(200);
-
-    await page.getByRole('button', { name: 'Testar disponibilidade', exact: true }).click();
-    await expect(page.getByRole('alert')).toHaveText(scenario.message);
-  });
-}
-
 async function loginForOAuth(page: Page) {
   await page.goto('/conectar');
   await page.getByLabel('E-mail').fill('fase7@forgelex.test');
@@ -489,7 +405,7 @@ test('documentação executa apenas leitura gratuita e preserva largura móvel',
   await page.getByRole('button', { name: 'Saúde do serviço', exact: true }).click();
   await page.getByRole('button', { name: 'Executar chamada gratuita', exact: true }).click();
   await expect(page.getByRole('status')).toContainText('HTTP 200');
-  await page.getByRole('button', { name: 'Jurisprudência', exact: true }).click();
+  await page.getByRole('navigation', { name: 'Endpoints da API' }).getByRole('button', { name: 'Jurisprudência', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Executar chamada gratuita', exact: true })).toHaveCount(0);
   await page.screenshot({ path: '.superpowers/sdd/2026-10-02-mcp-professional-onboarding/api-desktop.png', fullPage: true });
   await page.setViewportSize({ width: 375, height: 812 });

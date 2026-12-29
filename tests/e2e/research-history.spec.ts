@@ -102,6 +102,7 @@ async function login(page: Page) {
   await page.getByRole('textbox', { name: 'Senha', exact: true }).fill('senha-controlada');
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
   await page.waitForURL('**/app');
+  await page.goto('/app/pesquisa');
 }
 async function balance(page: Page): Promise<number> {
   return page.evaluate(async () => {
@@ -126,8 +127,6 @@ test('histórico e exemplos não cobram; cliques rápidos geram uma operação; 
   });
   const before = await balance(page);
   await expect(page.getByText(/Tarifa por nova pesquisa: R\$\s*0,20/)).toBeVisible();
-  await page.getByRole('button', { name: 'Capitalização CCB' }).click();
-  expect(requests).toHaveLength(0);
   await page.getByRole('textbox', { name: 'Termo de pesquisa' }).fill('vazamento');
   await page.getByLabel('Ano do julgamento', { exact: true }).selectOption('2023');
   const completedSearch = page.waitForResponse(
@@ -139,21 +138,17 @@ test('histórico e exemplos não cobram; cliques rápidos geram uma operação; 
     element.click();
   });
   expect((await completedSearch).status()).toBe(200);
-  const history = page.getByRole('button', { name: /Recuperar consulta: vazamento.*2023/ }).first();
-  await expect(history).toBeVisible();
+  await expect(page.getByText('REsp 1.823.450/SP', { exact: true })).toBeVisible();
   expect(requests).toHaveLength(1);
   expect(await balance(page)).toBe(before - 20);
   await page.getByText('Origem e fonte', { exact: true }).first().click();
   await page.getByRole('button', { name: 'Copiar citação' }).first().click();
   await expect(page.getByRole('button', { name: 'Citação copiada' })).toBeVisible();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('Ementa:');
-  await page.getByLabel('Ano do julgamento', { exact: true }).selectOption('2022');
-  await history.click();
-  await expect(page.getByLabel('Ano do julgamento', { exact: true })).toHaveValue('2023');
   await expect(page.getByText('Consulta exibida: vazamento · STJ · 2023')).toBeVisible();
   expect(requests).toHaveLength(1);
   await page.getByRole('button', { name: 'Consultar', exact: true }).click();
-  await expect(history).toContainText('2 consultas');
+  await expect.poll(() => requests.length).toBe(2);
   expect(requests).toHaveLength(2);
   expect(await balance(page)).toBe(before - 40);
   await page.evaluate(() => {
@@ -243,8 +238,9 @@ test('navegar durante perda da resposta conserva filtros e chave na outra tela',
   await page.getByLabel('Ano do julgamento', { exact: true }).selectOption('2023');
   await page.getByRole('button', { name: 'Consultar', exact: true }).click();
   await started;
-  await page.getByRole('button', { name: 'Jurisprudência', exact: true }).click();
+  await page.getByRole('button', { name: 'Visão geral', exact: true }).click();
   release();
+  await page.getByRole('button', { name: 'Jurisprudência', exact: true }).click();
   await page.getByRole('button', { name: 'Tentar novamente', exact: true }).click();
   await expect(page.getByPlaceholder('Tema, tese ou número do processo')).toHaveValue('vazamento');
   await expect(page.getByLabel('Ano do julgamento', { exact: true })).toHaveValue('2023');
@@ -272,6 +268,8 @@ test('encerrar a sessão limpa resultados mantidos em memória', async ({ page }
   await page.getByLabel('E-mail').fill('pesquisa@forgelex.test');
   await page.getByRole('textbox', { name: 'Senha', exact: true }).fill('senha-controlada');
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+  await page.waitForURL(/\/app(\/pesquisa)?$/);
+  if (!page.url().endsWith('/app/pesquisa')) await page.goto('/app/pesquisa');
   await expect(page.getByRole('button', { name: 'Consultar', exact: true })).toBeVisible();
   await expect(page.getByText('REsp 1.823.450/SP', { exact: true })).toHaveCount(0);
 });

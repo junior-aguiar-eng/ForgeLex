@@ -471,7 +471,7 @@ export function EditorialReviewPanel({
                   </p>
                   <a
                     className="inline-block min-h-11 py-2 underline"
-                    href={`/app/rascunhos?${new URLSearchParams({ matterId, draftId, versionId: review.application.versionId })}`}
+                    href={`/app/trabalho?${new URLSearchParams({ matterId, draftId, versionId: review.application.versionId })}`}
                   >
                     Abrir versão criada
                   </a>

@@ -194,7 +194,6 @@ jobs:
       - run: pnpm test:e2e:phase7
       - run: pnpm test:e2e:mcp-site
       - run: pnpm test:e2e:accessibility
-      - run: pnpm test:e2e:draft-review
       - run: pnpm test:e2e:research
       - name: Saved research and isolated MCP Apps reader
         run: pnpm exec playwright test --config playwright.saved-research.config.ts
@@ -225,38 +224,17 @@ jobs:
       - run: pnpm build
       - id: browser
         run: pnpm exec playwright install --with-deps chromium
-      - name: Attachments in the composer (PDF, Word, TXT, MD; text only)
-        run: pnpm exec playwright test --config playwright.attachments.config.ts
-      - name: Saving an attachment into the case (ice theme only)
-        if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
+      - name: Attachments in the composer and saving into the case
         run: pnpm exec playwright test --config playwright.attachments-gelo.config.ts
-      - name: Desk shell, empty-state shortcuts and layout
-        if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
-        run: pnpm exec playwright test --config playwright.desk-shell.config.ts
       - name: Ice theme shell (side navigation, first steps) and the desk with the ice theme on
         if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
         run: pnpm exec playwright test --config playwright.shell-gelo.config.ts
       - name: Legal desk, versions, agent and accessibility
         if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
         run: pnpm exec playwright test --config playwright.legal-desk.config.ts
-      - name: Guided desk questions, summary and corrections
-        if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
-        run: pnpm exec playwright test --config playwright.desk-guidance.config.ts
-      - name: Guided desk v3 (court, proposed piece, matter chips)
-        if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
-        run: pnpm exec playwright test --config playwright.desk-guidance-v3.config.ts
-      - name: Desk pilot (incorporated and closed modes)
-        if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
-        run: pnpm exec playwright test --config playwright.desk-pilot.config.ts
       - name: Desk procedure
         if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
         run: pnpm exec playwright test --config playwright.desk-procedure.config.ts
-      - name: Desk research and sources
-        if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
-        run: pnpm exec playwright test --config playwright.desk-research.config.ts
-      - name: Desk review and approval
-        if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
-        run: pnpm exec playwright test --config playwright.desk-review.config.ts
       - name: Recoverable draft save
         if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
         run: pnpm exec playwright test --config playwright.desk-save-recovery.config.ts

@@ -125,6 +125,8 @@ const authServer = http.createServer((request, response) => {
   if (request.method === 'POST' && url.pathname === '/auth/v1/logout') return send(response, 204, {});
   return send(response, 404, { error: 'not_found' });
 });
+authServer.keepAliveTimeout = 65_000;
+authServer.headersTimeout = 66_000;
 await new Promise((resolve, reject) => authServer.listen(authPort, '127.0.0.1', resolve).once('error', reject));
 
 const connection = await createDatabase({ url: databaseUrl });

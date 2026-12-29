@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { randomUUID } from 'node:crypto';
 
 const api = 'http://127.0.0.1:3311/api';
 const headers = { authorization: 'Bearer phase7-e2e-access-token' };
@@ -23,37 +24,59 @@ for (const scenario of ['completo', 'parcial', 'divergência'] as const) {
       { title: 'Calendário do caso', content: calendar },
       ...(scenario === 'parcial' ? [] : [{ title: 'Comprovante de protocolo', content: filing }]),
     ];
+    const uploadedDocs: { documentId: string; versionId: string }[] = [];
     for (const [index, document] of documents.entries()) {
       const uploaded = await page.request.post(`${api}/v2/matters/${matterId}/documents`, {
         headers,
         data: { ...document, originalFilename: `documento-${index}.txt`, mimeType: 'text/plain' },
       });
       expect(uploaded.ok()).toBe(true);
+      const bundle = await uploaded.json();
+      uploadedDocs.push({ documentId: bundle.document.id, versionId: bundle.version.id });
     }
+    const objective = `HOMOLOGAÇÃO PROCESSUAL ${scenario}`;
+    let guidance = await (
+      await page.request.post(`${api}/agentic/guidance`, {
+        headers: { ...headers, 'Idempotency-Key': randomUUID() },
+        data: { matterId, objective },
+      })
+    ).json();
+    for (const label of ['Cível', 'Elaborar uma peça', 'Contestação']) {
+      const option = guidance.question.options.find((item: { label: string }) => item.label === label);
+      expect(option, `opção ${label}`).toBeTruthy();
+      const answered = await page.request.post(`${api}/agentic/guidance/${guidance.conversationId}/answer`, {
+        headers: { ...headers, 'Idempotency-Key': randomUUID() },
+        data: {
+          questionId: guidance.question.id,
+          questionVersion: guidance.question.version,
+          contextRevision: guidance.contextRevision,
+          selectedOptionIds: [option.id],
+        },
+      });
+      expect(answered.ok()).toBe(true);
+      guidance = await answered.json();
+    }
+    const response = await page.request.post(`${api}/agentic/executions`, {
+      headers: { ...headers, 'Idempotency-Key': randomUUID() },
+      data: {
+        matterId,
+        actionId: 'create_document',
+        conversationId: guidance.conversationId,
+        contextRevision: guidance.contextRevision,
+        objective,
+        context: { text: objective, origin: 'MIXED', documents: uploadedDocs },
+      },
+    });
+    expect(response.status()).toBe(202);
+    const run = await response.json();
+    expect(run.matterId).toBe(matterId);
+
     await page.goto('/entrar');
     await page.getByLabel('E-mail').fill('trabalho@forgelex.test');
     await page.getByRole('textbox', { name: 'Senha', exact: true }).fill('senha-sintetica');
     await page.getByRole('button', { name: 'Entrar', exact: true }).click();
-    await page.waitForURL('**/app');
-    await page.goto('/app/trabalho');
-    await page.getByRole('button', { name: 'Vincular a um caso', exact: true }).click();
-    await page.getByLabel('Caso', { exact: true }).selectOption(matterId);
-    for (const { title } of documents) await page.getByLabel(title, { exact: true }).check();
-    await page.getByRole('textbox', { name: 'O que você precisa fazer?' }).fill(`HOMOLOGAÇÃO PROCESSUAL ${scenario}`);
-    await page.getByRole('button', { name: 'Me ajude a começar' }).click();
-    const question = page.getByRole('region', { name: 'Pergunta do pedido' });
-    for (const choice of ['Cível', 'Elaborar uma peça', 'Contestação']) {
-      await question.getByRole('radio', { name: choice, exact: true }).check();
-      await question.getByRole('button', { name: 'Continuar', exact: true }).click();
-    }
-    const sent = page.waitForResponse(
-      (res) => res.url() === `${api}/agentic/executions` && res.request().method() === 'POST',
-    );
-    await page.getByRole('button', { name: 'Enviar', exact: true }).click();
-    const response = await sent;
-    expect(response.status()).toBe(202);
-    const run = await response.json();
-    expect(run.matterId).toBe(matterId);
+    await page.waitForURL(/\/app(\/trabalho)?$/);
+    await page.goto(`/app/trabalho?executionId=${encodeURIComponent(run.id)}`);
 
     const article = page.getByRole('article', { name: 'Resultado do trabalho' });
     await expect(article).toBeVisible();

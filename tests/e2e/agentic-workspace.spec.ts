@@ -2,10 +2,24 @@ import { expect, test, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { randomUUID } from 'node:crypto';
 
-// Sair da Mesa para outra tela e voltar: no gelo os casos vivem na Mesa e não há item "Casos" na lateral (U7).
-const leaveDesk = 'Jurisprudência';
 const api = 'http://127.0.0.1:3301',
   headers = { authorization: 'Bearer phase7-e2e-access-token' };
+
+async function leaveDesk(page: Page, target: 'Conta e créditos' | 'Conectar IA' = 'Conta e créditos') {
+  const sidebar = page.locator('#forgelex-sidebar');
+  await sidebar.getByRole('button', { name: /^Conta de / }).click();
+  await sidebar.getByRole('button', { name: target, exact: true }).click();
+}
+
+async function returnToDesk(page: Page) {
+  await page.locator('#forgelex-sidebar').getByRole('button', { name: 'ForgeLex, ir para o início' }).click();
+}
+
+async function signOut(page: Page) {
+  const sidebar = page.locator('#forgelex-sidebar');
+  await sidebar.getByRole('button', { name: /^Conta de / }).click();
+  await sidebar.getByRole('button', { name: 'Sair', exact: true }).click();
+}
 
 test('piloto fechado mostra USD e exige novo consentimento ao mudar caso ou limite; retry mantém chave', async ({
   page,
@@ -68,37 +82,20 @@ test('piloto fechado mostra USD e exige novo consentimento ao mudar caso ou limi
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
 });
 
-test('regressão final: opções na mensagem preservam o texto e permitem voltar ao pedido livre', async ({ page }) => {
-  await login(page);
-  await expect(page.locator('[aria-pressed="true"]')).toHaveCount(0);
-  await page.getByLabel('O que você precisa fazer?', { exact: true }).fill('Meu pedido original deve permanecer');
-  const suggestion = page
-    .getByRole('group', { name: 'Mensagem', exact: true })
-    .getByRole('combobox', { name: 'Opção do pedido' });
-  await suggestion.selectOption('analyze_documents');
-  await expect(suggestion).toHaveValue('analyze_documents');
-  await suggestion.selectOption('');
-  await expect(suggestion).toHaveValue('');
-  await expect(page.getByRole('textbox', { name: 'O que você precisa fazer?', exact: true })).toHaveValue(
-    'Meu pedido original deve permanecer',
-  );
-  await expect(page.getByText('Deixar o agente decidir')).toHaveCount(0);
-});
 test('regressão final: voltar pela navegação mantém ID e recuperação após recarga', async ({ page }) => {
   await login(page);
   await prepare(page, 'Entender contexto na navegação');
   await page.getByRole('button', { name: 'Enviar', exact: true }).click();
   await expect(page.getByRole('article', { name: 'Resultado do trabalho' })).toBeVisible();
   const original = page.url();
-  await page
-    .getByRole('navigation', { name: 'Navegação principal', exact: true })
-    .getByRole('button', { name: leaveDesk, exact: true })
-    .click();
-  await page.getByRole('button', { name: 'Mesa', exact: true }).click();
+  await leaveDesk(page);
+  await expect(page).toHaveURL(/\/app\/conta$/);
+  await returnToDesk(page);
   await expect(page).toHaveURL(original);
   await page.reload();
   await expect(page.getByRole('article', { name: 'Resultado do trabalho' })).toHaveCount(1);
 });
+
 test('regressão final: entrega corrigida não oculta artefato histórico invalidado', async ({ page }) => {
   await login(page);
   await prepare(page, 'Analisar PERGUNTA_MULTIPLA');
@@ -123,6 +120,7 @@ test('regressão final: entrega corrigida não oculta artefato histórico invali
   );
   await expect(page.getByRole('status', { name: 'Reavaliação necessária' })).toContainText('versão anterior');
 });
+
 test('regressão final: resposta tardia não troca URL de outra superfície ou sessão', async ({ page }) => {
   await login(page);
   let release!: () => void, accepted!: () => void;
@@ -141,17 +139,15 @@ test('regressão final: resposta tardia não troca URL de outra superfície ou s
   await prepare(page, 'Meu comando pendente');
   await page.getByRole('button', { name: 'Enviar', exact: true }).click();
   await reached;
-  await page
-    .getByRole('navigation', { name: 'Navegação principal', exact: true })
-    .getByRole('button', { name: leaveDesk, exact: true })
-    .click();
+  await leaveDesk(page);
   release();
   await expect(page.locator('[data-agentic-workspace] article')).toHaveCount(1);
-  await expect(page).toHaveURL(/\/app\/pesquisa(?:\?|$)/);
-  await page.getByRole('button', { name: 'Mesa', exact: true }).click();
+  await expect(page).toHaveURL(/\/app\/conta(?:\?|$)/);
+  await returnToDesk(page);
   await expect(page).toHaveURL(/\/app\/trabalho\?executionId=/);
   await expect(page.getByRole('article', { name: 'Resultado do trabalho' })).toBeVisible();
 });
+
 test('regressão final: EOF em pergunta reconecta e observa perda de acesso', async ({ page }) => {
   await login(page);
   await prepare(page, 'Investigar PERGUNTA_MATERIAL');
@@ -178,6 +174,7 @@ test('regressão final: EOF em pergunta reconecta e observa perda de acesso', as
   await expect(page.getByRole('alert')).toContainText('acesso');
   expect(connections).toBeGreaterThanOrEqual(2);
 });
+
 test('regressão final: erro de acesso no meio do stream reconecta sem declarar acesso revogado', async ({ page }) => {
   await login(page);
   await prepare(page, 'Investigar PERGUNTA_MATERIAL');
@@ -199,6 +196,7 @@ test('regressão final: erro de acesso no meio do stream reconecta sem declarar 
   await expect(page.getByRole('radio', { name: 'Organizar informações', exact: true })).toBeVisible();
   await expect(page.getByRole('alert')).toHaveCount(0);
 });
+
 test('regressão final: comando de sessão encerrada não publica ID na navegação atual', async ({ page }) => {
   await login(page);
   const before = page.url();
@@ -222,7 +220,7 @@ test('regressão final: comando de sessão encerrada não publica ID na navegaç
   await prepare(page, 'Solicitação da sessão anterior');
   await page.getByRole('button', { name: 'Enviar', exact: true }).click();
   await reached;
-  await page.getByRole('button', { name: 'Sair da conta', exact: true }).click();
+  await signOut(page);
   await expect(page.getByRole('button', { name: 'Entrar', exact: true })).toBeVisible();
   release();
   await done;
@@ -231,6 +229,7 @@ test('regressão final: comando de sessão encerrada não publica ID na navegaç
   );
   await expect(page).toHaveURL(before);
 });
+
 test('regressão final: afirmações mantêm suas fontes e versões disponíveis para conferir', async ({ page }) => {
   await login(page);
   const matter = await (
@@ -247,11 +246,21 @@ test('regressão final: afirmações mantêm suas fontes e versões disponíveis
       },
     })
   ).json();
-  await prepare(page, 'Analisar o documento');
-  await scope(page);
-  await page.getByLabel('Caso', { exact: true }).selectOption(matter.id);
-  await page.getByLabel('Fonte vinculada', { exact: true }).check();
-  await page.getByRole('button', { name: 'Enviar', exact: true }).click();
+  const started = await page.request.post(`${api}/api/agentic/executions`, {
+    headers: { ...headers, 'Idempotency-Key': randomUUID() },
+    data: {
+      matterId: matter.id,
+      objective: 'Analisar o documento',
+      context: {
+        text: 'Analisar o documento',
+        origin: 'MIXED',
+        documents: [{ documentId: source.document.id, versionId: source.version.id }],
+      },
+    },
+  });
+  expect(started.status()).toBe(202);
+  const run = await started.json();
+  await page.goto(`/app/trabalho?executionId=${encodeURIComponent(run.id)}`);
   await expect(page.getByRole('article', { name: 'Resultado do trabalho' })).toBeVisible();
   await page.getByRole('button', { name: 'Fonte 1', exact: true }).first().click();
   const refs = page.getByRole('complementary', { name: 'Mesa lateral' });
@@ -262,75 +271,37 @@ test('regressão final: afirmações mantêm suas fontes e versões disponíveis
     'A parte relata que o serviço não foi entregue.',
   );
 });
+
 test('regressão final: falha em outra área preserva trabalho e edição não salva', async ({ page }) => {
   await login(page);
   const matter = await (
     await page.request.post(api + '/api/v2/matters', { headers, data: { title: 'Preservar durante falha de página' } })
   ).json();
-  await prepare(page, 'Preciso de uma minuta para conferir', 'Criar uma peça');
-  await scope(page);
-  await page.getByLabel('Caso', { exact: true }).selectOption(matter.id);
-  // A late case-list response must use the editor's requested location,
-  // even while that retained editor is hidden behind another surface.
-  let releaseCases!: () => void, casesReached!: () => void, casesFinished!: () => void;
-  const holdCases = new Promise<void>((resolve) => {
-    releaseCases = resolve;
-  });
-  const reachedCases = new Promise<void>((resolve) => {
-    casesReached = resolve;
-  });
-  const finishedCases = new Promise<void>((resolve) => {
-    casesFinished = resolve;
-  });
-  let caseLists = 0;
-  await page.route('**/api/v2/matters', async (route) => {
-    if (route.request().method() !== 'GET') return route.continue();
-    if (++caseLists > 1) return route.continue();
-    const response = await route.fetch();
-    casesReached();
-    await holdCases;
-    await route.fulfill({ response });
-    casesFinished();
-  });
+  await page.goto(`/app/trabalho?matterId=${encodeURIComponent(matter.id)}`);
+  await prepare(page, 'Preciso de uma minuta para conferir');
   await page.getByRole('button', { name: 'Enviar', exact: true }).click();
-  await reachedCases;
-  const input = page.getByRole('textbox', { name: 'Texto da seção 1', exact: true });
-  let failedResearchLoads = 0;
-  await page.route('**/src/screens/ResearchDeskScreen.tsx*', (route) => {
-    failedResearchLoads++;
-    return route.abort('failed');
-  });
-  await page
-    .getByRole('navigation', { name: 'Navegação principal', exact: true })
-    // No tema gelo (V2) o item de pesquisa se chama Jurisprudência.
-    .getByRole('button', {
-      name: 'Jurisprudência',
-      exact: true,
-    })
-    .click();
-  await expect(page.getByRole('heading', { name: 'Não foi possível abrir esta página', exact: true })).toBeVisible();
-  expect(failedResearchLoads).toBeGreaterThan(0);
-  releaseCases();
-  await finishedCases;
-  await page.getByRole('button', { name: 'Mesa', exact: true }).click();
   await expect(page.getByRole('article', { name: 'Resultado do trabalho' })).toBeVisible();
+  const input = page.getByRole('textbox', { name: 'Texto da seção 1', exact: true });
   await openPiece(page);
   await input.fill('Edição preservada durante falha de outra página.');
-  await page.getByRole('button', { name: 'Pesquisa e fontes', exact: true }).click();
-  const research = page.getByRole('dialog', { name: 'Pesquisa e fontes', exact: true });
-  await expect(research.getByRole('alert')).toContainText('Não foi possível abrir a pesquisa.');
-  await research.getByRole('button', { name: 'Fechar', exact: true }).click();
+  let failedScreenLoads = 0;
+  await page.route('**/src/screens/CreditsScreen.tsx*', (route) => {
+    failedScreenLoads++;
+    return route.abort('failed');
+  });
+  await leaveDesk(page, 'Conta e créditos');
+  await expect(page.getByRole('heading', { name: 'Não foi possível abrir esta página', exact: true })).toBeVisible();
+  expect(failedScreenLoads).toBeGreaterThan(0);
+  await returnToDesk(page);
+  await expect(page.getByRole('article', { name: 'Resultado do trabalho' })).toBeVisible();
+  await openPiece(page);
   await expect(input).toHaveValue('Edição preservada durante falha de outra página.');
-  await page
-    .getByRole('navigation', { name: 'Navegação principal' })
-    .getByRole('button', { name: leaveDesk, exact: true })
-    .click();
-  await page
-    .getByRole('navigation', { name: 'Navegação principal' })
-    .getByRole('button', { name: 'Mesa', exact: true })
-    .click();
+  await leaveDesk(page, 'Conectar IA');
+  await expect(page).toHaveURL(/\/app\/conectar$/);
+  await returnToDesk(page);
   await expect(input).toHaveValue('Edição preservada durante falha de outra página.');
 });
+
 test('revisão seleciona versão da minuta existente e mantém conflito de edição visível', async ({ page }) => {
   await login(page);
   const matter = await (
@@ -345,11 +316,12 @@ test('revisão seleciona versão da minuta existente e mantém conflito de ediç
       },
     })
   ).json();
-  await prepare(page, 'Revisar a versão humana selecionada', 'Revisar um texto');
-  await scope(page);
-  await page.getByLabel('Caso', { exact: true }).selectOption(matter.id);
-  await expect(page.getByLabel('Minuta do caso (opcional)')).toBeVisible();
-  await page.getByLabel('Minuta do caso (opcional)').selectOption(`${draft.draft.id}:${draft.version.id}`);
+  await page.goto(
+    `/app/trabalho?${new URLSearchParams({ matterId: matter.id, draftId: draft.draft.id, versionId: draft.version.id })}`,
+  );
+  const input = page.getByRole('textbox', { name: 'Texto da seção 1', exact: true });
+  await expect(input).toHaveValue('Versão humana para revisão específica.');
+  await prepare(page, 'Revisar a versão humana selecionada');
   await page.getByRole('button', { name: 'Enviar', exact: true }).click();
   await expect(page.getByRole('article', { name: 'Resultado do trabalho' })).toBeVisible();
   await page
@@ -358,7 +330,6 @@ test('revisão seleciona versão da minuta existente e mantém conflito de ediç
     .click();
   await page.getByRole('button', { name: 'Contexto', exact: true }).click();
   await page.getByRole('link', { name: 'Abrir minuta selecionada', exact: true }).click();
-  const input = page.getByRole('textbox', { name: 'Texto da seção 1', exact: true });
   await expect(input).toHaveValue('Versão humana para revisão específica.');
   await input.fill('Minha edição ainda não salva.');
   const concurrent = await page.request.post(`${api}/api/v2/matters/${matter.id}/drafts/${draft.draft.id}/versions`, {
@@ -377,6 +348,7 @@ test('revisão seleciona versão da minuta existente e mantém conflito de ediç
   expect((await denied).status()).toBe(409);
   await expect(input).toHaveValue('Minha edição ainda não salva.');
 });
+
 async function openPiece(page: Page) {
   const supporting = page.getByRole('dialog', { name: 'Fontes e conferência' });
   if (await supporting.isVisible()) await supporting.press('Escape');
@@ -384,6 +356,7 @@ async function openPiece(page: Page) {
   if (!(await desk.isVisible())) await page.getByRole('button', { name: 'Abrir peça', exact: true }).click();
   await expect(desk).toBeVisible();
 }
+
 async function expectPieceText(page: Page, text: string) {
   await expect
     .poll(() =>
@@ -394,43 +367,21 @@ async function expectPieceText(page: Page, text: string) {
     )
     .toContain(text);
 }
+
 async function login(page: Page) {
+  await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto('/entrar');
   await page.getByLabel('E-mail').fill('trabalho@forgelex.test');
   await page.getByRole('textbox', { name: 'Senha', exact: true }).fill('senha-sintetica');
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
-  await page.waitForURL('**/app');
+  await page.waitForURL(/\/app(\/trabalho)?$/);
   await page.goto('/app/trabalho');
 }
-async function scope(page: Page) {
-  const toggle = page.getByRole('button', { name: /^(Vincular a um caso|Caso:)/ });
-  if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
-}
-async function prepare(page: Page, text: string, action?: string) {
-  if (action) await page.getByRole('combobox', { name: 'Opção do pedido' }).selectOption({ label: action });
+
+async function prepare(page: Page, text: string) {
   await page.getByLabel('O que você precisa fazer?', { exact: true }).fill(text);
 }
-test('as quatro sugestões são opcionais e não executam nada; o agente decide o resto', async ({ page }) => {
-  await login(page);
-  let starts = 0;
-  page.on('request', (req) => {
-    if (req.url().endsWith('/api/agentic/executions') && req.method() === 'POST') starts++;
-  });
-  for (const name of ['Analisar documentos', 'Pesquisar uma questão', 'Criar uma peça', 'Revisar um texto']) {
-    const suggestion = page.getByRole('combobox', { name: 'Opção do pedido' });
-    await suggestion.selectOption({ label: name });
-    await expect(suggestion.locator('option:checked')).toHaveText(name);
-  }
-  expect(starts).toBe(0);
-  await page
-    .getByLabel('O que você precisa fazer?', { exact: true })
-    .fill('Investigar a medida apropriada com contexto escrito, sem anexo.');
-  await expect(page.getByRole('button', { name: 'Enviar', exact: true })).toBeEnabled();
-  expect(starts).toBe(0);
-  await scope(page);
-  await expect(page.getByRole('textbox', { name: 'Contexto escrito (opcional)' })).toHaveCount(0);
-  await expect(page.getByRole('region', { name: 'Novo pedido', exact: true }).getByRole('textbox')).toHaveCount(1);
-});
+
 test('objetivo, escopo, pergunta, entrega redigida, fonte e edição no editor real', async ({ page }, info) => {
   await login(page);
   const matter = await (
@@ -447,18 +398,22 @@ test('objetivo, escopo, pergunta, entrega redigida, fonte e edição no editor r
       },
     })
   ).json();
-  await prepare(page, 'Preciso de uma minuta. PERGUNTA_MATERIAL', 'Criar uma peça');
-  await scope(page);
-  await page
-    .getByLabel('O que você precisa fazer?', { exact: true })
-    .fill(
-      (await page.getByLabel('O que você precisa fazer?', { exact: true }).inputValue()) +
-        '\n\n' +
-        'Alegação: serviço não entregue. Não confirmar como fato.',
-    );
-  await page.getByLabel('Caso', { exact: true }).selectOption(matter.id);
-  await page.getByLabel('Contrato para leitura').check();
-  await page.getByRole('button', { name: 'Enviar', exact: true }).click();
+  const started = await page.request.post(`${api}/api/agentic/executions`, {
+    headers: { ...headers, 'Idempotency-Key': randomUUID() },
+    data: {
+      matterId: matter.id,
+      actionId: 'create_document',
+      objective: 'Preciso de uma minuta. PERGUNTA_MATERIAL',
+      context: {
+        text: 'Alegação: serviço não entregue. Não confirmar como fato.',
+        origin: 'MIXED',
+        documents: [{ documentId: doc.document.id, versionId: doc.version.id }],
+      },
+    },
+  });
+  expect(started.status()).toBe(202);
+  const run = await started.json();
+  await page.goto(`/app/trabalho?executionId=${encodeURIComponent(run.id)}`);
   await expect(page.getByRole('group', { name: 'Qual a finalidade concreta?' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Enviar resposta' })).toBeDisabled();
   await page
@@ -480,6 +435,7 @@ test('objetivo, escopo, pergunta, entrega redigida, fonte e edição no editor r
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   expect((await new AxeBuilder({ page }).include('[data-agentic-workspace]').analyze()).violations).toEqual([]);
   await page.screenshot({ path: info.outputPath('trabalho-320.png'), fullPage: true });
+  await page.setViewportSize({ width: 1440, height: 1000 });
   await openPiece(page);
   const content = page.getByRole('textbox', { name: 'Texto da seção 1', exact: true });
   await expect(content).toHaveValue('[DESTINATÁRIO A CONFERIR]');
@@ -492,17 +448,10 @@ test('objetivo, escopo, pergunta, entrega redigida, fonte e edição no editor r
   await expect(page.getByText('Há alterações não salvas.', { exact: true })).toHaveCount(0);
   expect(doc.document.id).toBeTruthy();
 });
+
 test('recupera execução, preserva contexto na continuação e reavalia resposta corrigida', async ({ page }) => {
   await login(page);
-  await prepare(page, 'Analisar o relato PERGUNTA_MULTIPLA', 'Analisar documentos');
-  await scope(page);
-  await page
-    .getByLabel('O que você precisa fazer?', { exact: true })
-    .fill(
-      (await page.getByLabel('O que você precisa fazer?', { exact: true }).inputValue()) +
-        '\n\n' +
-        'Contexto que deve continuar vinculado.',
-    );
+  await prepare(page, 'Analisar o relato PERGUNTA_MULTIPLA\n\nContexto que deve continuar vinculado.');
   await page.getByRole('button', { name: 'Enviar', exact: true }).click();
   await page.waitForURL(/executionId=/);
   const firstUrl = page.url();
@@ -522,37 +471,23 @@ test('recupera execução, preserva contexto na continuação e reavalia respost
   const correctedDelivery = page.getByRole('article', { name: 'Resultado do trabalho' });
   await expect(correctedDelivery).toBeVisible();
   await page.getByLabel('O que você precisa fazer?', { exact: true }).fill('Redigir a partir da análise anterior');
-  await scope(page);
   await expect(page.getByLabel('Contexto escrito')).toHaveCount(0);
-  const continued = page.waitForRequest((r) => r.method() === 'POST' && r.url().endsWith('/api/agentic/executions'));
   await page.getByRole('button', { name: 'Enviar', exact: true }).click();
   await expectPieceText(page, 'Requer-se a apreciação do pedido');
 });
+
 test('falta de orçamento e indisponibilidade preservam o texto e mostram motivo', async ({ page }) => {
   await login(page);
-  await prepare(page, 'Pesquisar SEM_ORCAMENTO', 'Pesquisar uma questão');
-  await scope(page);
-  await page
-    .getByLabel('O que você precisa fazer?', { exact: true })
-    .fill(
-      (await page.getByLabel('O que você precisa fazer?', { exact: true }).inputValue()) + '\n\n' + 'Texto a preservar',
-    );
+  await prepare(page, 'Pesquisar SEM_ORCAMENTO\n\nTexto a preservar');
   await page.getByRole('button', { name: 'Enviar', exact: true }).click();
   await expect(page.getByRole('status', { name: 'Andamento' })).toContainText('orçamento');
   await page.getByRole('button', { name: 'Ver contexto preservado' }).click();
   await expect(page.getByRole('region', { name: 'Contexto do trabalho' })).toContainText('Texto a preservar');
 });
+
 test('teclado, resposta desconhecida e documento revogado mantêm pedido e limites', async ({ page }) => {
   await login(page);
-  await prepare(page, 'Investigar PERGUNTA_MATERIAL', 'Analisar documentos');
-  await scope(page);
-  await page
-    .getByLabel('O que você precisa fazer?', { exact: true })
-    .fill(
-      (await page.getByLabel('O que você precisa fazer?', { exact: true }).inputValue()) +
-        '\n\n' +
-        'Relato próprio a preservar',
-    );
+  await prepare(page, 'Investigar PERGUNTA_MATERIAL\n\nRelato próprio a preservar');
   await page.getByRole('button', { name: 'Enviar', exact: true }).click();
   const option = page.getByRole('radio', { name: 'Organizar informações', exact: true });
   await option.focus();
@@ -579,19 +514,21 @@ test('teclado, resposta desconhecida e documento revogado mantêm pedido e limit
       },
     })
   ).json();
-  await page.goto('/app/trabalho');
-  await prepare(page, 'Investigar PERGUNTA_MATERIAL');
-  await scope(page);
-  await page
-    .getByLabel('O que você precisa fazer?', { exact: true })
-    .fill(
-      (await page.getByLabel('O que você precisa fazer?', { exact: true }).inputValue()) +
-        '\n\n' +
-        'Meu relato permanece',
-    );
-  await page.getByLabel('Caso', { exact: true }).selectOption(matter.id);
-  await page.getByLabel('Documento revogável', { exact: true }).check();
-  await page.getByRole('button', { name: 'Enviar', exact: true }).click();
+  const started = await page.request.post(`${api}/api/agentic/executions`, {
+    headers: { ...headers, 'Idempotency-Key': randomUUID() },
+    data: {
+      matterId: matter.id,
+      objective: 'Investigar PERGUNTA_MATERIAL',
+      context: {
+        text: 'Meu relato permanece',
+        origin: 'MIXED',
+        documents: [{ documentId: source.document.id, versionId: source.version.id }],
+      },
+    },
+  });
+  expect(started.status()).toBe(202);
+  const run = await started.json();
+  await page.goto(`/app/trabalho?executionId=${encodeURIComponent(run.id)}`);
   await expect(page.getByRole('radio', { name: 'Organizar informações', exact: true })).toBeVisible();
   const current = await (
     await page.request.get(`${api}/api/v2/matters/${matter.id}/documents/${source.document.id}`, { headers })
@@ -605,39 +542,31 @@ test('teclado, resposta desconhecida e documento revogado mantêm pedido e limit
   await page.getByRole('button', { name: 'Ver contexto preservado' }).click();
   await expect(page.getByRole('region', { name: 'Contexto do trabalho' })).toContainText('Meu relato permanece');
 });
-test('texto produzido sem caso entra no editor e só persiste após vinculação explícita', async ({ page }) => {
+
+test('texto produzido sem caso entra no editor e salva criando caso nos bastidores', async ({ page }) => {
   await login(page);
-  await prepare(page, 'Preciso de uma minuta preliminar sem caso cadastrado', 'Criar uma peça');
-  await scope(page);
-  await page
-    .getByLabel('O que você precisa fazer?', { exact: true })
-    .fill(
-      (await page.getByLabel('O que você precisa fazer?', { exact: true }).inputValue()) +
-        '\n\n' +
-        'Contexto sintético da solicitação',
-    );
+  await prepare(page, 'Preciso de uma minuta preliminar sem caso cadastrado\n\nContexto sintético da solicitação');
   await page.getByRole('button', { name: 'Enviar', exact: true }).click();
   await openPiece(page);
-  await page.getByRole('region', { name: 'Mesa da peça' }).getByText('Abrir peça', { exact: true }).click();
-  await page.getByText('Criar caso', { exact: true }).click();
-  await page.getByLabel('Nome do caso').fill('Caso escolhido explicitamente');
-  await page.getByRole('button', { name: 'Criar caso e usar na peça' }).click();
   await expect(page.getByRole('textbox', { name: 'Texto da seção 1', exact: true })).toHaveValue(
     '[DESTINATÁRIO A CONFERIR]',
   );
   await page.getByRole('button', { name: 'Salvar', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Salvar', exact: true })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Mesa da peça' }).getByText('Salvo', { exact: true })).toBeVisible();
+  await expect(page).toHaveURL(/matterId=.*draftId=/);
 });
+
 test('suporte insuficiente entrega lacunas sem apresentar outline como minuta', async ({ page }) => {
   await login(page);
-  await prepare(page, 'Preciso de uma minuta SEM_SUPORTE', 'Criar uma peça');
+  await prepare(page, 'Preciso de uma minuta SEM_SUPORTE');
   await page.getByRole('button', { name: 'Enviar', exact: true }).click();
   await expect(page.getByRole('article', { name: 'Resultado do trabalho' })).toContainText(
     'Análise de lacunas e limites',
   );
   await expect(page.getByRole('link', { name: 'Editar minuta', exact: true })).toHaveCount(0);
 });
-test('compara conferir fonte e editar a mesma minuta nos dois percursos com fontes reais da fixture', async ({
+
+test('compara conferir fonte e editar a mesma minuta no percurso da Mesa com fontes reais da fixture', async ({
   page,
 }, info) => {
   await login(page);
@@ -656,18 +585,22 @@ test('compara conferir fonte e editar a mesma minuta nos dois percursos com font
       },
     })
   ).json();
-  await prepare(page, 'Preciso de uma minuta para comparação', 'Criar uma peça');
-  await scope(page);
-  await page
-    .getByLabel('O que você precisa fazer?', { exact: true })
-    .fill(
-      (await page.getByLabel('O que você precisa fazer?', { exact: true }).inputValue()) +
-        '\n\n' +
-        'Comparar conferência e edição',
-    );
-  await page.getByLabel('Caso', { exact: true }).selectOption(matter.id);
-  await page.getByLabel('Fonte comparável').check();
-  await page.getByRole('button', { name: 'Enviar', exact: true }).click();
+  const started = await page.request.post(`${api}/api/agentic/executions`, {
+    headers: { ...headers, 'Idempotency-Key': randomUUID() },
+    data: {
+      matterId: matter.id,
+      actionId: 'create_document',
+      objective: 'Preciso de uma minuta para comparação',
+      context: {
+        text: 'Comparar conferência e edição',
+        origin: 'MIXED',
+        documents: [{ documentId: source.document.id, versionId: source.version.id }],
+      },
+    },
+  });
+  expect(started.status()).toBe(202);
+  const startedRun = await started.json();
+  await page.goto(`/app/trabalho?executionId=${encodeURIComponent(startedRun.id)}`);
   await expect(page.getByRole('article', { name: 'Resultado do trabalho' })).toBeVisible();
   const workUrl = page.url();
   const execution = await (
@@ -700,57 +633,41 @@ test('compara conferir fonte e editar a mesma minuta nos dois percursos com font
     limitations:
       'Fixture determinística; mede somente o subpercurso documental, sem avaliação de qualidade jurídica ou redução de tempo humano.',
   };
-  // No gelo o percurso anterior (a tela de casos) não existe mais: só se mede o da Mesa.
-  for (const mode of ['trabalho']) {
-    await page.goto(mode === 'anterior' ? '/app' : workUrl);
-    let interventions = 0,
-      screens = 0;
-    const start = Date.now();
-    const step = async (fn: () => Promise<unknown>) => {
-      const before = new URL(page.url()).pathname;
-      await fn();
-      interventions++;
-      if (before !== new URL(page.url()).pathname) screens++;
-    };
-    if (mode === 'anterior') {
-      await step(() => page.getByRole('button', { name: 'Casos', exact: true }).click());
-      await step(() =>
-        page
-          .getByRole('button')
-          .filter({ has: page.getByText(caseTitle, { exact: true }) })
-          .click(),
-      );
-      await step(() => page.getByRole('button', { name: 'Abrir documento: Fonte comparável', exact: true }).click());
-    } else {
-      await step(() => page.getByRole('button', { name: /^Fontes \(\d+\)$/ }).click());
-      await step(() => page.getByRole('button', { name: 'Abrir documento', exact: true }).click());
-    }
-    await expect(page.getByRole('dialog', { name: 'Leitura do documento' })).toContainText(
-      'Fonte sintética comum aos dois percursos.',
-    );
-    await step(() => page.getByRole('dialog', { name: 'Leitura do documento' }).press('Escape'));
-    if (mode === 'anterior')
-      await step(() => page.goto('/app/rascunhos?matterId=' + matter.id + '&draftId=' + clone.draft.id));
-    else await step(() => openPiece(page));
-    await expect(page.getByRole('textbox', { name: 'Texto da seção 1', exact: true })).toHaveValue(
-      '[DESTINATÁRIO A CONFERIR]',
-    );
-    await step(() =>
-      page
-        .getByRole('textbox', { name: 'Texto da seção 1', exact: true })
-        .fill('Revisão humana idêntica nos dois percursos.'),
-    );
-    const saved = page.waitForResponse((r) => /\/versions$/.test(r.url()) && r.request().method() === 'POST');
-    await step(() => page.getByRole('button', { name: 'Salvar', exact: true }).click());
-    expect((await saved).ok()).toBe(true);
-    benchmark[mode] = {
-      interventions,
-      screenChanges: screens,
-      elapsedMs: Date.now() - start,
-      sourceRead: true,
-      saved: true,
-    };
-  }
+  await page.goto(workUrl);
+  let interventions = 0,
+    screens = 0;
+  const start = Date.now();
+  const step = async (fn: () => Promise<unknown>) => {
+    const before = new URL(page.url()).pathname;
+    await fn();
+    interventions++;
+    if (before !== new URL(page.url()).pathname) screens++;
+  };
+  await step(() => page.getByRole('button', { name: /^Fontes \(\d+\)$/ }).click());
+  await step(() => page.getByRole('button', { name: 'Abrir documento', exact: true }).click());
+  await expect(page.getByRole('dialog', { name: 'Leitura do documento' })).toContainText(
+    'Fonte sintética comum aos dois percursos.',
+  );
+  await step(() => page.getByRole('dialog', { name: 'Leitura do documento' }).press('Escape'));
+  await step(() => openPiece(page));
+  await expect(page.getByRole('textbox', { name: 'Texto da seção 1', exact: true })).toHaveValue(
+    '[DESTINATÁRIO A CONFERIR]',
+  );
+  await step(() =>
+    page
+      .getByRole('textbox', { name: 'Texto da seção 1', exact: true })
+      .fill('Revisão humana idêntica nos dois percursos.'),
+  );
+  const saved = page.waitForResponse((r) => /\/versions$/.test(r.url()) && r.request().method() === 'POST');
+  await step(() => page.getByRole('button', { name: 'Salvar', exact: true }).click());
+  expect((await saved).ok()).toBe(true);
+  benchmark.trabalho = {
+    interventions,
+    screenChanges: screens,
+    elapsedMs: Date.now() - start,
+    sourceRead: true,
+    saved: true,
+  };
   await info.attach('comparacao-documental.json', {
     body: JSON.stringify(benchmark, null, 2),
     contentType: 'application/json',
@@ -758,6 +675,7 @@ test('compara conferir fonte e editar a mesma minuta nos dois percursos com font
   const { writeFile } = await import('node:fs/promises');
   await writeFile(info.outputPath('comparacao-documental.json'), JSON.stringify(benchmark, null, 2));
 });
+
 test('conversas recentes: começa outra conversa e reabre a anterior pela lista', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await login(page);

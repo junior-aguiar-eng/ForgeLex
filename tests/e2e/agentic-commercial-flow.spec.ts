@@ -1,65 +1,18 @@
 import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { randomUUID } from 'node:crypto';
 import { createDatabase } from '../../packages/persistence/src/db';
-
-test('menu de opções fica dentro da mensagem, preserva o pedido e não inicia cobrança', async ({ page }) => {
-  await page.goto('/entrar');
-  await page.getByLabel('E-mail').fill('comercial@forgelex.test');
-  await page.getByRole('textbox', { name: 'Senha', exact: true }).fill('senha-sintetica');
-  await page.getByRole('button', { name: 'Entrar', exact: true }).click();
-  await page.waitForURL('**/app');
-  await page.goto('/app/trabalho');
-  const message = page.getByRole('group', { name: 'Mensagem', exact: true });
-  const menu = message.getByRole('combobox', { name: 'Opção do pedido' });
-  const input = message.getByRole('textbox', { name: 'O que você precisa fazer?', exact: true });
-  await expect(menu).toHaveValue('');
-  await expect(page.getByRole('group', { name: 'Sugestões para começar' })).toHaveCount(0);
-  const posts: string[] = [];
-  page.on('request', (request) => {
-    if (request.method() === 'POST' && request.url().includes('/api/agentic/')) posts.push(request.url());
-  });
-  await input.fill('Prepare uma manifestação com base nos documentos selecionados.');
-  for (const label of ['Analisar documentos', 'Pesquisar uma questão', 'Criar uma peça', 'Revisar um texto']) {
-    await menu.selectOption({ label });
-    await expect(menu.locator('option:checked')).toHaveText(label);
-    await expect(input).toHaveValue('Prepare uma manifestação com base nos documentos selecionados.');
-  }
-  await menu.selectOption('');
-  await expect(menu).toHaveValue('');
-  await menu.focus();
-  await menu.press('ArrowDown');
-  await expect(menu).toHaveValue('analyze_documents');
-  await menu.selectOption('create_document');
-  await page.setViewportSize({ width: 1280, height: 800 });
-  await page.screenshot({ path: 'tmp/forgelex-mesa-menu-desktop.png' });
-  await page.setViewportSize({ width: 390, height: 844 });
-  await expect(menu).toBeVisible();
-  await expect(message.getByRole('button', { name: 'Enviar', exact: true })).toBeVisible();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
-  expect((await new AxeBuilder({ page }).include('[aria-label="Novo pedido"]').analyze()).violations).toEqual([]);
-  await page.screenshot({ path: 'tmp/forgelex-mesa-menu-mobile.png' });
-  expect(posts).toEqual([]);
-});
 
 test('entrega análise na mesa sem etapas ou metadados e libera reserva sem documento', async ({ page }) => {
   await page.goto('/entrar');
   await page.getByLabel('E-mail').fill('comercial@forgelex.test');
   await page.getByRole('textbox', { name: 'Senha', exact: true }).fill('senha-sintetica');
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
-  await page.waitForURL('**/app');
+  await page.waitForURL(/\/app(\/trabalho)?$/);
   await page.goto('/app/trabalho');
-  await page.getByRole('combobox', { name: 'Opção do pedido' }).selectOption('analyze_evidence');
   await page
     .getByLabel('O que você precisa fazer?', { exact: true })
-    .fill('PROBATORIA: organizar fatos do relato sintético.');
-  await page.getByRole('button', { name: /^Vincular a um caso/ }).click();
-  await page
-    .getByLabel('O que você precisa fazer?', { exact: true })
-    .fill(
-      (await page.getByLabel('O que você precisa fazer?', { exact: true }).inputValue()) +
-        '\n\n' +
-        'Relato sintético sobre serviço não entregue.',
-    );
+    .fill('PROBATORIA: organizar fatos do relato sintético.\n\nRelato sintético sobre serviço não entregue.');
   await page.getByRole('button', { name: 'Enviar', exact: true }).click();
   const result = page.getByRole('article', { name: 'Resultado do trabalho' });
   await expect(result).toBeVisible({ timeout: 60000 });
@@ -83,18 +36,12 @@ test('percorre cobrança comercial real com transporte sintético e preserva ide
   await page.getByLabel('E-mail').fill('comercial@forgelex.test');
   await page.getByRole('textbox', { name: 'Senha', exact: true }).fill('senha-sintetica');
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
-  await page.waitForURL('**/app');
+  await page.waitForURL(/\/app(\/trabalho)?$/);
   await page.goto('/app/trabalho');
   await page
     .getByLabel('O que você precisa fazer?', { exact: true })
-    .fill('Organizar o relato sintético para conferência.');
-  await page.getByRole('button', { name: /^Vincular a um caso/ }).click();
-  await page
-    .getByLabel('O que você precisa fazer?', { exact: true })
     .fill(
-      (await page.getByLabel('O que você precisa fazer?', { exact: true }).inputValue()) +
-        '\n\n' +
-        'Relato sintético: a parte informa que contratou um serviço, mas o serviço não foi entregue.',
+      'Organizar o relato sintético para conferência.\n\nRelato sintético: a parte informa que contratou um serviço, mas o serviço não foi entregue.',
     );
   await expect(page.getByText(/Até R\$\s.* por trabalho/)).toBeVisible();
   await page.getByRole('button', { name: 'Enviar', exact: true }).click();
@@ -136,7 +83,7 @@ test('incorpora somente seleção revisada, recupera resposta perdida e mantém 
   await page.getByLabel('E-mail').fill('comercial@forgelex.test');
   await page.getByRole('textbox', { name: 'Senha', exact: true }).fill('senha-sintetica');
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
-  await page.waitForURL('**/app');
+  await page.waitForURL(/\/app(\/trabalho)?$/);
   const api = 'http://127.0.0.1:3301',
     headers = { authorization: 'Bearer phase7-e2e-access-token' };
   const matterResponse = await page.request.post(`${api}/api/v2/matters`, {
@@ -155,22 +102,26 @@ test('incorpora somente seleção revisada, recupera resposta perdida e mantém 
     },
   });
   expect(documentResponse.ok()).toBe(true);
-  await page.goto('/app/trabalho');
-  await page.getByRole('combobox', { name: 'Opção do pedido' }).selectOption('analyze_evidence');
-  await page
-    .getByLabel('O que você precisa fazer?', { exact: true })
-    .fill('PROBATORIA: conferir relato e documento sintéticos.');
-  await page.getByRole('button', { name: /^Vincular a um caso/ }).click();
-  await page
-    .getByLabel('O que você precisa fazer?', { exact: true })
-    .fill(
-      (await page.getByLabel('O que você precisa fazer?', { exact: true }).inputValue()) +
-        '\n\n' +
-        'Relato sintético a revisar.',
-    );
-  await page.getByLabel('Caso', { exact: true }).selectOption(matter.id);
-  await page.getByLabel('Relato para conferência', { exact: true }).check();
-  await page.getByRole('button', { name: 'Enviar', exact: true }).click();
+  const doc = await documentResponse.json();
+  const quote = await (await page.request.get(`${api}/api/agentic/commercial/quote`, { headers })).json();
+  const started = await page.request.post(`${api}/api/agentic/commercial/executions`, {
+    headers: { ...headers, 'Idempotency-Key': randomUUID() },
+    data: {
+      matterId: matter.id,
+      actionId: 'analyze_evidence',
+      objective: 'PROBATORIA: conferir relato e documento sintéticos.',
+      context: {
+        text: 'Relato sintético a revisar.',
+        origin: 'MIXED',
+        documents: [{ documentId: doc.document.id, versionId: doc.version.id }],
+      },
+      confirmed: true,
+      policyVersion: quote.policyVersion,
+    },
+  });
+  expect(started.status()).toBe(202);
+  const initialRun = await started.json();
+  await page.goto(`/app/trabalho?executionId=${encodeURIComponent(initialRun.id)}`);
   const result = page.getByRole('article', { name: 'Resultado do trabalho' });
   await expect(result).toBeVisible({ timeout: 60000 });
   const executionId = new URL(page.url()).searchParams.get('executionId');
@@ -291,7 +242,6 @@ test('incorpora somente seleção revisada, recupera resposta perdida e mantém 
   // Change only this disposable local fixture; no production editing endpoint is added for testing.
   const databaseUrl = process.env.FORGELEX_COMMERCIAL_TEST_DATABASE_URL!;
   expect(databaseUrl).toMatch(/^file:.*forgelex-commercial-e2e-/);
-  // O servidor, em outro processo, também escreve neste arquivo; sem espera pela trava o SQLite recusa na hora (`database is locked`).
   const fixture = await createDatabase({ url: databaseUrl, busyTimeoutMs: 5000 });
   try {
     await fixture.client.execute({
@@ -310,7 +260,12 @@ test('incorpora somente seleção revisada, recupera resposta perdida e mantém 
   const costBefore = await (
     await page.request.get(`${api}/api/agentic/commercial/executions/${revisedExecutionId}/receipt`, { headers })
   ).json();
-  await page.getByRole('button', { name: /^Caso:/ }).click();
+  // Tentar enviar após alteração do caso aciona o conflito e exibe o botão "Revisar alterações" na Mesa mínima.
+  await page
+    .getByLabel('O que você precisa fazer?', { exact: true })
+    .fill('Redigir peça com os fatos aprovados novamente.');
+  await page.getByRole('button', { name: 'Enviar', exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText('Revisar alterações');
   await page.getByRole('button', { name: 'Revisar alterações', exact: true }).click();
   const changes = page.getByRole('dialog', { name: 'Revisar alterações', exact: true });
   await expect(changes.getByText('Alegação corrigida e aprovada novamente.', { exact: true }).first()).toBeVisible();
@@ -395,6 +350,8 @@ test('incorpora somente seleção revisada, recupera resposta perdida e mantém 
   );
   await expect(freshResult).toContainText('A peça está aberta ao lado.');
   await page.screenshot({ path: info.outputPath('mesa-apos-nova-aprovacao.png'), fullPage: true });
-  await page.goto(`/app/casos?caso=${encodeURIComponent(matter.id)}`);
-  await expect(page.getByText('Alegação corrigida e aprovada novamente.', { exact: true }).first()).toBeVisible();
+  const facts = await (await page.request.get(`${api}/api/v2/matters/${matter.id}/facts`, { headers })).json();
+  expect(
+    facts.items.some((item: { statement: string }) => item.statement === 'Alegação corrigida e aprovada novamente.'),
+  ).toBe(true);
 });
