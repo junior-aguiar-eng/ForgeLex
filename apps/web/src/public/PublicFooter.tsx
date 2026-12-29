@@ -70,21 +70,21 @@ export function PublicFooter({ model = false }: { model?: boolean }) {
   ] as const;
   const groups = model ? modelGroups : currentGroups;
   return (
-    <footer className="border-t border-champagne-border bg-white/65">
+    <footer className="border-t border-line bg-white/65">
       <div className="page-container grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-5">
         <div>
           <a href="/" className="inline-flex">
             <BrandLogo alt="ForgeLex" />
           </a>
-          <p className="mt-4 text-sm leading-6 text-stone-600">{model ? FOOTER_TAGLINE_MODEL : FOOTER_TAGLINE}</p>
+          <p className="mt-4 text-sm leading-6 text-muted">{model ? FOOTER_TAGLINE_MODEL : FOOTER_TAGLINE}</p>
         </div>
         {groups.map((group) => (
           <nav key={group.title} aria-label={group.title}>
-            <h2 className="text-sm font-bold text-stone-900">{group.title}</h2>
+            <h2 className="text-sm font-bold text-ink">{group.title}</h2>
             <ul className="mt-4 space-y-2.5">
               {group.links.map(([label, href]) => (
                 <li key={href}>
-                  <a href={href} className="text-sm text-stone-600 hover:text-cognac-800 hover:underline">
+                  <a href={href} className="text-sm text-muted hover:text-accent-strong hover:underline">
                     {label}
                   </a>
                 </li>
@@ -93,8 +93,8 @@ export function PublicFooter({ model = false }: { model?: boolean }) {
           </nav>
         ))}
       </div>
-      <div className="border-t border-champagne-border">
-        <div className="page-container py-5 text-xs text-stone-500">
+      <div className="border-t border-line">
+        <div className="page-container py-5 text-xs text-subtle">
           © {new Date().getFullYear()} ForgeLex · informação institucional
         </div>
       </div>

@@ -74,10 +74,10 @@ test('o HTML que o robô lê sem JavaScript já traz o título novo e a imagem d
   expect(raw).toContain(
     '<title>ForgeLex · Peças jurídicas prontas para revisar, com a jurisprudência na fonte</title>',
   );
-  expect(raw).toMatch(/<meta property="og:image" content="[^"]+\/og\/forgelex-modelo\.png" \/>/);
+  expect(raw).toMatch(/<meta property="og:image" content="[^"]+\/og\/forgelex-modelo-gelo\.png" \/>/);
   expect(raw).toContain('name="twitter:card" content="summary_large_image"');
   expect(raw).not.toContain('Jurisprudência e consulta processual</title>');
-  const image = await request.get('/og/forgelex-modelo.png');
+  const image = await request.get('/og/forgelex-modelo-gelo.png');
   expect(image.ok()).toBe(true);
   expect(image.headers()['content-type']).toContain('image/png');
   await page.goto('/');

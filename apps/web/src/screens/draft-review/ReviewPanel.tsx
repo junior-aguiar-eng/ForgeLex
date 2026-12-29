@@ -25,12 +25,12 @@ export function ReviewPanel({
     checks.map((check, index) => (
       <div
         key={index}
-        className={`rounded-xl border p-3 space-y-2 ${check.state === 'CONFIRMED' ? 'border-stone-200 bg-stone-50' : 'border-amber-200 bg-amber-50'}`}
+        className={`rounded-xl border p-3 space-y-2 ${check.state === 'CONFIRMED' ? 'border-line-subtle bg-surface-muted' : 'border-amber-200 bg-amber-50'}`}
       >
-        <p className="text-sm font-semibold text-stone-900">{reviewCheckLabel(check)}</p>
-        <p className="text-sm text-stone-700">{check.message}</p>
+        <p className="text-sm font-semibold text-ink">{reviewCheckLabel(check)}</p>
+        <p className="text-sm text-ink-soft">{check.message}</p>
         {check.targetType === 'AUTHORITY' && (
-          <p className="text-xs text-stone-600">
+          <p className="text-xs text-muted">
             {check.humanConfirmed ? 'Conferência humana registrada' : 'Conferência humana ainda não registrada'}
           </p>
         )}
@@ -56,23 +56,23 @@ export function ReviewPanel({
     <section
       id={onOpenPoint ? 'conferencia' : undefined}
       aria-label="Conferência do rascunho"
-      className="champagne-card bg-white rounded-2xl p-5 sm:p-6 space-y-4"
+      className="surface bg-white rounded-2xl p-5 sm:p-6 space-y-4"
     >
-      <h2 className="font-editorial text-xl font-bold text-stone-900">Conferência do rascunho</h2>
-      <p role="status" className="text-sm text-stone-800">
+      <h2 className="font-editorial text-xl font-bold text-ink">Conferência do rascunho</h2>
+      <p role="status" className="text-sm text-ink-soft">
         {stale ? 'Há alterações. Confira novamente a versão salva.' : reviewSummary(latestRun)}
       </p>
       {shown && (
-        <p className="text-xs text-stone-600">
+        <p className="text-xs text-muted">
           Conferência {shown.runNumber} · {new Date(shown.startedAt).toLocaleString('pt-BR')}
         </p>
       )}
       {latestRun && latestRun.state !== 'COMPLETE' && currentRun && (
-        <p className="text-xs text-stone-600">
+        <p className="text-xs text-muted">
           A conferência anterior foi concluída, mas esta tentativa ainda não permite encaminhar à aprovação.
         </p>
       )}
-      <p className="text-xs text-stone-600">
+      <p className="text-xs text-muted">
         Conferimos referências cadastradas, vínculos com fatos e provas e o preenchimento das seções. A pertinência
         jurídica e o teor das citações exigem leitura humana.
       </p>

@@ -4,13 +4,14 @@ import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 /**
- * V0 e V1: toda cor, fonte e raio do app vêm de variáveis CSS (`--fl-*`). O tema `classico` guarda os valores de sempre e
- * o tema `gelo` (seção 7.1 do plano) os troca. Este arquivo trava os dois temas e impede que literais de cor voltem.
+ * V7: tema único (gelo) em :root; o tema clássico e a flag VITE_FORGELEX_THEME foram removidos.
+ * Este arquivo trava os tokens em :root, as fontes auto-hospedadas, o index.html e impede literais de cor.
  */
 
 const webRoot = resolve(import.meta.dirname, '..');
 const sourceRoot = join(webRoot, 'src');
 const css = readFileSync(join(sourceRoot, 'index.css'), 'utf8');
+const html = readFileSync(join(webRoot, 'index.html'), 'utf8');
 
 const config = (await import(pathToFileURL(join(webRoot, 'tailwind.config.js')).href)).default as {
   theme: {
@@ -23,29 +24,19 @@ const config = (await import(pathToFileURL(join(webRoot, 'tailwind.config.js')).
 };
 const colors = config.theme.extend.colors;
 
-type Theme = 'classico' | 'gelo';
-
-function blockOf(selector: RegExp): string {
-  const match = selector.exec(css);
-  expect(match, `bloco não encontrado: ${selector}`).not.toBeNull();
+function rootBlock(): string {
+  const match = /:root\s*\{([^}]*)\}/.exec(css);
+  expect(match, 'bloco :root não encontrado').not.toBeNull();
   return match![1]!;
 }
-const rootBlock = () => blockOf(/:root\s*\{([^}]*)\}/);
-const geloBlock = () => blockOf(/\[data-theme="gelo"\]\s*\{([^}]*)\}/);
 
-/** Todas as variáveis `--fl-*` de um bloco, com o valor como está escrito. */
 function declared(block: string): Map<string, string> {
   const found = new Map<string, string>();
   for (const [, name, value] of block.matchAll(/--fl-([a-z0-9-]+):\s*([^;]+);/g)) found.set(name!, value!.trim());
   return found;
 }
 
-/** O tema clássico é o bloco `:root`; o gelo sobrepõe o que define e herda o resto. */
-function variablesFor(theme: Theme): Map<string, string> {
-  const variables = declared(rootBlock());
-  if (theme === 'gelo') for (const [name, value] of declared(geloBlock())) variables.set(name, value);
-  return variables;
-}
+const variables = () => declared(rootBlock());
 
 const toHex = (triple: string) =>
   `#${triple
@@ -53,117 +44,20 @@ const toHex = (triple: string) =>
     .map((part) => Number(part).toString(16).padStart(2, '0'))
     .join('')}`;
 
-/** `rgb(var(--fl-x) / <alpha-value>)` vira `#rrggbb`; com alpha fixo, `#rrggbb/0.22`. */
-function resolveColor(value: unknown, theme: Theme): string {
+function resolveColor(value: unknown): string {
   expect(typeof value).toBe('string');
   const match = /^rgb\(var\(--fl-([a-z0-9-]+)\) \/ (<alpha-value>|[\d.]+)\)$/.exec(value as string);
   expect(match, `valor fora do padrão: ${String(value)}`).not.toBeNull();
-  const triple = variablesFor(theme).get(match![1]!);
+  const triple = variables().get(match![1]!);
   expect(triple, `variável --fl-${match![1]} sem definição em index.css`).toBeDefined();
   expect(triple, `--fl-${match![1]} não é "R G B"`).toMatch(/^\d+ \d+ \d+$/);
   return match![2] === '<alpha-value>' ? toHex(triple!) : `${toHex(triple!)}/${match![2]}`;
 }
 
-const resolveGroup = (group: unknown, theme: Theme) =>
+const resolveGroup = (group: unknown) =>
   Object.fromEntries(
-    Object.entries(group as Record<string, unknown>).map(([tone, value]) => [tone, resolveColor(value, theme)]),
+    Object.entries(group as Record<string, unknown>).map(([tone, value]) => [tone, resolveColor(value)]),
   );
-
-const STONE_CLASSICO = {
-  50: '#fafaf9',
-  100: '#f5f5f4',
-  200: '#e7e5e4',
-  300: '#d6d3d1',
-  400: '#a8a29e',
-  500: '#78716c',
-  600: '#57534e',
-  700: '#44403c',
-  800: '#292524',
-  900: '#1c1917',
-  950: '#0c0a09',
-};
-const AMBER = {
-  50: '#fffbeb',
-  100: '#fef3c7',
-  200: '#fde68a',
-  300: '#fcd34d',
-  600: '#d97706',
-  700: '#b45309',
-  800: '#92400e',
-  900: '#78350f',
-};
-
-describe('tema clássico: valores iguais aos de antes da migração', () => {
-  it('ivory', () => {
-    expect(resolveGroup(colors.ivory, 'classico')).toEqual({
-      50: '#fcfbf8',
-      100: '#f8f6f0',
-      200: '#f2efe8',
-      300: '#e7e2d6',
-    });
-  });
-
-  it('cognac', () => {
-    expect(resolveGroup(colors.cognac, 'classico')).toEqual({
-      50: '#fdf8f3',
-      100: '#f9ede0',
-      200: '#f2d7bf',
-      400: '#b87a3e',
-      500: '#9c6a36',
-      600: '#8e5d2a',
-      700: '#73481d',
-      800: '#5a3716',
-      900: '#3d240e',
-    });
-  });
-
-  it('champagne mantém a transparência de cada borda', () => {
-    expect(resolveGroup(colors.champagne, 'classico')).toEqual({
-      border: '#b4966e/0.22',
-      'border-subtle': '#b4966e/0.12',
-      light: '#f4ede2',
-    });
-  });
-
-  it('stone, amber e emerald seguem a paleta padrão do Tailwind', () => {
-    expect(resolveGroup(colors.stone, 'classico')).toEqual(STONE_CLASSICO);
-    expect(resolveGroup(colors.amber, 'classico')).toEqual(AMBER);
-    expect(resolveGroup(colors.emerald, 'classico')).toEqual({
-      50: '#ecfdf5',
-      200: '#a7f3d0',
-      300: '#6ee7b7',
-      600: '#059669',
-      700: '#047857',
-      800: '#065f46',
-    });
-  });
-
-  it('as sombras de cartão mantêm a cor e a transparência', () => {
-    expect(config.theme.extend.boxShadow.card).toBe(
-      '0 2px 12px rgb(var(--fl-accent) / 0.05), 0 1px 3px rgba(0, 0, 0, 0.02)',
-    );
-    expect(config.theme.extend.boxShadow['card-hover']).toBe(
-      '0 8px 24px rgb(var(--fl-accent) / 0.09), 0 2px 6px rgba(0, 0, 0, 0.03)',
-    );
-  });
-
-  it('as famílias de fonte são as de sempre', () => {
-    const variables = variablesFor('classico');
-    expect(variables.get('font-body')).toBe("'Inter', system-ui, -apple-system, sans-serif");
-    expect(variables.get('font-heading')).toBe("'Merriweather', 'Playfair Display', Georgia, serif");
-    expect(variables.get('font-sans')).toBe('Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif');
-    expect(variables.get('font-serif')).toBe('Georgia, Cambria, "Times New Roman", serif');
-  });
-
-  it('raios e foco são os de sempre', () => {
-    const variables = variablesFor('classico');
-    expect(variables.get('radius-control')).toBe('0.75rem');
-    expect(variables.get('radius-card')).toBe('1rem');
-    expect(variables.get('radius-card-subtle')).toBe('0.875rem');
-    expect(variables.get('focus-width')).toBe('3px');
-    expect(variables.get('focus-offset')).toBe('2px');
-  });
-});
 
 const SEMANTIC = [
   'canvas',
@@ -171,6 +65,9 @@ const SEMANTIC = [
   'surface',
   'surface-muted',
   'line',
+  'line-faint',
+  'line-subtle',
+  'line-muted',
   'line-control',
   'ink',
   'ink-soft',
@@ -180,47 +77,41 @@ const SEMANTIC = [
   'accent-strong',
   'accent-soft',
   'accent-tint',
+  'accent-line',
   'ok',
   'ok-tint',
   'warn',
   'danger',
 ];
-const semanticOf = (theme: Theme) =>
-  Object.fromEntries(SEMANTIC.map((name) => [name, resolveColor(colors[name], theme)]));
 
-describe('nomes semânticos (7.1 do plano)', () => {
-  it('no tema clássico apontam para a cor que a interface já usa nesse papel', () => {
-    expect(semanticOf('classico')).toEqual({
-      canvas: '#fbf9f5',
-      'canvas-deep': '#f1eee8',
-      surface: '#ffffff',
-      'surface-muted': '#fdfbf7',
-      line: '#b4966e/0.22',
-      // A borda de campo é sólida: o clássico usa o equivalente da borda translúcida sobre o branco.
-      'line-control': '#efe8df',
-      ink: '#2d2721',
-      'ink-soft': '#44403c',
-      muted: '#71695f',
-      subtle: '#78716c',
-      accent: '#8e5d2a',
-      'accent-strong': '#73481d',
-      'accent-soft': '#f9ede0',
-      'accent-tint': '#f9ede0',
-      ok: '#047857',
-      'ok-tint': '#ecfdf5',
-      warn: '#b45309',
-      danger: '#b91c1c',
-    });
+describe('tema único gelo (V7)', () => {
+  it('index.css não tem mais bloco [data-theme="gelo"] separado nem tema clássico', () => {
+    expect(css).not.toContain('[data-theme="gelo"]');
+    expect(css).not.toContain('Merriweather');
+    expect(css).not.toContain('Playfair Display');
   });
 
-  it('no tema gelo têm os valores da tabela 7.1', () => {
-    expect(semanticOf('gelo')).toEqual({
+  it('index.html fixa data-theme="gelo", pré-carrega Inter 400, define theme-color e não carrega Google Fonts', () => {
+    expect(html).toContain('<html lang="pt-BR" data-theme="gelo">');
+    expect(html).not.toContain('VITE_FORGELEX_THEME');
+    expect(html).not.toContain('data-theme-script');
+    expect(html).not.toContain('fonts.googleapis.com');
+    expect(html).toContain('href="/fonts/inter-latin-400-normal.woff2"');
+    expect(html).toContain('<meta name="theme-color" content="#F4F7F8" />');
+    expect(html).toContain('href="/brand/forgelex-favicon.svg"');
+  });
+
+  it('nomes semânticos têm os valores da tabela 7.1', () => {
+    const semantic = Object.fromEntries(SEMANTIC.map((name) => [name, resolveColor(colors[name])]));
+    expect(semantic).toEqual({
       canvas: '#f4f7f8',
       'canvas-deep': '#ecf1f3',
       surface: '#ffffff',
       'surface-muted': '#f7fafb',
-      // A borda decorativa é a cor E2E8EB da tabela depois de composta sobre o branco a 22%.
       line: '#7b96a4/0.22',
+      'line-faint': '#7b96a4/0.12',
+      'line-subtle': '#e2e8eb',
+      'line-muted': '#c9d2d7',
       'line-control': '#7e8b92',
       ink: '#101619',
       'ink-soft': '#2a363c',
@@ -230,6 +121,7 @@ describe('nomes semânticos (7.1 do plano)', () => {
       'accent-strong': '#0b4552',
       'accent-soft': '#f0f6f7',
       'accent-tint': '#e8f1f3',
+      'accent-line': '#d2e3e7',
       ok: '#1f6b4c',
       'ok-tint': '#eaf4ee',
       warn: '#b45309',
@@ -237,55 +129,25 @@ describe('nomes semânticos (7.1 do plano)', () => {
     });
   });
 
-  it('a borda decorativa do gelo, composta sobre o branco, dá E2E8EB', () => {
-    const [r, g, b] = variablesFor('gelo').get('line')!.split(' ').map(Number) as [number, number, number];
+  it('a borda decorativa composta sobre branco dá E2E8EB', () => {
+    const [r, g, b] = variables().get('line')!.split(' ').map(Number) as [number, number, number];
     const over = (channel: number) => Math.round(channel * 0.22 + 255 * 0.78);
     const hex = `#${[r, g, b].map((c) => over(c).toString(16).padStart(2, '0')).join('')}`;
     expect(hex).toBe('#e2e8eb');
   });
-});
 
-describe('tema gelo: tons legados mapeados para o gelo', () => {
-  it('ivory, cognac e champagne ficam na família do gelo', () => {
-    expect(resolveGroup(colors.ivory, 'gelo')).toEqual({
-      50: '#f7fafb',
-      100: '#f4f7f8',
-      200: '#edf2f4',
-      300: '#e2e8eb',
+  it('amber e emerald seguem a paleta do gelo', () => {
+    expect(resolveGroup(colors.amber)).toEqual({
+      50: '#fffbeb',
+      100: '#fef3c7',
+      200: '#fde68a',
+      300: '#fcd34d',
+      600: '#d97706',
+      700: '#b45309',
+      800: '#92400e',
+      900: '#78350f',
     });
-    expect(resolveGroup(colors.cognac, 'gelo')).toEqual({
-      50: '#f5f9fa',
-      100: '#f0f6f7',
-      200: '#d2e3e7',
-      400: '#2f7a8e',
-      500: '#1f7085',
-      600: '#0f5c6e',
-      700: '#0b4552',
-      800: '#083642',
-      900: '#05252e',
-    });
-    expect(resolveGroup(colors.champagne, 'gelo')).toEqual({
-      border: '#7b96a4/0.22',
-      'border-subtle': '#7b96a4/0.12',
-      light: '#edf3f5',
-    });
-  });
-
-  it('stone vira cinza frio e emerald segue o selo "verificada"', () => {
-    expect(resolveGroup(colors.stone, 'gelo')).toEqual({
-      50: '#f7fafb',
-      100: '#eef2f4',
-      200: '#e2e8eb',
-      300: '#c9d2d7',
-      400: '#96a2a9',
-      500: '#67727a',
-      600: '#4c585f',
-      700: '#2a363c',
-      800: '#1a2428',
-      900: '#101619',
-      950: '#080c0e',
-    });
-    expect(resolveGroup(colors.emerald, 'gelo')).toEqual({
+    expect(resolveGroup(colors.emerald)).toEqual({
       50: '#eef7f2',
       200: '#bde0cd',
       300: '#8fcaac',
@@ -295,29 +157,19 @@ describe('tema gelo: tons legados mapeados para o gelo', () => {
     });
   });
 
-  it('amber (avisos) não muda de tema', () => {
-    expect(resolveGroup(colors.amber, 'gelo')).toEqual(AMBER);
-  });
-
-  it('o gelo redefine toda variável do tema clássico, sem deixar nenhuma por herança', () => {
-    const root = [...declared(rootBlock()).keys()].sort();
-    const gelo = [...declared(geloBlock()).keys()].sort();
-    expect(gelo).toEqual(root.filter((name) => !name.startsWith('forgelex-')));
-  });
-
-  it('fontes, raios e foco do gelo', () => {
-    const variables = variablesFor('gelo');
-    expect(variables.get('font-body')).toBe("'ForgeLex Inter', system-ui, -apple-system, sans-serif");
-    expect(variables.get('font-heading')).toBe("'ForgeLex Spectral', Georgia, serif");
-    expect(variables.get('font-sans')).toBe(
+  it('fontes, raios e foco são os do tema único', () => {
+    const vars = variables();
+    expect(vars.get('font-body')).toBe("'ForgeLex Inter', system-ui, -apple-system, sans-serif");
+    expect(vars.get('font-heading')).toBe("'ForgeLex Spectral', Georgia, serif");
+    expect(vars.get('font-sans')).toBe(
       '\'ForgeLex Inter\', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
     );
-    expect(variables.get('font-serif')).toBe('\'ForgeLex Spectral\', Georgia, Cambria, "Times New Roman", serif');
-    expect(variables.get('radius-control')).toBe('10px');
-    expect(variables.get('radius-card')).toBe('1.125rem');
-    expect(variables.get('radius-card-subtle')).toBe('1rem');
-    expect(variables.get('focus-width')).toBe('2px');
-    expect(variables.get('focus-offset')).toBe('2px');
+    expect(vars.get('font-serif')).toBe('\'ForgeLex Spectral\', Georgia, Cambria, "Times New Roman", serif');
+    expect(vars.get('radius-control')).toBe('10px');
+    expect(vars.get('radius-card')).toBe('1.125rem');
+    expect(vars.get('radius-card-subtle')).toBe('1rem');
+    expect(vars.get('focus-width')).toBe('2px');
+    expect(vars.get('focus-offset')).toBe('2px');
   });
 });
 
@@ -332,7 +184,7 @@ describe('fontes hospedadas no próprio site (DEC-3)', () => {
     'spectral-latin-600-normal.woff2',
   ];
 
-  it('há uma face por arquivo, com nome próprio para não tocar nas fontes do tema clássico', () => {
+  it('há uma face por arquivo', () => {
     expect(faces).toHaveLength(FILES.length);
     const families = new Set(faces.map((face) => /font-family:\s*'([^']+)'/.exec(face)?.[1]));
     expect(families).toEqual(new Set(['ForgeLex Inter', 'ForgeLex Spectral']));
@@ -370,7 +222,7 @@ describe('fontes hospedadas no próprio site (DEC-3)', () => {
     expect(css).not.toMatch(/https?:\/\//);
   });
 
-  it('os arquivos não passam de 40 KB cada, para o tema gelo ficar leve', () => {
+  it('os arquivos não passam de 40 KB cada', () => {
     for (const file of FILES) expect(statSync(join(webRoot, 'public/fonts', file)).size).toBeLessThan(40 * 1024);
   });
 });
@@ -407,11 +259,10 @@ describe('primitivos só usam tokens semânticos', () => {
   ]);
   const outsideThemes = css
     .replace(/:root\s*\{[^}]*\}/g, '')
-    .replace(/\[data-theme="gelo"\]\s*\{[^}]*\}/g, '')
     .replace(/@font-face\s*\{[^}]*\}/g, '')
     .replace(/\/\*[\s\S]*?\*\//g, '');
 
-  it('index.css fora dos blocos de tema não cita tom legado (ivory, cognac, stone, amber, emerald, champagne)', () => {
+  it('index.css fora de :root não cita tom legado', () => {
     const used = [...outsideThemes.matchAll(/var\(--fl-([a-z0-9-]+)\)/g)].map(([, name]) => name!);
     expect(used.filter((name) => !ALLOWED.has(name))).toEqual([]);
     expect(used.length).toBeGreaterThan(20);
@@ -433,8 +284,6 @@ function sourceFiles(directory: string): string[] {
 
 describe('sem literais de cor no código', () => {
   const HEX = /#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3})\b/;
-  // O leitor de decisão e o do MCP têm tema próprio por variáveis `--reader-*` (claro e escuro); a V3 os revisa.
-  // `draft-print.ts` monta a página de impressão, um documento à parte que não carrega o CSS do app.
   const EXCEPTIONS = new Set(['components/decision-reader.css', 'mcp/mcp-reader.css', 'documents/draft-print.ts']);
 
   it('nenhum arquivo de interface usa hexadecimal literal', () => {
@@ -445,14 +294,39 @@ describe('sem literais de cor no código', () => {
     expect(offenders).toEqual([]);
   });
 
-  it('index.css só escreve cor como variável ou palavra-chave, fora dos blocos de tema', () => {
+  it('index.css só escreve cor como variável ou palavra-chave, fora de :root', () => {
     expect(css).not.toMatch(HEX);
-    const outsideThemes = css.replace(/:root\s*\{[^}]*\}/g, '').replace(/\[data-theme="gelo"\]\s*\{[^}]*\}/g, '');
+    const outsideThemes = css.replace(/:root\s*\{[^}]*\}/g, '');
     expect(outsideThemes).not.toMatch(/rgba?\(\s*\d/);
   });
 
-  it('index.html não escreve cor literal nas classes do corpo', () => {
-    expect(readFileSync(join(webRoot, 'index.html'), 'utf8')).not.toMatch(/bg-\[#|text-\[#/);
+  it('index.html não escreve cor literal nem token legado', () => {
+    expect(html).not.toMatch(/bg-\[#|text-\[#|rgb\(/);
+    expect(html).not.toMatch(/\b(?:ivory|cognac|champagne|stone)-/);
+  });
+
+  it('tailwind.config.js e index.css não declaram mais tons legados (ivory, cognac, champagne, stone)', () => {
+    for (const legacy of ['ivory', 'cognac', 'champagne', 'stone']) {
+      expect(colors[legacy], `paleta legada ${legacy} no tailwind.config.js`).toBeUndefined();
+    }
+    expect(css).not.toMatch(/--fl-(?:ivory|cognac|champagne|stone)-/);
+    expect(css).not.toContain('.champagne-card');
+  });
+
+  it('nenhum componente de interface usa token legado (ivory, cognac, champagne, stone) ou rgb()/hsl() literal', () => {
+    const LEGACY_TOKEN = /\b(?:ivory|cognac|champagne|stone)-[a-z0-9-]+|\bchampagne-card(?:-subtle)?\b/;
+    const LITERAL_FUNC = /(?:rgba?|hsla?)\(\s*\d/;
+    const files = sourceFiles(sourceRoot)
+      .map((p) => relative(sourceRoot, p).replaceAll('\\', '/'))
+      .filter((p) => !EXCEPTIONS.has(p) && !/\.test\.tsx?$/.test(p));
+
+    const legacyOffenders = files.filter((p) => LEGACY_TOKEN.test(readFileSync(join(sourceRoot, p), 'utf8')));
+    expect(legacyOffenders).toEqual([]);
+
+    const funcOffenders = files
+      .filter((p) => p.endsWith('.tsx'))
+      .filter((p) => LITERAL_FUNC.test(readFileSync(join(sourceRoot, p), 'utf8')));
+    expect(funcOffenders).toEqual([]);
   });
 });
 

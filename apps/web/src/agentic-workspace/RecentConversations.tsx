@@ -46,7 +46,7 @@ function PurgeConfirm({
         onCancel();
       }}
     >
-      <p id={warning} className="text-xs text-stone-700">
+      <p id={warning} className="text-xs text-ink-soft">
         {caseTitle === null
           ? 'Excluir de vez esta conversa? Não dá para desfazer.'
           : `Excluir de vez o caso “${caseTitle}”, com todas as conversas e peças dele, inclusive as que estão em Recentes? Não dá para desfazer.`}
@@ -63,7 +63,7 @@ function PurgeConfirm({
         type="button"
         autoFocus
         disabled={busy}
-        className="min-h-9 rounded-lg px-2 text-xs font-medium text-stone-600"
+        className="min-h-9 rounded-lg px-2 text-xs font-medium text-muted"
         onClick={onCancel}
       >
         Cancelar
@@ -104,23 +104,23 @@ function List({
   };
   if (!items.length)
     return (
-      <p className="px-3 text-sm text-stone-600">
+      <p className="px-3 text-sm text-muted">
         {trash ? 'Nenhuma conversa excluída.' : 'Suas conversas aparecem aqui.'}
       </p>
     );
   return (
     <ul aria-label={trash ? 'Conversas excluídas' : 'Recentes'} className="space-y-1">
       {items.map((item) => (
-        <li key={item.executionId} className="group flex min-w-0 flex-wrap items-start rounded-lg hover:bg-ivory-100">
+        <li key={item.executionId} className="group flex min-w-0 flex-wrap items-start rounded-lg hover:bg-canvas">
           <button
             type="button"
             aria-current={item.executionId === currentId ? 'page' : undefined}
             title={item.title}
-            className={`min-h-11 min-w-0 flex-1 rounded-lg px-3 py-2 text-left text-sm ${item.executionId === currentId ? 'bg-cognac-100 text-cognac-900' : 'text-stone-800 hover:bg-ivory-100'}`}
+            className={`min-h-11 min-w-0 flex-1 rounded-lg px-3 py-2 text-left text-sm ${item.executionId === currentId ? 'bg-accent-soft text-accent-strong' : 'text-ink-soft hover:bg-canvas'}`}
             onClick={() => onOpen(item.executionId)}
           >
             <span className="block truncate">{item.title}</span>
-            {STATE[item.status] && <span className="block text-xs text-stone-600">{STATE[item.status]}</span>}
+            {STATE[item.status] && <span className="block text-xs text-muted">{STATE[item.status]}</span>}
           </button>
           {onHistory && (
             <button
@@ -128,7 +128,7 @@ function List({
               disabled={busy}
               aria-label={`${trash ? 'Restaurar' : 'Excluir do histórico'}: ${item.title}`}
               title={trash ? 'Restaurar conversa' : 'Excluir do histórico'}
-              className="min-h-11 shrink-0 rounded-lg px-2 text-stone-500 hover:text-cognac-800 lg:opacity-0 lg:focus:opacity-100 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100"
+              className="min-h-11 shrink-0 rounded-lg px-2 text-subtle hover:text-accent-strong lg:opacity-0 lg:focus:opacity-100 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100"
               onClick={() => onHistory(item, !trash)}
             >
               {trash ? <RotateCcw size={16} /> : <Trash2 size={16} />}
@@ -145,7 +145,7 @@ function List({
               aria-label={`Excluir de vez: ${item.title}`}
               aria-expanded={confirming?.id === item.executionId}
               title="Excluir de vez"
-              className="min-h-11 shrink-0 rounded-lg px-2 text-xs text-stone-600 hover:text-red-700"
+              className="min-h-11 shrink-0 rounded-lg px-2 text-xs text-muted hover:text-red-700"
               onClick={async () => {
                 setAsking(item.executionId);
                 const caseTitle = await purge.ask(item);
@@ -204,7 +204,7 @@ export function RecentConversations({
         <button type="button" disabled={busy} className="btn-secondary min-h-11 w-full" onClick={onNew}>
           Nova conversa
         </button>
-        <p className="px-3 text-xs font-semibold uppercase tracking-wide text-stone-600">
+        <p className="px-3 text-xs font-semibold uppercase tracking-wide text-muted">
           {trash ? 'Excluídas do histórico' : 'Recentes'}
         </p>
         <List
@@ -219,7 +219,7 @@ export function RecentConversations({
       </div>
       {!expanded && (
         <details className="lg:hidden">
-          <summary className="min-h-11 cursor-pointer text-sm text-cognac-700 underline">Conversas recentes</summary>
+          <summary className="min-h-11 cursor-pointer text-sm text-accent-strong underline">Conversas recentes</summary>
           <List
             items={items}
             currentId={currentId}
@@ -236,7 +236,7 @@ export function RecentConversations({
           type="button"
           disabled={busy}
           onClick={onTrashToggle}
-          className="mt-5 min-h-11 px-3 text-xs text-stone-500 hover:text-cognac-800"
+          className="mt-5 min-h-11 px-3 text-xs text-subtle hover:text-accent-strong"
         >
           {trash ? 'Voltar às conversas' : 'Conversas excluídas'}
         </button>

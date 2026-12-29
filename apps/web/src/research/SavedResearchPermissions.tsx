@@ -57,7 +57,7 @@ export function SavedResearchPermissions() {
   return (
     <section className="surface p-6 space-y-4" aria-label="Permissão para pesquisas salvas">
       <h2 className="font-editorial text-xl font-bold">Gerenciar pesquisas salvas</h2>
-      <p className="text-sm text-stone-600">
+      <p className="text-sm text-muted">
         Escolha os aplicativos conectados que podem listar, abrir e salvar pesquisas. A exclusão exige sua confirmação
         no leitor. Esta permissão não dá acesso às suas conversas ou aos casos.
       </p>
@@ -67,7 +67,7 @@ export function SavedResearchPermissions() {
       {items.map((item) => (
         <label
           key={`${item.clientId}:${item.grantedAt}`}
-          className="flex items-center gap-3 border-t border-stone-200 pt-4"
+          className="flex items-center gap-3 border-t border-line-subtle pt-4"
         >
           <input
             type="checkbox"

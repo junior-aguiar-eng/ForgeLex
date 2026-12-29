@@ -37,7 +37,7 @@ describe('index.html montado no build (V5A, parte 3)', () => {
     expect(transformPublicIndexHtml(html, { model: false })).not.toContain('og:image');
   });
 
-  it.each([OG_IMAGE_PATH, OG_IMAGE_GELO_PATH])('a imagem %s existe, é PNG 1200 por 630 e é leve', (path) => {
+  it.each([OG_IMAGE_GELO_PATH])('a imagem %s existe, é PNG 1200 por 630 e é leve', (path) => {
     const file = `apps/web/public${path}`;
     const bytes = readFileSync(file);
     expect(bytes.subarray(1, 4).toString()).toBe('PNG');
@@ -46,21 +46,17 @@ describe('index.html montado no build (V5A, parte 3)', () => {
     expect(statSync(file).size).toBeLessThan(300_000);
   });
 
-  it('a imagem de prévia segue o tema do build: gelo usa a azul-petróleo, o resto a original', () => {
-    const image = (theme?: string) =>
-      /og:image" content="([^"]+)"/.exec(transformPublicIndexHtml(html, { model: true, theme }))?.[1];
-    expect(image('gelo')).toBe(`${DEFAULT_PUBLIC_ORIGIN}${OG_IMAGE_GELO_PATH}`);
-    for (const theme of [undefined, 'classico', 'previa', 'Gelo'])
-      expect(image(theme)).toBe(`${DEFAULT_PUBLIC_ORIGIN}${OG_IMAGE_PATH}`);
-    // Sem o modelo novo não há imagem, qualquer que seja o tema.
-    expect(transformPublicIndexHtml(html, { model: false, theme: 'gelo' })).toBe(html);
+  it('a imagem de prévia usa sempre a imagem oficial do tema único (V7)', () => {
+    const out = transformPublicIndexHtml(html, { model: true });
+    expect(out).toContain(`${DEFAULT_PUBLIC_ORIGIN}${OG_IMAGE_GELO_PATH}`);
+    expect(transformPublicIndexHtml(html, { model: false })).toBe(html);
   });
 
   it('VITE_PUBLIC_ORIGIN troca o domínio em canonical, og:url e imagem, sem sobrar o antigo', () => {
     const out = transformPublicIndexHtml(html, { model: true, origin: 'https://exemplo.com.br/' });
     expect(out).toContain('<link rel="canonical" href="https://exemplo.com.br/" />');
     expect(out).toContain('<meta property="og:url" content="https://exemplo.com.br/" />');
-    expect(out).toContain('content="https://exemplo.com.br/og/forgelex-modelo.png"');
+    expect(out).toContain('content="https://exemplo.com.br/og/forgelex-modelo-gelo.png"');
     expect(out).not.toContain('nexojuris');
   });
 

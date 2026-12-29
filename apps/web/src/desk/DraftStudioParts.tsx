@@ -38,7 +38,7 @@ export function ApprovalDialog({
         if (busy) event.preventDefault();
         else onCancel();
       }}
-      className="rounded-2xl p-6 max-w-lg w-[calc(100%-2rem)] backdrop:bg-stone-900/50"
+      className="rounded-2xl p-6 max-w-lg w-[calc(100%-2rem)] backdrop:bg-ink/50"
     >
       <h2 id="draft-approval-title" className="text-xl font-bold">
         Aprovar esta versão
@@ -132,7 +132,7 @@ export function ReviewBody({
         </div>
       ) : (
         <>
-          <p className="mb-3 text-sm text-stone-600">Versão salva {activeVersionNumber}</p>
+          <p className="mb-3 text-sm text-muted">Versão salva {activeVersionNumber}</p>
           {currentReview}
           <div className="mt-4 flex flex-wrap gap-2">
             <button
@@ -149,7 +149,7 @@ export function ReviewBody({
               </button>
             )}
           </div>
-          {dirty && <p className="mt-3 text-sm text-stone-600">Salve as alterações para conferir o texto editado.</p>}
+          {dirty && <p className="mt-3 text-sm text-muted">Salve as alterações para conferir o texto editado.</p>}
         </>
       )}
       {error && (
@@ -191,7 +191,7 @@ export function CreateCaseControls({
 }) {
   return (
     <details>
-      <summary className="cursor-pointer text-xs text-stone-600">Criar caso</summary>
+      <summary className="cursor-pointer text-xs text-muted">Criar caso</summary>
       <label className="mt-2 block text-xs">
         Nome do caso
         <input
@@ -201,7 +201,12 @@ export function CreateCaseControls({
           onChange={(event) => onName(event.target.value)}
         />
       </label>
-      <button type="button" className="mt-2 text-sm text-cognac-800" disabled={busy || !name.trim()} onClick={onCreate}>
+      <button
+        type="button"
+        className="mt-2 text-sm text-accent-strong"
+        disabled={busy || !name.trim()}
+        onClick={onCreate}
+      >
         Criar caso e usar na peça
       </button>
     </details>
@@ -227,7 +232,7 @@ export function VersionHistory({
           type="button"
           key={version.id}
           onClick={() => onOpen(version.id)}
-          className="block w-full rounded-lg border border-stone-200 p-3 text-left"
+          className="block w-full rounded-lg border border-line-subtle p-3 text-left"
         >
           Versão {version.versionNumber} · {statusLabel[version.status]}
         </button>
@@ -277,14 +282,14 @@ export function PieceNotices({
         />
       )}
       {differentVersion ? (
-        <p className="px-5 pt-3 text-sm text-stone-600">
+        <p className="px-5 pt-3 text-sm text-muted">
           Este link aponta para outra versão.{' '}
           <button type="button" className="underline" disabled={actionDisabled} onClick={onUseOpenVersion}>
             Usar versão aberta
           </button>
         </p>
       ) : importedWithoutMatter ? (
-        <p className="px-5 pt-3 text-sm text-stone-600">
+        <p className="px-5 pt-3 text-sm text-muted">
           Escolha um caso em “Abrir peça” para guardar esta entrega. Você já pode editar e exportar localmente.
         </p>
       ) : undefined}

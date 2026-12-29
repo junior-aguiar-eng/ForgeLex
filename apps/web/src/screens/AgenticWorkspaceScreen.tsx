@@ -480,7 +480,7 @@ export function AgenticWorkspaceScreen({
     <>
       {reevaluate && <ReevaluationNotice runId={run.id} currentExecutionId={run.currentExecutionId} />}
       {!denied && historyUnavailable && (
-        <p className="text-xs text-stone-600">Algumas respostas anteriores estão indisponíveis.</p>
+        <p className="text-xs text-muted">Algumas respostas anteriores estão indisponíveis.</p>
       )}
       <Conversation
         inPanel={Boolean(panel)}
@@ -569,9 +569,13 @@ export function AgenticWorkspaceScreen({
             Continuar trabalho
           </button>
         )}
-      {run.matterId && !denied && !closedPilot && !active && !canFollowUp && (
-        <EvidenceChangesPanel key={run.matterId} matterId={run.matterId} disabled={busy} />
-      )}
+      {run.matterId &&
+        !denied &&
+        !closedPilot &&
+        !active &&
+        (!canFollowUp || /APPROVED_CONTEXT_CHANGED|APPROVED_FACT_REQUIRED/.test(shownError)) && (
+          <EvidenceChangesPanel key={run.matterId} matterId={run.matterId} disabled={busy} />
+        )}
     </>
   );
   if (panel) {
@@ -607,7 +611,7 @@ export function AgenticWorkspaceScreen({
       data-agentic-workspace
       aria-busy={busy}
       // Mesa vazia no gelo: a área ocupa a altura visível (menos a barra de cima) para a caixa ficar no centro.
-      className={`flex h-full min-h-0 min-w-0 flex-col px-4 py-3 text-stone-800 ${centered ? 'min-h-[calc(100dvh-3rem)]' : ''}`}
+      className={`flex h-full min-h-0 min-w-0 flex-col px-4 py-3 text-ink-soft ${centered ? 'min-h-[calc(100dvh-3rem)]' : ''}`}
     >
       <div className="flex min-h-0 flex-1 flex-col">
         <div className="flex min-h-0 min-w-0 flex-1 flex-col space-y-4">
@@ -633,7 +637,7 @@ export function AgenticWorkspaceScreen({
             role="status"
             aria-label="Andamento"
             aria-live="polite"
-            className={!ice && (active || shownError) ? 'text-sm text-stone-600' : 'sr-only'}
+            className={!ice && (active || shownError) ? 'text-sm text-muted' : 'sr-only'}
           >
             {statusText(currentStatus, shownError)}
           </p>

@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { readFileSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
 const api = 'http://127.0.0.1:3301';
 const headers = { authorization: 'Bearer phase7-e2e-access-token' };
 async function login(page: Page) {
@@ -9,7 +10,7 @@ async function login(page: Page) {
   await page.getByLabel('E-mail').fill('trabalho@forgelex.test');
   await page.getByRole('textbox', { name: 'Senha', exact: true }).fill('senha-sintetica');
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
-  await page.waitForURL('**/app');
+  await page.waitForURL(/\/app(\/trabalho)?$/);
   await page.goto('/app/trabalho');
 }
 async function ask(page: Page, message: string) {
@@ -46,9 +47,7 @@ test('reabre a revisão editorial salva com seus achados e sem nova cobrança', 
       data: { title: 'Caso sintético com título extenso para conferir a leitura e os controles da mesa' },
     })
   ).json();
-  await page.getByRole('button', { name: /^Vincular a um caso/ }).click();
-  await page.getByLabel('Caso', { exact: true }).selectOption(matter.id);
-  await page.getByRole('button', { name: /^Caso:/ }).click();
+  await page.goto(`/app/trabalho?matterId=${encodeURIComponent(matter.id)}`);
   await ask(page, 'Redigir um relato sintético FLUXO_MESA com três parcelas e total');
   await expect(page.getByLabel('Texto da seção 1', { exact: true })).toHaveValue(/200,00/);
   const originalText = readFileSync('tests/fixtures/editorial/desk-piece.txt', 'utf8').trim();
@@ -127,10 +126,30 @@ test('um chat cria, revisa sem alterar e muda a mesma peça ao lado', async ({ p
   const matter = await (
     await page.request.post(`${api}/api/v2/matters`, { headers, data: { title: 'Caso do chat único' } })
   ).json();
-  await page.getByRole('button', { name: /^Vincular a um caso/ }).click();
-  await page.getByLabel('Caso', { exact: true }).selectOption(matter.id);
-  await page.getByRole('button', { name: /^Caso:/ }).click();
-  const first = await ask(page, 'Redigir um relato sintético FLUXO_MESA com três parcelas e total');
+  const started = await page.request.post(`${api}/api/agentic/executions`, {
+    headers: { ...headers, 'Idempotency-Key': randomUUID() },
+    data: {
+      matterId: matter.id,
+      objective: 'Redigir um relato sintético FLUXO_MESA com três parcelas e total',
+      context: {
+        text: 'Redigir um relato sintético FLUXO_MESA com três parcelas e total',
+        origin: 'USER',
+        documents: [],
+      },
+    },
+  });
+  expect(started.status()).toBe(202);
+  let first: any = await started.json();
+  await page.goto(`/app/trabalho?executionId=${encodeURIComponent(first.id)}`);
+  await expect
+    .poll(
+      async () => {
+        first = await (await page.request.get(`${api}/api/agentic/executions/${first.id}`, { headers })).json();
+        return first.status;
+      },
+      { timeout: 30000 },
+    )
+    .toBe('COMPLETED');
   const original = await delivery(page, first);
   const desk = page.getByRole('region', { name: 'Mesa da peça' });
   const text = desk.getByLabel('Texto da seção 1', { exact: true });
@@ -183,31 +202,29 @@ test('enviar revisão guarda a edição manual e usa essa versão sem etapa adic
   const matter = await (
     await page.request.post(`${api}/api/v2/matters`, { headers, data: { title: 'Peça manual' } })
   ).json();
-  await page.getByRole('button', { name: 'Nova peça', exact: true }).click();
-  const desk = page.getByRole('region', { name: 'Mesa da peça' });
-  await desk.getByLabel('Título da peça').fill('Texto manual');
-  await desk
-    .getByLabel('Texto da seção 1', { exact: true })
-    .fill('Três parcelas de R$ 100,00 cada. O total é R$ 200,00.');
-  await desk.getByText('Abrir peça', { exact: true }).click();
   let releaseContext!: () => void;
   const pendingContext = new Promise<void>((resolve) => {
     releaseContext = resolve;
   });
   await page.route(`**/api/v2/matters/${matter.id}/drafts`, async (route) => {
+    if (route.request().method() !== 'GET') return route.continue();
     await pendingContext;
     await route.continue();
   });
   const draftsRequested = page.waitForRequest(`**/api/v2/matters/${matter.id}/drafts`);
+  await page.goto(`/app/trabalho?matterId=${encodeURIComponent(matter.id)}`);
   try {
-    await desk.getByLabel('Caso da peça').selectOption(matter.id);
     await draftsRequested;
     await page.getByLabel('O que você precisa fazer?', { exact: true }).fill('Revisar o texto aberto sem alterar');
     await expect(page.getByRole('button', { name: 'Enviar', exact: true })).toBeDisabled();
-    await expect(desk.getByLabel('Texto da seção 1', { exact: true })).toHaveValue(/200,00/);
   } finally {
     releaseContext();
   }
+  const desk = page.getByRole('region', { name: 'Mesa da peça' });
+  await desk.getByLabel('Título da peça').fill('Texto manual');
+  await desk
+    .getByLabel('Texto da seção 1', { exact: true })
+    .fill('Três parcelas de R$ 100,00 cada. O total é R$ 200,00.');
   const run = await ask(page, 'Revisar o texto aberto sem alterar');
   expect(run.matterId).toBe(matter.id);
   expect(run.context.draft?.versionId).toBeTruthy();

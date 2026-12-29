@@ -23,7 +23,6 @@ param(
   [ValidateSet('true', 'false')][string]$AttachmentsEnabled,
   [ValidateSet('true', 'false')][string]$MatterChipsEnabled,
   [ValidateSet('true', 'false')][string]$OcrEnabled,
-  [ValidateSet('classico', 'gelo')][string]$Theme,
   [ValidateSet('true', 'false')][string]$PublicModelEnabled,
   [string]$PublicOrigin
 )

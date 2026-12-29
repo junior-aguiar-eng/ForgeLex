@@ -20,7 +20,8 @@ async function closeDisposableAccount(
   });
   expect(stillValidJwt).not.toBe('');
   if ((page.viewportSize()?.width ?? 1366) >= 768) {
-    await page.getByRole('button', { name: 'Segurança da conta' }).click();
+    await page.locator('#forgelex-sidebar').getByRole('button', { name: 'Conta', exact: true }).click();
+    await page.getByRole('button', { name: 'Segurança', exact: true }).click();
   } else {
     await page.goto('/conta/seguranca');
   }

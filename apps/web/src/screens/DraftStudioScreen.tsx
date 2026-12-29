@@ -769,7 +769,7 @@ export const DraftStudioScreen: React.FC<{ renderMesa?: (draft: MesaDraft) => Re
   );
   const reviewActions = ice ? undefined : selectedMatterId && selectedDraftId && activeVersion && (
     <>
-      <button type="button" className="min-h-9 rounded-lg px-2 hover:bg-stone-100" onClick={openVersionReview}>
+      <button type="button" className="min-h-9 rounded-lg px-2 hover:bg-canvas-deep" onClick={openVersionReview}>
         Conferência da peça
       </button>
       {editorialPanel}

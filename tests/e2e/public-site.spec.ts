@@ -32,14 +32,13 @@ test('apresentação pública enxuta e âncoras antigas são acessíveis', async
   expect(errors).toEqual([]);
 });
 
-// A CI roda esta suíte duas vezes (clássico e `VITE_FORGELEX_THEME=gelo`), então o teste confere o tema que está ligado.
-test('a marca e o ícone da aba são os mesmos no site, no login e nas páginas legais', async ({ page }) => {
-  const ice = process.env.FORGELEX_E2E_THEME === 'gelo';
+test('a marca, o tema único e o ícone da aba são os mesmos no site, no login e nas páginas legais', async ({
+  page,
+}) => {
   await page.goto('/');
-  await expect(page.locator('html')).toHaveAttribute('data-theme', ice ? 'gelo' : 'classico');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'gelo');
   const color = page.locator('meta[name="theme-color"]');
-  if (ice) await expect(color).toHaveAttribute('content', '#F4F7F8');
-  else await expect(color).toHaveCount(0);
+  await expect(color).toHaveAttribute('content', '#F4F7F8');
   const icon = '/brand/forgelex-favicon.svg';
   const response = await page.request.get(icon);
   expect(response.ok()).toBeTruthy();

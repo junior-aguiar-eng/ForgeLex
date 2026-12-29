@@ -30,7 +30,7 @@ export function UndoNotice({
   return (
     <div
       role="status"
-      className="mx-auto flex w-full max-w-3xl flex-wrap items-center gap-3 rounded-xl border border-stone-300 bg-white/80 px-4 py-2 text-sm text-stone-800"
+      className="mx-auto flex w-full max-w-3xl flex-wrap items-center gap-3 rounded-xl border border-line-muted bg-white/80 px-4 py-2 text-sm text-ink-soft"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
@@ -43,7 +43,7 @@ export function UndoNotice({
       <button
         type="button"
         disabled={busy}
-        className="min-h-11 rounded-lg px-3 font-medium text-cognac-800 hover:bg-cognac-100 disabled:opacity-50"
+        className="min-h-11 rounded-lg px-3 font-medium text-accent-strong hover:bg-accent-soft disabled:opacity-50"
         onClick={onUndo}
       >
         {actionLabel}
@@ -52,7 +52,7 @@ export function UndoNotice({
         type="button"
         disabled={busy}
         aria-label="Dispensar aviso"
-        className="min-h-11 rounded-lg px-3 text-stone-600 hover:bg-ivory-100"
+        className="min-h-11 rounded-lg px-3 text-muted hover:bg-canvas"
         onClick={onDismiss}
       >
         Fechar

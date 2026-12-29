@@ -1,10 +1,9 @@
 import { defineConfig, devices } from '@playwright/test';
 
-// Real API and browser, disposable SQLite and local Auth fixture. No cloud account.
+// Base compartilhada das suítes E2E de API real + navegador, com SQLite descartável e Auth local.
 export default defineConfig({
-  outputDir: 'test-results/documents',
+  outputDir: 'test-results/base',
   testDir: './tests/e2e',
-  testMatch: ['documents.spec.ts', 'sidebar-short-viewport.spec.ts'],
   workers: 1,
   timeout: 60_000,
   expect: { timeout: 10_000 },

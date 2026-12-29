@@ -5,24 +5,35 @@ import { iceCaseDestination, navigateToTab, resolveVisibleTab, routeForTab, tabF
 describe('rotas do espaço de trabalho', () => {
   it('não expõe contexto de caso quando o espaço de trabalho está desativado', () => {
     const replaceState = vi.fn();
-    vi.stubGlobal('window', { location: { pathname: '/app', search: '', hash: '' }, history: { replaceState, pushState: vi.fn() } });
+    vi.stubGlobal('window', {
+      location: { pathname: '/app', search: '', hash: '' },
+      history: { replaceState, pushState: vi.fn() },
+    });
     vi.stubGlobal('document', { title: '' });
     navigateToTab('draft_studio', 'push', { matterId: 'privado', draftId: 'minuta' }, false);
     expect(replaceState).toHaveBeenCalledWith({}, 'ForgeLex · Conectar IA', '/app/conectar');
   });
-  it.each(['matter', 'draft_studio', 'dashboard'] as const)('redireciona tentativa interna de %s sem parâmetros do caso', (tab) => {
-    const replaceState = vi.fn();
-    const pushState = vi.fn();
-    vi.stubGlobal('window', { location: { pathname: '/app/casos', search: '?matterId=private', hash: '#document' }, history: { replaceState, pushState } });
-    vi.stubGlobal('document', { title: '' });
-    expect(resolveVisibleTab(tab, false, true)).toBe('connections');
-    expect(resolveVisibleTab(tab, true, true)).toBe(tab);
-    // Sem a Mesa agêntica não existe Mesa avulsa: rascunhos e revisão deixam de ser rotas.
-    expect(resolveVisibleTab(tab, true, false)).toBe(tab === 'matter' ? 'matter' : 'connections');
-    navigateToTab(tab, 'push', false);
-    expect(replaceState).toHaveBeenCalledWith({}, 'ForgeLex · Conectar IA', '/app/conectar');
-    expect(pushState).not.toHaveBeenCalled();
-  });
+
+  it.each(['matter', 'draft_studio', 'dashboard'] as const)(
+    'redireciona tentativa interna de %s sem parâmetros do caso',
+    (tab) => {
+      const replaceState = vi.fn();
+      const pushState = vi.fn();
+      vi.stubGlobal('window', {
+        location: { pathname: '/app/casos', search: '?matterId=private', hash: '#document' },
+        history: { replaceState, pushState },
+      });
+      vi.stubGlobal('document', { title: '' });
+      expect(resolveVisibleTab(tab, false, true)).toBe('connections');
+      expect(resolveVisibleTab(tab, true, true)).toBe(tab === 'matter' ? 'work' : tab);
+      // Sem a Mesa agêntica não existe tela avulsa de casos, rascunhos nem revisão.
+      expect(resolveVisibleTab(tab, true, false)).toBe('connections');
+      navigateToTab(tab, 'push', false);
+      expect(replaceState).toHaveBeenCalledWith({}, 'ForgeLex · Conectar IA', '/app/conectar');
+      expect(pushState).not.toHaveBeenCalled();
+    },
+  );
+
   it('a Mesa só existe com a Mesa agêntica e os casos ligados', () => {
     expect(resolveVisibleTab('work', true, true)).toBe('work');
     expect(resolveVisibleTab('work', true, false)).toBe('landing');
@@ -32,25 +43,35 @@ describe('rotas do espaço de trabalho', () => {
     expect(isDeskEnabled(true, false)).toBe(false);
     expect(isDeskEnabled(false, true)).toBe(false);
   });
+
   it('preserva abas de conta e pesquisa nos dois modos', () => {
     for (const tab of ['credits', 'research', 'datajud', 'api_docs', 'account_security', 'api_keys'] as const) {
       expect(resolveVisibleTab(tab, false)).toBe(tab);
       expect(resolveVisibleTab(tab, true)).toBe(tab);
     }
   });
+
   it('transporta caso e rascunho sem confundir identificadores', () => {
     const pushState = vi.fn();
-    vi.stubGlobal('window',{location:{pathname:'/app/casos',search:'?caso=A',hash:''},history:{pushState,replaceState:vi.fn()}});
-    vi.stubGlobal('document',{title:''});
-    navigateToTab('draft_studio','push',{matterId:'A',draftId:'D'},true,true);
-    expect(pushState).toHaveBeenCalledWith({},'ForgeLex · Rascunhos','/app/rascunhos?matterId=A&draftId=D');
-    navigateToTab('matter','push',{matterId:'A',analysisId:'R'},true,true);
-    expect(pushState).toHaveBeenLastCalledWith({},'ForgeLex · Casos','/app/casos?caso=A&analysisId=R');
+    const replaceState = vi.fn();
+    vi.stubGlobal('window', {
+      location: { pathname: '/app/casos', search: '?caso=A', hash: '' },
+      history: { pushState, replaceState },
+    });
+    vi.stubGlobal('document', { title: '' });
+    navigateToTab('draft_studio', 'push', { matterId: 'A', draftId: 'D' }, true, true);
+    expect(pushState).toHaveBeenCalledWith({}, 'ForgeLex · Rascunhos', '/app/rascunhos?matterId=A&draftId=D');
+    navigateToTab('matter', 'push', { matterId: 'A' }, true, true);
+    expect(replaceState).toHaveBeenLastCalledWith({}, 'ForgeLex · Trabalho', '/app/trabalho?matterId=A');
   });
+
   it('preserva os parâmetros de retorno em navegadores sem URLSearchParams.size', () => {
     const sizeDescriptor = Object.getOwnPropertyDescriptor(URLSearchParams.prototype, 'size');
     const pushState = vi.fn();
-    vi.stubGlobal('window', { location: { pathname: '/app/casos', search: '', hash: '' }, history: { pushState, replaceState: vi.fn() } });
+    vi.stubGlobal('window', {
+      location: { pathname: '/app/casos', search: '', hash: '' },
+      history: { pushState, replaceState: vi.fn() },
+    });
     vi.stubGlobal('document', { title: '' });
     try {
       Reflect.deleteProperty(URLSearchParams.prototype, 'size');
@@ -58,19 +79,20 @@ describe('rotas do espaço de trabalho', () => {
       navigateToTab('draft_studio', 'push', { matterId: 'A', draftId: 'D' }, true, true);
       expect(pushState).toHaveBeenCalledWith({}, 'ForgeLex · Rascunhos', '/app/rascunhos?matterId=A&draftId=D');
       navigateToTab('research', 'push', {}, true, true);
-      expect(pushState).toHaveBeenLastCalledWith({}, 'ForgeLex · Pesquisa', '/app/pesquisa');
+      expect(pushState).toHaveBeenLastCalledWith({}, 'ForgeLex · Jurisprudência', '/app/pesquisa');
     } finally {
       if (sizeDescriptor) Object.defineProperty(URLSearchParams.prototype, 'size', sizeDescriptor);
     }
   });
+
   afterEach(() => {
     vi.unstubAllGlobals();
   });
 
   it.each([
     ['landing', '/app', 'Visão geral'],
-    ['research', '/app/pesquisa', 'Pesquisa'],
-    ['datajud', '/app/consulta-processual', 'Consulta processual'],
+    ['research', '/app/pesquisa', 'Jurisprudência'],
+    ['datajud', '/app/andamento-processual', 'Andamento processual'],
     ['matter', '/app/casos', 'Casos'],
     ['draft_studio', '/app/rascunhos', 'Rascunhos'],
     ['dashboard', '/app/revisao', 'Revisão'],
@@ -88,6 +110,7 @@ describe('rotas do espaço de trabalho', () => {
 
   it.each([
     ['/app', 'landing'],
+    ['/app/andamento-processual', 'datajud'],
     ['/app/consulta-processual', 'datajud'],
     ['/pesquisa', 'research'],
     ['/casos', 'matter'],
@@ -116,7 +139,11 @@ describe('rotas do espaço de trabalho', () => {
 
     navigateToTab('credits', 'replace');
 
-    expect(replaceState).toHaveBeenCalledWith({}, 'ForgeLex · Conta', '/app/conta?billing_purchase=pedido-1&status=approved');
+    expect(replaceState).toHaveBeenCalledWith(
+      {},
+      'ForgeLex · Conta',
+      '/app/conta?billing_purchase=pedido-1&status=approved',
+    );
   });
 
   it('não duplica histórico ao selecionar a tela já ativa', () => {
@@ -133,49 +160,19 @@ describe('rotas do espaço de trabalho', () => {
   });
 });
 
-describe('Dados do caso no tema gelo (U7)', () => {
-  it('a tela Casos vira "Dados do caso" no gelo e continua "Casos" no clássico, no mesmo caminho', () => {
-    expect(routeForTab('matter', 'gelo')).toEqual({ tab: 'matter', path: '/app/casos', title: 'Casos' });
-    expect(routeForTab('matter', 'classico')).toEqual({ tab: 'matter', path: '/app/casos', title: 'Casos' });
+describe('regra do mínimo nas rotas (V7)', () => {
+  it('/app/casos abre a Mesa quando ligada', () => {
+    expect(iceCaseDestination('matter', false, true)).toBe('work');
+    expect(iceCaseDestination('matter', true, true)).toBe('work');
   });
 
-  it('no gelo, /app/casos abre a Mesa, com ou sem caso na URL: não há tela de dados do caso', () => {
-    expect(iceCaseDestination('matter', false, true, 'gelo')).toBe('work');
-    expect(iceCaseDestination('matter', true, true, 'gelo')).toBe('work');
-  });
-
-  it('sem a Mesa não há para onde mandar: a tela Casos continua sendo o lugar dos casos', () => {
-    expect(iceCaseDestination('matter', false, false, 'gelo')).toBe('matter');
-  });
-
-  it('regra do mínimo: no gelo, as telas removidas abrem a Mesa; o clássico, Conta e Conectar IA não mudam', () => {
-    expect(iceCaseDestination('matter', false, true, 'classico')).toBe('matter');
+  it('as telas removidas abrem a Mesa; Conta e Conectar IA não mudam', () => {
     for (const tab of ['matter', 'landing', 'research', 'datajud', 'draft_studio', 'dashboard'] as const) {
-      expect(iceCaseDestination(tab, false, true, 'gelo')).toBe('work');
-      expect(iceCaseDestination(tab, false, false, 'gelo')).toBe(tab);
+      expect(iceCaseDestination(tab, false, true)).toBe('work');
+      expect(iceCaseDestination(tab, false, false)).toBe(tab);
     }
     for (const tab of ['work', 'credits', 'connections'] as const) {
-      expect(iceCaseDestination(tab, false, true, 'gelo')).toBe(tab);
+      expect(iceCaseDestination(tab, false, true)).toBe(tab);
     }
-  });
-
-  it('27/11: Chaves de API leva à Conta; o guia e a API levam a Conectar IA; o clássico não muda', () => {
-    expect(iceCaseDestination('api_keys', false, true, 'gelo')).toBe('credits');
-    expect(iceCaseDestination('for_lawyers_guide', false, true, 'gelo')).toBe('connections');
-    expect(iceCaseDestination('api_docs', false, true, 'gelo')).toBe('connections');
-    for (const tab of ['api_keys', 'for_lawyers_guide', 'api_docs'] as const) {
-      expect(iceCaseDestination(tab, false, true, 'classico')).toBe(tab);
-    }
-  });
-
-  it('navegar para Dados do caso leva o caso e as visões da lixeira na URL', () => {
-    const pushState = vi.fn();
-    vi.stubGlobal('window', {
-      location: { pathname: '/app/trabalho', search: '', hash: '' },
-      history: { replaceState: vi.fn(), pushState },
-    });
-    vi.stubGlobal('document', { title: '' });
-    navigateToTab('matter', 'push', { matterId: 'c1', matterView: 'trash', documentView: 'archived' }, true, true);
-    expect(pushState).toHaveBeenCalledWith({}, expect.any(String), '/app/casos?caso=c1&visao=trash&documentos=archived');
   });
 });

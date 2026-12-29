@@ -206,8 +206,8 @@ function SectionHeader({ eyebrow, title, text }: { eyebrow: string; title: strin
   return (
     <div className="max-w-3xl">
       <p className="eyebrow">{eyebrow}</p>
-      <h2 className="mt-3 font-editorial text-3xl font-bold leading-tight text-stone-900 sm:text-4xl">{title}</h2>
-      {text && <p className="mt-4 text-base leading-7 text-stone-600">{text}</p>}
+      <h2 className="mt-3 font-editorial text-3xl font-bold leading-tight text-ink sm:text-4xl">{title}</h2>
+      {text && <p className="mt-4 text-base leading-7 text-muted">{text}</p>}
     </div>
   );
 }
@@ -218,10 +218,10 @@ export function Hero({ model = false }: { model?: boolean }) {
     <section className="page-container grid gap-10 py-16 sm:py-24 lg:grid-cols-[1.2fr_0.8fr] lg:items-center">
       <div className="min-w-0 break-words">
         <p className="eyebrow">{model ? 'Mesa de trabalho' : 'Pesquisa jurídica por MCP'}</p>
-        <h1 className="mt-5 max-w-3xl font-editorial text-4xl font-bold leading-[1.16] tracking-tight text-stone-950 sm:text-5xl xl:text-6xl">
+        <h1 className="mt-5 max-w-3xl font-editorial text-4xl font-bold leading-[1.16] tracking-tight text-ink sm:text-5xl xl:text-6xl">
           {model ? MODEL_TITLE : 'Jurisprudência dos tribunais superiores e consulta processual.'}
         </h1>
-        <p className="mt-6 max-w-2xl text-lg leading-8 text-stone-600">
+        <p className="mt-6 max-w-2xl text-lg leading-8 text-muted">
           {model
             ? MODEL_SUBTITLE
             : 'Pesquise decisões, confira as fontes e consulte processos. Use o site ou conecte o ForgeLex ao ChatGPT ou Claude.'}
@@ -234,7 +234,7 @@ export function Hero({ model = false }: { model?: boolean }) {
             {model ? 'Ver como funciona' : 'Conhecer o produto'}
           </a>
         </div>
-        <p className="mt-8 text-sm text-stone-500">
+        <p className="mt-8 text-sm text-subtle">
           {model
             ? 'Peças preparadas e revisadas na Mesa, com as fontes à vista'
             : 'Decisões, fontes e consulta processual'}
@@ -244,11 +244,11 @@ export function Hero({ model = false }: { model?: boolean }) {
         <p className="eyebrow">{model ? 'Da pergunta à peça' : 'Da conexão à fonte'}</p>
         <ol className="mt-6 space-y-5">
           {steps.map((step) => (
-            <li key={step.number} className="flex gap-4 border-b border-stone-100 pb-4 last:border-0 last:pb-0">
-              <span className="font-editorial text-2xl text-cognac-700">{step.number}</span>
+            <li key={step.number} className="flex gap-4 border-b border-canvas-deep pb-4 last:border-0 last:pb-0">
+              <span className="font-editorial text-2xl text-accent-strong">{step.number}</span>
               <div className="min-w-0">
-                <p className="font-semibold text-stone-900">{step.title}</p>
-                <p className="mt-1 text-sm leading-6 text-stone-600">{step.body}</p>
+                <p className="font-semibold text-ink">{step.title}</p>
+                <p className="mt-1 text-sm leading-6 text-muted">{step.body}</p>
               </div>
             </li>
           ))}
@@ -261,7 +261,7 @@ export function Hero({ model = false }: { model?: boolean }) {
 /** A Mesa de trabalho em destaque (texto do modelo novo): o que ela faz, em seis frentes e com a regra de cobrança. */
 export function MesaSection() {
   return (
-    <section id="mesa-de-trabalho" className="scroll-mt-24 border-y border-champagne-border bg-white/70 py-16 sm:py-20">
+    <section id="mesa-de-trabalho" className="scroll-mt-24 border-y border-line bg-white/70 py-16 sm:py-20">
       <div className="page-container">
         <SectionHeader
           eyebrow="Mesa de trabalho"
@@ -271,9 +271,9 @@ export function MesaSection() {
         <div className="mt-9 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
           {mesaFeatures.map(({ icon: Icon, title, body }) => (
             <article key={title} className="surface p-6">
-              <Icon className="h-6 w-6 text-cognac-700" aria-hidden="true" />
-              <h3 className="mt-4 font-editorial text-xl font-bold text-stone-900">{title}</h3>
-              <p className="mt-2 text-sm leading-6 text-stone-600">{body}</p>
+              <Icon className="h-6 w-6 text-accent-strong" aria-hidden="true" />
+              <h3 className="mt-4 font-editorial text-xl font-bold text-ink">{title}</h3>
+              <p className="mt-2 text-sm leading-6 text-muted">{body}</p>
             </article>
           ))}
         </div>
@@ -283,11 +283,11 @@ export function MesaSection() {
           </a>
           <a
             href="/como-funciona"
-            className="inline-flex items-center gap-1 text-sm font-semibold text-cognac-800 hover:underline"
+            className="inline-flex items-center gap-1 text-sm font-semibold text-accent-strong hover:underline"
           >
             Ver como funciona <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </a>
-          <p className="text-sm text-stone-600">
+          <p className="text-sm text-muted">
             Cada trabalho mostra o custo máximo antes de enviar; o que não for usado volta ao saldo.
           </p>
         </div>
@@ -303,10 +303,10 @@ export function MesaMovements() {
       <SectionHeader eyebrow="Na Mesa de trabalho" title="Da pergunta à peça." />
       <ol className="mt-9 grid gap-4 md:grid-cols-3">
         {mesaSteps.map((step) => (
-          <li key={step.number} className="border-l-2 border-champagne-border py-2 pl-6">
-            <span className="text-sm font-bold text-cognac-700">{step.number}</span>
-            <h3 className="mt-3 font-editorial text-xl font-bold text-stone-900">{step.title}</h3>
-            <p className="mt-2 text-sm leading-6 text-stone-600">{step.body}</p>
+          <li key={step.number} className="border-l-2 border-line py-2 pl-6">
+            <span className="text-sm font-bold text-accent-strong">{step.number}</span>
+            <h3 className="mt-3 font-editorial text-xl font-bold text-ink">{step.title}</h3>
+            <p className="mt-2 text-sm leading-6 text-muted">{step.body}</p>
           </li>
         ))}
       </ol>
@@ -322,23 +322,23 @@ export function CrossCuttingSection() {
   return (
     <section className="page-container grid gap-6 py-16 sm:py-20 md:grid-cols-2">
       <article id="jurisprudencia" className="surface scroll-mt-24 p-6 sm:p-8">
-        <BookOpen className="h-6 w-6 text-cognac-700" aria-hidden="true" />
-        <h2 className="mt-4 font-editorial text-2xl font-bold text-stone-900">Jurisprudência que dá para conferir</h2>
-        <p className="mt-2 text-sm leading-6 text-stone-600">
+        <BookOpen className="h-6 w-6 text-accent-strong" aria-hidden="true" />
+        <h2 className="mt-4 font-editorial text-2xl font-bold text-ink">Jurisprudência que dá para conferir</h2>
+        <p className="mt-2 text-sm leading-6 text-muted">
           As decisões que sustentam a peça vêm do STJ, com a origem e o estado de verificação à vista. Abrir e conferir
           uma decisão é gratuito.
         </p>
       </article>
       <article id="sua-ia" className="surface scroll-mt-24 p-6 sm:p-8">
-        <MessageSquare className="h-6 w-6 text-cognac-700" aria-hidden="true" />
-        <h2 className="mt-4 font-editorial text-2xl font-bold text-stone-900">Use também na sua IA</h2>
-        <p className="mt-2 text-sm leading-6 text-stone-600">
+        <MessageSquare className="h-6 w-6 text-accent-strong" aria-hidden="true" />
+        <h2 className="mt-4 font-editorial text-2xl font-bold text-ink">Use também na sua IA</h2>
+        <p className="mt-2 text-sm leading-6 text-muted">
           Conecte o ChatGPT ou o Claude, por MCP, e peça a pesquisa com fonte dentro da sua própria conversa. A
           assinatura da sua IA continua com ela; o ForgeLex cobra só o que é dele.
         </p>
         <a
           href="/entrar?next=%2Fapp%2Fconectar"
-          className="mt-5 inline-flex items-center gap-1 text-sm font-semibold text-cognac-800 hover:underline"
+          className="mt-5 inline-flex items-center gap-1 text-sm font-semibold text-accent-strong hover:underline"
         >
           Conectar sua IA <ArrowRight className="h-4 w-4" aria-hidden="true" />
         </a>
@@ -359,7 +359,7 @@ export const PILLARS: ReadonlyArray<readonly [string, string]> = [
 
 export function Problems() {
   return (
-    <section className="border-y border-champagne-border bg-white/70 py-16 sm:py-20">
+    <section className="border-y border-line bg-white/70 py-16 sm:py-20">
       <div className="page-container">
         <SectionHeader
           eyebrow="Por que o ForgeLex existe"
@@ -368,9 +368,9 @@ export function Problems() {
         />
         <div className="mt-9 grid gap-4 md:grid-cols-3">
           {PILLARS.map(([title, body]) => (
-            <article key={title} className="border-t border-champagne-border pt-5">
-              <h3 className="font-editorial text-xl font-bold text-stone-900">{title}</h3>
-              <p className="mt-3 text-sm leading-6 text-stone-600">{body}</p>
+            <article key={title} className="border-t border-line pt-5">
+              <h3 className="font-editorial text-xl font-bold text-ink">{title}</h3>
+              <p className="mt-3 text-sm leading-6 text-muted">{body}</p>
             </article>
           ))}
         </div>
@@ -390,13 +390,13 @@ export function Movements({ model = false, title }: { model?: boolean; title?: s
       <SectionHeader eyebrow={title ?? 'Como funciona'} title="Da conta à pesquisa com fontes." />
       <ol className="mt-9 grid gap-4 md:grid-cols-2">
         {steps.map((step, index) => (
-          <li key={step.number} className="border-l-2 border-champagne-border py-2 pl-6">
-            <span className="text-sm font-bold text-cognac-700">{step.number}</span>
-            <h3 className="mt-3 font-editorial text-xl font-bold text-stone-900">{step.title}</h3>
-            <p className="mt-2 text-sm leading-6 text-stone-600">{step.body}</p>
+          <li key={step.number} className="border-l-2 border-line py-2 pl-6">
+            <span className="text-sm font-bold text-accent-strong">{step.number}</span>
+            <h3 className="mt-3 font-editorial text-xl font-bold text-ink">{step.title}</h3>
+            <p className="mt-2 text-sm leading-6 text-muted">{step.body}</p>
             <a
               href={links[index]}
-              className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-cognac-800 hover:underline"
+              className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-accent-strong hover:underline"
             >
               Ver ferramentas <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </a>
@@ -412,13 +412,13 @@ export function Capabilities({ model = false }: { model?: boolean }) {
     ? modelCapabilities
     : capabilities.map((item, index) => ({ ...item, id: ['pesquisa', 'integracao', 'conta', 'api'][index] }));
   return (
-    <section className="border-y border-champagne-border bg-white/70 py-16 sm:py-20">
+    <section className="border-y border-line bg-white/70 py-16 sm:py-20">
       <div className="page-container">
         <div className="scroll-mt-24" id="casos">
           <span id="rascunhos" />
           <span id="revisao" />
           {!model && (
-            <p className="mb-6 text-sm text-stone-600">
+            <p className="mb-6 text-sm text-muted">
               O fluxo de casos, rascunhos e revisão está suspenso na interface. Veja abaixo os recursos de pesquisa e
               integração disponíveis.
             </p>
@@ -433,13 +433,13 @@ export function Capabilities({ model = false }: { model?: boolean }) {
         <div className="mt-9 grid gap-5 md:grid-cols-2">
           {items.map(({ icon: Icon, title, body, id }) => (
             <article id={id} key={title} className={`surface scroll-mt-24 p-6 ${id === 'mesa' ? 'md:col-span-2' : ''}`}>
-              <Icon className="h-6 w-6 text-cognac-700" aria-hidden="true" />
-              <h3 className="mt-4 font-editorial text-xl font-bold text-stone-900">{title}</h3>
-              <p className="mt-2 text-sm leading-6 text-stone-600">{body}</p>
+              <Icon className="h-6 w-6 text-accent-strong" aria-hidden="true" />
+              <h3 className="mt-4 font-editorial text-xl font-bold text-ink">{title}</h3>
+              <p className="mt-2 text-sm leading-6 text-muted">{body}</p>
             </article>
           ))}
         </div>
-        <p className="mt-6 max-w-3xl text-sm leading-6 text-stone-600">
+        <p className="mt-6 max-w-3xl text-sm leading-6 text-muted">
           Confira as autoridades retornadas e sua proveniência. A decisão jurídica e o uso dos resultados permanecem sob
           responsabilidade humana.
         </p>
@@ -489,11 +489,11 @@ export function WaysToUse({ model = false }: { model?: boolean }) {
           ],
         ].map(([title, body, href, action]) => (
           <article key={title} className="surface flex flex-col p-6">
-            <h3 className="font-editorial text-xl font-bold text-stone-900">{title}</h3>
-            <p className="mt-3 flex-1 text-sm leading-6 text-stone-600">{body}</p>
+            <h3 className="font-editorial text-xl font-bold text-ink">{title}</h3>
+            <p className="mt-3 flex-1 text-sm leading-6 text-muted">{body}</p>
             <a
               href={href}
-              className="mt-6 inline-flex items-center gap-1 text-sm font-semibold text-cognac-800 hover:underline"
+              className="mt-6 inline-flex items-center gap-1 text-sm font-semibold text-accent-strong hover:underline"
             >
               {action} <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </a>
@@ -506,7 +506,7 @@ export function WaysToUse({ model = false }: { model?: boolean }) {
 
 export function CreditsInfo({ model = false }: { model?: boolean }) {
   return (
-    <section className="border-y border-champagne-border bg-white/70 py-16 sm:py-20">
+    <section className="border-y border-line bg-white/70 py-16 sm:py-20">
       <div className="page-container grid gap-8 lg:grid-cols-[1fr_1fr] lg:items-center">
         <SectionHeader
           eyebrow="Cobrança transparente"
@@ -518,14 +518,14 @@ export function CreditsInfo({ model = false }: { model?: boolean }) {
           }
         />
         <div className="surface p-6">
-          <p className="text-sm font-semibold text-stone-900">O que a cobrança cobre</p>
-          <p className="mt-3 text-sm leading-6 text-stone-600">
+          <p className="text-sm font-semibold text-ink">O que a cobrança cobre</p>
+          <p className="mt-3 text-sm leading-6 text-muted">
             O ForgeLex cobra suas operações jurídicas. Assinatura, modelo e tokens do ChatGPT, Claude ou outro
             aplicativo conectado pertencem ao serviço escolhido pelo usuário.
           </p>
           <a
             href="/creditos"
-            className="mt-5 inline-flex items-center gap-1 text-sm font-semibold text-cognac-800 hover:underline"
+            className="mt-5 inline-flex items-center gap-1 text-sm font-semibold text-accent-strong hover:underline"
           >
             {model ? 'Ver os preços' : 'Ver como funcionam os créditos'}{' '}
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -555,10 +555,10 @@ export function Safeguards() {
             'Abra a autoridade e confira sua proveniência antes do uso jurídico. Resultados de pesquisa não substituem a conferência profissional.',
           ],
         ].map(([title, body]) => (
-          <article key={title} className="border-t border-champagne-border pt-5">
-            <ShieldCheck className="h-5 w-5 text-cognac-700" aria-hidden="true" />
-            <h3 className="mt-4 font-editorial text-xl font-bold text-stone-900">{title}</h3>
-            <p className="mt-3 text-sm leading-6 text-stone-600">{body}</p>
+          <article key={title} className="border-t border-line pt-5">
+            <ShieldCheck className="h-5 w-5 text-accent-strong" aria-hidden="true" />
+            <h3 className="mt-4 font-editorial text-xl font-bold text-ink">{title}</h3>
+            <p className="mt-3 text-sm leading-6 text-muted">{body}</p>
           </article>
         ))}
       </div>
@@ -569,19 +569,19 @@ export function Safeguards() {
 export function FAQ({ model = false }: { model?: boolean }) {
   const items = model ? modelFaq : faq;
   return (
-    <section id="perguntas" className="scroll-mt-24 border-t border-champagne-border bg-white/70 py-16 sm:py-20">
+    <section id="perguntas" className="scroll-mt-24 border-t border-line bg-white/70 py-16 sm:py-20">
       <div className="page-container">
         <SectionHeader eyebrow="Perguntas frequentes" title="Respostas antes de criar acesso." />
-        <div className="mt-8 max-w-4xl divide-y divide-champagne-border border-y border-champagne-border">
+        <div className="mt-8 max-w-4xl divide-y divide-line border-y border-line">
           {items.map((item) => (
             <details key={item.question} className="group py-4">
-              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 text-left font-semibold text-stone-900 marker:hidden">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 text-left font-semibold text-ink marker:hidden">
                 {item.question}
-                <span className="text-xl font-normal text-cognac-700 group-open:rotate-45" aria-hidden="true">
+                <span className="text-xl font-normal text-accent-strong group-open:rotate-45" aria-hidden="true">
                   +
                 </span>
               </summary>
-              <p className="max-w-3xl pb-2 pr-8 text-sm leading-6 text-stone-600">{item.answer}</p>
+              <p className="max-w-3xl pb-2 pr-8 text-sm leading-6 text-muted">{item.answer}</p>
             </details>
           ))}
         </div>
@@ -594,10 +594,10 @@ export function PageIntro({ eyebrow, title, text }: { eyebrow: string; title: st
   return (
     <div className="page-container py-14 sm:py-20">
       <p className="eyebrow">{eyebrow}</p>
-      <h1 className="mt-4 max-w-4xl break-words font-editorial text-4xl font-bold leading-tight text-stone-950 sm:text-5xl">
+      <h1 className="mt-4 max-w-4xl break-words font-editorial text-4xl font-bold leading-tight text-ink sm:text-5xl">
         {title}
       </h1>
-      <p className="mt-5 max-w-3xl text-lg leading-8 text-stone-600">{text}</p>
+      <p className="mt-5 max-w-3xl text-lg leading-8 text-muted">{text}</p>
     </div>
   );
 }

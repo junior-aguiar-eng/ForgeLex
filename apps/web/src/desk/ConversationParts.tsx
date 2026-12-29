@@ -39,16 +39,16 @@ export function WorkspaceHeader({
         <h1 className="sr-only">Mesa Jurídica</h1>
       ) : landing ? (
         <>
-          <h1 className={`font-editorial font-medium text-stone-900 ${hasPiece ? 'text-2xl' : 'text-3xl'}`}>
+          <h1 className={`font-editorial font-medium text-ink ${hasPiece ? 'text-2xl' : 'text-3xl'}`}>
             O que você precisa fazer hoje?
           </h1>
-          <p className={`text-stone-600 ${hasPiece ? 'mt-1 text-sm' : 'mt-2'}`}>
+          <p className={`text-muted ${hasPiece ? 'mt-1 text-sm' : 'mt-2'}`}>
             Descreva o que precisa preparar ou mudar. A peça fica aberta ao lado da conversa.
           </p>
         </>
       ) : (
         <>
-          <h1 className="font-editorial text-xl text-stone-900">Trabalho</h1>
+          <h1 className="font-editorial text-xl text-ink">Trabalho</h1>
           <span className="grow" />
           {showNew && (
             <button type="button" className="btn-secondary min-h-11 lg:hidden" disabled={busy} onClick={onNew}>
@@ -99,18 +99,18 @@ export function WorkingIndicator({
   onCancel: () => void;
 }) {
   return (
-    <div role="status" className="flex items-center gap-3 text-stone-600">
+    <div role="status" className="flex items-center gap-3 text-muted">
       <span aria-hidden="true" className="inline-flex gap-1">
-        <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-cognac-700" />
-        <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-cognac-700 [animation-delay:200ms]" />
-        <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-cognac-700 [animation-delay:400ms]" />
+        <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-accent-strong" />
+        <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-accent-strong [animation-delay:200ms]" />
+        <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-accent-strong [animation-delay:400ms]" />
       </span>
       <span>
         {cancelRequested ? 'Cancelando assim que a etapa em andamento terminar…' : 'Trabalhando no seu pedido…'}
       </span>
       <button
         type="button"
-        className="ml-auto min-h-11 px-3 text-sm text-cognac-700 underline"
+        className="ml-auto min-h-11 px-3 text-sm text-accent-strong underline"
         disabled={busy || Boolean(cancelRequested)}
         onClick={onCancel}
       >
@@ -128,7 +128,7 @@ export function pastResponses(
     id: delivery.id,
     createdAt,
     content: (
-      <article className="rounded-xl border border-stone-200 bg-white p-4" aria-label="Resposta anterior">
+      <article className="rounded-xl border border-line-subtle bg-white p-4" aria-label="Resposta anterior">
         {delivery.delivery.document ? (
           <p>A peça “{delivery.delivery.document.title}” foi preparada nesta conversa.</p>
         ) : (

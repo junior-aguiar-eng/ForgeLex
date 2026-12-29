@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { defineConfig } from '@playwright/test';
-import documents from './playwright.documents.config';
+import documents from './playwright.base.config';
 
 const databaseUrl =
   process.env.FORGELEX_COMMERCIAL_TEST_DATABASE_URL ??

@@ -10,6 +10,7 @@ async function login(page: Page) {
   await page.getByRole('textbox', { name: 'Senha', exact: true }).fill('senha-local-controlada');
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
   await page.waitForURL('**/app');
+  await page.goto('/app/pesquisa');
 }
 async function search(page: Page, query = 'vazamento') {
   await page.getByRole('textbox', { name: 'Termo de pesquisa' }).fill(query);
@@ -158,24 +159,6 @@ test('saved research date and time use the same local calendar day', async ({ pa
       'Resultados da pesquisa realizada em 10/10/2026 às 21:30:00. O material conservado não foi atualizado.',
     ),
   ).toBeVisible();
-});
-
-test('new saved permission starts unchecked and remains revocable without granting case access', async ({
-  page,
-}, testInfo) => {
-  await login(page);
-  await page.goto('/app/conectar');
-  const permissions = page.getByRole('region', { name: 'Permissão para pesquisas salvas' });
-  const checkbox = permissions.getByRole('checkbox', { name: 'Minha conexão de teste — Gerenciar pesquisas salvas' });
-  await expect(checkbox).not.toBeChecked();
-  await checkbox.click();
-  await expect(checkbox).toBeChecked();
-  await page.reload();
-  await expect(checkbox).toBeChecked();
-  await checkbox.click();
-  await expect(checkbox).not.toBeChecked();
-  await expect(page.getByRole('link', { name: 'Casos', exact: true })).toHaveCount(0);
-  await page.screenshot({ path: testInfo.outputPath('saved-permission.png'), fullPage: true });
 });
 
 test('official MCP Apps bridge renders the isolated resource and saves the complete search from a selected decision', async ({

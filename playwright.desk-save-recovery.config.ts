@@ -1,5 +1,5 @@
 import { defineConfig } from '@playwright/test';
-import desk from './playwright.desk-guidance.config';
+import desk from './playwright.desk-base.config';
 
 export default defineConfig({
   ...desk,

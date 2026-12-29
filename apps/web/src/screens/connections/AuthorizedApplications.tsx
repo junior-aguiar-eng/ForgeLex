@@ -45,10 +45,10 @@ export function AuthorizedApplications() {
     <section className="surface p-6 sm:p-8" aria-labelledby="authorized-apps">
       <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h2 id="authorized-apps" className="font-editorial text-2xl font-bold text-stone-900">
+          <h2 id="authorized-apps" className="font-editorial text-2xl font-bold text-ink">
             Aplicativos autorizados
           </h2>
-          <p className="mt-2 text-sm leading-6 text-stone-600">
+          <p className="mt-2 text-sm leading-6 text-muted">
             Autorizações concedidas na sua conta. Autorizar um aplicativo e executar uma ferramenta são etapas
             distintas.
           </p>
@@ -63,26 +63,26 @@ export function AuthorizedApplications() {
         </p>
       )}
       {!loaded && !error && (
-        <p role="status" className="mt-5 text-sm text-stone-600">
+        <p role="status" className="mt-5 text-sm text-muted">
           Consultando autorizações…
         </p>
       )}
       {loaded && grants.length === 0 && (
-        <p className="mt-5 border-t border-stone-200 pt-5 text-sm text-stone-600">
+        <p className="mt-5 border-t border-line-subtle pt-5 text-sm text-muted">
           Nenhum aplicativo autorizado. Configure o ChatGPT ou Claude usando o roteiro acima.
         </p>
       )}
-      <ul className="mt-5 divide-y divide-stone-200">
+      <ul className="mt-5 divide-y divide-line-subtle">
         {grants.map((grant) => (
           <li key={grant.client.id} className="flex flex-col gap-4 py-5 sm:flex-row sm:items-start sm:justify-between">
             <div>
-              <h3 className="font-semibold text-stone-900">{grant.client.name || 'Aplicativo sem nome'}</h3>
-              <p className="mt-1 text-sm text-stone-600">
+              <h3 className="font-semibold text-ink">{grant.client.name || 'Aplicativo sem nome'}</h3>
+              <p className="mt-1 text-sm text-muted">
                 Autorizado em {new Date(grant.granted_at).toLocaleString('pt-BR')}.
               </p>
-              <p className="mt-1 text-xs text-stone-500">Dados de identidade: {grant.scopes.join(', ')}.</p>
+              <p className="mt-1 text-xs text-subtle">Dados de identidade: {grant.scopes.join(', ')}.</p>
               {confirm === grant.client.id && (
-                <p className="mt-3 text-sm text-stone-700">
+                <p className="mt-3 text-sm text-ink-soft">
                   A revogação interrompe o acesso deste aplicativo. Para usá-lo novamente, você precisará autorizar uma
                   nova conexão.
                 </p>

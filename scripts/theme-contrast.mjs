@@ -7,14 +7,14 @@ import { buildPalette, evaluatePairs, extractPairs, parseThemeVariables } from '
 
 // Mede o contraste de todos os pares de cor de texto e fundo que o código usa, em cada tema (plano, V1):
 //
-//   node scripts/theme-contrast.mjs [--themes classico,gelo] [--min 4.5] [--markdown] [--all]
+//   node scripts/theme-contrast.mjs [--themes gelo] [--min 4.5] [--markdown] [--all]
 //
 // Sai com código 1 quando um par que o primeiro tema atende (>= --min) deixa de ser atendido em outro tema: o tema novo
 // nunca pode piorar uma combinação que o atual já cumpre. Os pares que já falham no primeiro tema só são listados.
 
 const { values } = parseArgs({
   options: {
-    themes: { type: 'string', default: 'classico,gelo' },
+    themes: { type: 'string', default: 'gelo' },
     min: { type: 'string', default: '4.5' },
     markdown: { type: 'boolean', default: false },
     all: { type: 'boolean', default: false },

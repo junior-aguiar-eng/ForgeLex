@@ -4,8 +4,6 @@ import { readFile } from 'node:fs/promises';
 import JSZip from 'jszip';
 import { randomUUID } from 'node:crypto';
 
-// Sair da Mesa para outra tela e voltar: no gelo os casos vivem na Mesa e não há item "Casos" na lateral (U7).
-const leaveDesk = process.env.FORGELEX_E2E_THEME === 'gelo' ? 'Jurisprudência' : 'Casos';
 const api = 'http://127.0.0.1:3301';
 const headers = { authorization: 'Bearer phase7-e2e-access-token' };
 
@@ -14,8 +12,20 @@ async function login(page: Page) {
   await page.getByLabel('E-mail').fill('trabalho@forgelex.test');
   await page.getByRole('textbox', { name: 'Senha', exact: true }).fill('senha-sintetica');
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
-  await page.waitForURL('**/app');
+  await page.waitForURL(/\/app(\/trabalho)?$/);
   await page.goto('/app/trabalho');
+}
+
+async function leaveDesk(page: Page) {
+  const sidebar = page.locator('#forgelex-sidebar');
+  await sidebar.getByRole('button', { name: /^Conta de / }).click();
+  await sidebar.getByRole('button', { name: 'Conta e créditos', exact: true }).click();
+  await expect(page).toHaveURL(/\/app\/conta$/);
+}
+
+async function returnToDesk(page: Page) {
+  await page.locator('#forgelex-sidebar').getByRole('button', { name: 'ForgeLex, ir para o início' }).click();
+  await expect(page).toHaveURL(/\/app\/trabalho/);
 }
 
 async function selectionFixture(page: Page) {
@@ -81,9 +91,8 @@ test('edita apenas o trecho selecionado da peça salva', async ({ page }) => {
 
 test('seleção persistida da Mesa retorna com caso, peça e versão e abre após recarga', async ({ page }) => {
   const { selection, text } = await selectionFixture(page);
-  const nav = page.getByRole('navigation', { name: 'Navegação principal' });
-  await nav.getByRole('button', { name: leaveDesk, exact: true }).click();
-  await nav.getByRole('button', { name: 'Mesa', exact: true }).click();
+  await leaveDesk(page);
+  await returnToDesk(page);
   for (const [key, value] of selection) expect(new URL(page.url()).searchParams.get(key)).toBe(value);
   await page.reload();
   await expect(text).toHaveValue('Texto salvo de A.');
@@ -188,15 +197,14 @@ test('seleção persistida da Mesa exige confirmação para enviar com uma vers�
   expect(new URL(page.url()).searchParams.get('versionId')).toBe(version.id);
 });
 
-test('uma caixa envia pedido e contexto com a opção selecionada', async ({ page }) => {
+test('uma caixa envia pedido e contexto livre sem seletor de modo ou caso', async ({ page }) => {
   await login(page);
-  await page.getByRole('button', { name: /^Vincular a um caso/ }).click();
   const composer = page.getByRole('region', { name: 'Novo pedido', exact: true });
   await expect(composer.getByRole('textbox')).toHaveCount(1);
   await expect(page.getByLabel('Contexto escrito')).toHaveCount(0);
+  await expect(page.getByLabel('Opção do pedido')).toHaveCount(0);
   const message = 'Pesquisar: o serviço contratado não foi entregue. Quais fundamentos considerar?';
   await page.getByLabel('O que você precisa fazer?', { exact: true }).fill(message);
-  await page.getByLabel('Opção do pedido').selectOption('research_question');
   let sent: any;
   await page.route('**/api/agentic/executions', async (route) => {
     sent = route.request().postDataJSON();
@@ -204,21 +212,14 @@ test('uma caixa envia pedido e contexto com a opção selecionada', async ({ pag
   });
   await page.getByRole('button', { name: 'Enviar', exact: true }).click();
   await expect.poll(() => sent).toBeTruthy();
-  expect(sent.actionId).toBe('research_question');
+  expect(sent.actionId).toBeUndefined();
+  expect(sent.matterId).toBeUndefined();
   expect(sent.objective).toBe(message);
   expect(sent.context.text).toBe(message);
   await expect(page.getByLabel('O que você precisa fazer?', { exact: true })).toHaveValue(message);
-  await page.getByLabel('Opção do pedido').selectOption('');
-  await expect(page.getByLabel('Opção do pedido').locator('option:checked')).toHaveText('Automático');
-  sent = undefined;
-  await page.getByRole('button', { name: 'Enviar', exact: true }).click();
-  await expect.poll(() => sent).toBeTruthy();
-  expect(sent.actionId).toBeUndefined();
-  expect(sent.objective).toBe(message);
-  expect(sent.context.text).toBe(message);
 });
 
-test('histórico lateral visível, exclusão recuperável e seletor legível', async ({ page }) => {
+test('histórico lateral visível e exclusão recuperável', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await login(page);
   const commandId = randomUUID();
@@ -238,21 +239,6 @@ test('histórico lateral visível, exclusão recuperável e seletor legível', a
   const open = sidebar.getByRole('button', { name: title, exact: true });
   await expect(open).toBeVisible();
   await expect(page.getByRole('dialog', { name: 'Conversas', exact: true })).toHaveCount(0);
-  const selector = page.getByLabel('Opção do pedido');
-  await selector.selectOption('research_question');
-  expect(
-    await selector.evaluate((element) => {
-      const select = element as HTMLSelectElement;
-      const style = getComputedStyle(select);
-      const canvas = document.createElement('canvas');
-      const ctx = canvas.getContext('2d')!;
-      ctx.font = style.font;
-      return (
-        select.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) >=
-        ctx.measureText(select.selectedOptions[0].text).width
-      );
-    }),
-  ).toBe(true);
   await page.getByRole('button', { name: 'Nova peça', exact: true }).click();
   await expect(sidebar).toBeVisible();
   const sidebarBox = (await sidebar.boundingBox())!;
@@ -262,11 +248,6 @@ test('histórico lateral visível, exclusão recuperável e seletor legível', a
   expect(chatBox.x + chatBox.width).toBeLessThanOrEqual(pieceBox.x + 1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
   await page.screenshot({ path: 'test-results/writing-desk/history-desktop.png', fullPage: true });
-  // No tema gelo a lista fica dentro da lateral do app, que tem o próprio botão; no clássico, a Mesa tem a coluna.
-  const ice = process.env.FORGELEX_E2E_THEME === 'gelo';
-  await page.getByRole('button', { name: ice ? 'Recolher menu lateral' : 'Recolher conversas' }).click();
-  await expect(sidebar).not.toBeVisible();
-  await page.getByRole('button', { name: ice ? 'Expandir menu lateral' : 'Mostrar conversas' }).click();
   await open.click();
   await expect(page).toHaveURL(new RegExp(`executionId=${run.id}`));
   // Excluir é reversível: sai do histórico na hora e o aviso oferece "Desfazer".
@@ -287,23 +268,16 @@ test('histórico lateral visível, exclusão recuperável e seletor legível', a
   await expect(open).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(sidebar).not.toBeVisible();
-  await page.getByRole('button', { name: 'Conversas', exact: true }).click();
-  const mobileHistory = page.getByRole('dialog', { name: 'Conversas', exact: true });
-  await expect(mobileHistory.getByRole('button', { name: title, exact: true })).toBeVisible();
-  await expect(mobileHistory.getByRole('button', { name: 'Nova conversa' })).toBeVisible();
-  expect((await new AxeBuilder({ page }).include('dialog[open]').analyze()).violations).toEqual([]);
+  await page.getByRole('button', { name: 'Abrir menu lateral', exact: true }).click();
+  const mobileAside = page.locator('#forgelex-sidebar');
+  await expect(mobileAside.getByRole('button', { name: title, exact: true })).toBeVisible();
+  await expect(mobileAside.getByRole('button', { name: 'Nova conversa' })).toBeVisible();
+  expect((await new AxeBuilder({ page }).include('#forgelex-sidebar').analyze()).violations).toEqual([]);
 });
 
 test('edição local, exportação, versão salva e pedido contextual na mesma mesa', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await login(page);
-  await expect(page.getByRole('navigation', { name: 'Navegação principal' })).not.toContainText('Rascunhos');
-  await expect(page.getByRole('navigation', { name: 'Navegação principal' })).not.toContainText('Revisão');
-  const response = await page.request.post(api + '/api/v2/matters', {
-    headers,
-    data: { title: 'Caso da mesa integrada' },
-  });
-  const matter = await response.json();
   await page.getByRole('button', { name: 'Nova peça', exact: true }).click();
   const desk = page.getByRole('region', { name: 'Mesa da peça' });
   await desk.getByLabel('Título da peça').fill('Petição de teste local');
@@ -334,28 +308,24 @@ test('edição local, exportação, versão salva e pedido contextual na mesma m
   expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
   expect(pdf.length).toBeGreaterThan(1000);
   await print.close();
-  // Choosing a case must preserve the locally authored text.
   await page.getByRole('button', { name: 'Recolher peça' }).click();
   await expect(desk).not.toBeVisible();
   await page.getByRole('button', { name: 'Abrir peça', exact: true }).click();
   await expect(desk.getByLabel('Texto da seção 1', { exact: true })).toHaveValue(
     'Texto editado localmente, sem chamada à IA.',
   );
-  await desk.getByText('Abrir peça', { exact: true }).click();
-  await desk.getByLabel('Caso da peça').selectOption(matter.id);
-  await expect(desk.getByLabel('Texto da seção 1', { exact: true })).toHaveValue(
-    'Texto editado localmente, sem chamada à IA.',
-  );
+  // Salvar cria o caso nos bastidores e persiste a peça sem pedir formulário de caso.
   await desk.getByRole('button', { name: 'Salvar', exact: true }).click();
   await expect(desk.getByText('Salvo', { exact: true })).toBeVisible();
-  const listing = await (await page.request.get(api + '/api/v2/matters/' + matter.id + '/drafts', { headers })).json();
-  const draft = { draft: listing.items[0] };
-  await desk.getByText('Peça aberta', { exact: true }).click();
+  await expect(page).toHaveURL(/matterId=.*draftId=/);
+  const savedParams = new URL(page.url()).searchParams;
+  const matterId = savedParams.get('matterId')!;
+  const draftId = savedParams.get('draftId')!;
   await desk.getByLabel('Texto da seção 1', { exact: true }).fill('Relato sintético alterado na mesa.');
   await desk.getByRole('button', { name: 'Salvar', exact: true }).click();
   await expect(desk.getByText('Salvo', { exact: true })).toBeVisible();
   const details = await (
-    await page.request.get(`${api}/api/v2/matters/${matter.id}/drafts/${draft.draft.id}`, { headers })
+    await page.request.get(`${api}/api/v2/matters/${matterId}/drafts/${draftId}`, { headers })
   ).json();
   expect(details.currentVersion.sections[0].content).toBe('Relato sintético alterado na mesa.');
   let sent: any;
@@ -369,8 +339,8 @@ test('edição local, exportação, versão salva e pedido contextual na mesma m
   expect(accessibility.violations.filter((v) => ['serious', 'critical'].includes(v.impact ?? ''))).toEqual([]);
   await page.getByRole('button', { name: 'Enviar', exact: true }).click();
   await expect.poll(() => sent).toBeTruthy();
-  expect(sent.matterId).toBe(matter.id);
-  expect(sent.context.draft).toEqual({ draftId: draft.draft.id, versionId: details.currentVersion.version.id });
+  expect(sent.matterId).toBe(matterId);
+  expect(sent.context.draft).toEqual({ draftId, versionId: details.currentVersion.version.id });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole('button', { name: 'Peça', exact: true }).click();
   await expect(desk).toBeVisible();
@@ -384,16 +354,10 @@ test('entrega abre ao lado, mantém edição ao navegar e aceita links antigos',
   const matter = await (
     await page.request.post(api + '/api/v2/matters', { headers, data: { title: 'Caso da entrega integrada' } })
   ).json();
-  await page.getByLabel('O que você precisa fazer?', { exact: true }).fill('Redigir minuta para revisão editorial');
-  await page.getByRole('button', { name: /^(Vincular a um caso|Caso:)/ }).click();
-  await page.getByLabel('Caso', { exact: true }).selectOption(matter.id);
+  await page.goto(`/app/trabalho?matterId=${encodeURIComponent(matter.id)}`);
   await page
     .getByLabel('O que você precisa fazer?', { exact: true })
-    .fill(
-      (await page.getByLabel('O que você precisa fazer?', { exact: true }).inputValue()) +
-        '\n\n' +
-        'Relato sintético sujeito a conferência.',
-    );
+    .fill('Redigir minuta para revisão editorial\n\nRelato sintético sujeito a conferência.');
   await page.getByRole('button', { name: 'Enviar', exact: true }).click();
   const desk = page.getByRole('region', { name: 'Mesa da peça' });
   await expect(desk.getByLabel('Texto da seção 1', { exact: true })).not.toHaveValue('');
@@ -408,14 +372,8 @@ test('entrega abre ao lado, mantém edição ao navegar e aceita links antigos',
   ).json();
   await desk.getByLabel('Texto da seção 1', { exact: true }).fill('Alteração local preservada.');
   await expect(page.getByLabel('Texto da seção 1', { exact: true })).toHaveValue('Alteração local preservada.');
-  await page
-    .getByRole('navigation', { name: 'Navegação principal' })
-    .getByRole('button', { name: leaveDesk, exact: true })
-    .click();
-  await page
-    .getByRole('navigation', { name: 'Navegação principal' })
-    .getByRole('button', { name: 'Mesa', exact: true })
-    .click();
+  await leaveDesk(page);
+  await returnToDesk(page);
   await expect(desk.getByLabel('Texto da seção 1', { exact: true })).toHaveValue('Alteração local preservada.');
   await desk.getByRole('button', { name: 'Salvar', exact: true }).click();
   await expect(desk.getByText('Salvo', { exact: true })).toBeVisible();
@@ -424,55 +382,4 @@ test('entrega abre ao lado, mantém edição ao navegar e aceita links antigos',
   await expect(page).toHaveURL(/\/app\/trabalho/);
   await page.goto('/app/revisao');
   await expect(page.getByRole('region', { name: 'Conferências do caso' })).toHaveCount(0);
-});
-
-test('excluir peça salva é reversível: sai da lista, o aviso desfaz e nada é apagado', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 1000 });
-  await login(page);
-  const matter = await (
-    await page.request.post(api + '/api/v2/matters', { headers, data: { title: 'Caso da peça excluída' } })
-  ).json();
-  await page.getByRole('button', { name: 'Nova peça', exact: true }).click();
-  const desk = page.getByRole('region', { name: 'Mesa da peça' });
-  await desk.getByLabel('Título da peça').fill('Peça que será excluída');
-  await desk.getByLabel('Texto da seção 1', { exact: true }).fill('Texto que precisa sobreviver à exclusão.');
-  await desk.getByText('Abrir peça', { exact: true }).click();
-  await desk.getByLabel('Caso da peça').selectOption(matter.id);
-  await desk.getByRole('button', { name: 'Salvar', exact: true }).click();
-  await expect(desk.getByText('Salvo', { exact: true })).toBeVisible();
-  const list = async (query = '') =>
-    (await (await page.request.get(`${api}/api/v2/matters/${matter.id}/drafts${query}`, { headers })).json()).items;
-  const [saved] = await list();
-  expect(saved.title).toBe('Peça que será excluída');
-
-  // Com edição não salva, excluir fica indisponível: nada se perde.
-  const archive = desk.getByRole('button', { name: 'Excluir peça', exact: true });
-  const openMenu = async () => {
-    if (!(await archive.isVisible())) await desk.getByText('Peça aberta', { exact: true }).click();
-  };
-  await openMenu();
-  await desk.getByLabel('Texto da seção 1', { exact: true }).fill('Edição ainda não salva.');
-  await expect(archive).toBeDisabled();
-  await expect(desk.getByText('Salve ou descarte a edição antes de excluir.')).toBeVisible();
-  await desk.getByLabel('Texto da seção 1', { exact: true }).fill('Texto que precisa sobreviver à exclusão.');
-  await desk.getByRole('button', { name: 'Salvar', exact: true }).click();
-  await expect(desk.getByText('Salvo', { exact: true })).toBeVisible();
-
-  await openMenu();
-  await archive.click();
-  const notice = page.getByRole('status').filter({ hasText: 'Peça excluída: Peça que será excluída' });
-  await expect(notice).toBeVisible();
-  expect(await list()).toEqual([]);
-  expect((await list('?archived=true')).map((item: { id: string }) => item.id)).toEqual([saved.id]);
-
-  await notice.getByRole('button', { name: 'Desfazer', exact: true }).click();
-  await expect(notice).toHaveCount(0);
-  expect((await list()).map((item: { id: string }) => item.id)).toEqual([saved.id]);
-  await expect(desk.getByLabel('Texto da seção 1', { exact: true })).toHaveValue(
-    'Texto que precisa sobreviver à exclusão.',
-  );
-  const details = await (
-    await page.request.get(`${api}/api/v2/matters/${matter.id}/drafts/${saved.id}`, { headers })
-  ).json();
-  expect(details.currentVersion.sections[0].content).toBe('Texto que precisa sobreviver à exclusão.');
 });

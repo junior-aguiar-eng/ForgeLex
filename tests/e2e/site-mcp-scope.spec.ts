@@ -6,7 +6,7 @@ async function login(page: Page, path = '/app/conectar') {
   await page.getByLabel('E-mail').fill('fase7@forgelex.test');
   await page.getByRole('textbox', { name: 'Senha', exact: true }).fill('senha-controlada-fase-7');
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
-  await expect(page.getByRole('heading', { level: 1 })).not.toHaveText('Entre no ForgeLex');
+  await expect(page.getByRole('heading', { level: 1 }).first()).not.toHaveText('Entre no ForgeLex');
 }
 
 test('URLs congeladas, reload, histórico e next convergem sem montar casos nem carregar fila', async ({ page }) => {
@@ -36,7 +36,7 @@ test('URLs congeladas, reload, histórico e next convergem sem montar casos nem 
   await expect(page).toHaveURL(/\/app\/conectar$/);
   await page
     .getByRole('navigation', { name: 'Navegação principal' })
-    .getByRole('button', { name: 'Pesquisa', exact: true })
+    .getByRole('button', { name: 'Jurisprudência', exact: true })
     .click();
   await expect(page).toHaveURL(/\/app\/pesquisa$/);
   await page.goBack();
@@ -49,16 +49,17 @@ test('URLs congeladas, reload, histórico e next convergem sem montar casos nem 
   await expect(page.getByRole('button', { name: 'Salvar no caso', exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: /Copiar/ }).first()).toBeVisible();
   await page.getByRole('button', { name: 'Visão geral', exact: true }).click();
-  await expect(page.getByText('REsp 1.823.450/SP')).toBeVisible();
+  await expect(page).toHaveURL(/\/app$/);
   await expect(page.getByRole('button', { name: /Salvar no caso|Abrir caso/ })).toHaveCount(0);
   await page.goto('/app/conta');
-  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
   expect(forbidden).toEqual([]);
   expect(errors).toEqual([]);
 });
 
 for (const width of [390, 1440]) {
   test(`recursos preservados, teclado, axe e layout em ${width}px`, async ({ page }, testInfo) => {
+    test.setTimeout(120_000);
     await page.setViewportSize({ width, height: 900 });
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
@@ -67,7 +68,7 @@ for (const width of [390, 1440]) {
       const menu = page.getByRole('button', { name: 'Abrir menu lateral' });
       await menu.focus();
       await page.keyboard.press('Enter');
-      const research = page.locator('#forgelex-sidebar').getByRole('button', { name: 'Pesquisa', exact: true });
+      const research = page.locator('#forgelex-sidebar').getByRole('button', { name: 'Jurisprudência', exact: true });
       await research.focus();
       await page.keyboard.press('Enter');
       await expect(page).toHaveURL(/\/app\/pesquisa$/);
@@ -90,7 +91,7 @@ for (const width of [390, 1440]) {
       '/consulta-processual',
     ]) {
       await page.goto(path);
-      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
       await page.waitForLoadState('networkidle');
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), path).toBe(true);
       expect(

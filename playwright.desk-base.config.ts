@@ -7,8 +7,7 @@ const apiOrigin = 'http://127.0.0.1:3311';
 const authOrigin = 'http://127.0.0.1:15541';
 export default defineConfig({
   ...workspace,
-  outputDir: 'test-results/desk-guidance',
-  testMatch: ['desk-guidance.spec.ts', 'guided-desk.spec.ts'],
+  outputDir: 'test-results/desk-base',
   use: { ...workspace.use, baseURL: webOrigin },
   webServer: servers.map((server, index) =>
     index === 0

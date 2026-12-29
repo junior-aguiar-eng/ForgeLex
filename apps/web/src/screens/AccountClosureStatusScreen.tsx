@@ -46,7 +46,7 @@ export const AccountClosureStatusView: React.FC<{
     <main className="min-h-screen bg-canvas py-12">
       <div className="page-container max-w-3xl break-words space-y-6">
         <p className="eyebrow">Conta · acompanhamento</p>
-        <h1 className="font-editorial text-3xl font-bold text-stone-900">
+        <h1 className="font-editorial text-3xl font-bold text-ink">
           {completed ? 'Encerramento concluído' : 'Acompanhamento do encerramento'}
         </h1>
         {!receipt ? (
@@ -57,7 +57,7 @@ export const AccountClosureStatusView: React.FC<{
         ) : (
           <>
             <section className="surface space-y-3 p-6">
-              <p className="text-sm text-stone-700">
+              <p className="text-sm text-ink-soft">
                 Estado:{' '}
                 {completed
                   ? statusLabels.COMPLETED
@@ -65,12 +65,12 @@ export const AccountClosureStatusView: React.FC<{
                     ? statusLabels[status.status]
                     : 'Consultando a solicitação…'}
               </p>
-              <p className="text-sm text-stone-600">
+              <p className="text-sm text-muted">
                 Referência: <code>{receipt.closureId}</code>
               </p>
-              <p className="text-sm text-stone-600">Solicitado em: {receipt.requestedAt}</p>
+              <p className="text-sm text-muted">Solicitado em: {receipt.requestedAt}</p>
               {completed && 'completedAt' in receipt && (
-                <p className="text-sm text-stone-600">Concluído em: {receipt.completedAt}</p>
+                <p className="text-sm text-muted">Concluído em: {receipt.completedAt}</p>
               )}
               {status?.status === 'RECONCILIATION_REQUIRED' && (
                 <p role="alert" className="text-sm text-amber-800">
@@ -85,7 +85,7 @@ export const AccountClosureStatusView: React.FC<{
               )}
             </section>
             {'statusToken' in receipt && !completed && (
-              <p className="text-sm text-stone-600">
+              <p className="text-sm text-muted">
                 O acompanhamento depende desta aba. Antes de fechá-la, exporte e guarde o recibo em local seguro; ele
                 contém um token secreto. Sem ele, procure o suporte.
               </p>

@@ -203,7 +203,7 @@ export function SourcePanel({
         if (!saving) onClose();
       }}
       aria-labelledby="source-panel-title"
-      className="w-[min(42rem,calc(100%-2rem))] max-h-[90vh] overflow-y-auto rounded-2xl p-6 text-stone-900 backdrop:bg-black/40"
+      className="w-[min(42rem,calc(100%-2rem))] max-h-[90vh] overflow-y-auto rounded-2xl p-6 text-ink backdrop:bg-black/40"
     >
       <div className="sticky top-0 bg-white pb-3 flex justify-between gap-4">
         <h2 id="source-panel-title" className="font-editorial text-xl font-bold">
@@ -217,7 +217,7 @@ export function SourcePanel({
         {sectionTitle && <p className="text-sm font-semibold">Seção: {sectionTitle}</p>}
         <p className="text-sm">{check.message}</p>
         {pinnedDocument && (
-          <div className="rounded-lg bg-stone-50 p-3 text-sm">
+          <div className="rounded-lg bg-surface-muted p-3 text-sm">
             <p className="font-semibold">
               {pinnedDocument.title} · versão {pinnedDocument.versionNumber}
             </p>
@@ -225,12 +225,12 @@ export function SourcePanel({
           </div>
         )}
         {citationText && (
-          <div className="text-sm rounded-lg bg-stone-50 p-3">
+          <div className="text-sm rounded-lg bg-surface-muted p-3">
             <p className="font-semibold">Citação registrada</p>
             <p className="whitespace-pre-wrap">{citationText}</p>
           </div>
         )}
-        <p className="text-xs text-stone-600">Conferido em {new Date(check.checkedAt).toLocaleString('pt-BR')}</p>
+        <p className="text-xs text-muted">Conferido em {new Date(check.checkedAt).toLocaleString('pt-BR')}</p>
         {authority && (
           <>
             <p className="font-semibold">
@@ -264,7 +264,7 @@ export function SourcePanel({
                 {[...support.sourceLinks, ...support.evidenceSourceLinks].map((l, i) => {
                   const anchor = linkedAnchors.find((a) => a.id === l.documentAnchorId);
                   return (
-                    <div key={i} className="rounded-lg bg-stone-50 p-3">
+                    <div key={i} className="rounded-lg bg-surface-muted p-3">
                       <p className="font-semibold">{anchor?.title ?? 'Documento do caso'}</p>
                       <p className="whitespace-pre-wrap">{anchor?.text ?? 'Trecho indisponível. Confira o vínculo.'}</p>
                       <p>
@@ -329,7 +329,7 @@ export function SourcePanel({
               </label>
             )}
             {anchorId && (
-              <p className="text-sm whitespace-pre-wrap rounded-lg bg-stone-50 p-3">
+              <p className="text-sm whitespace-pre-wrap rounded-lg bg-surface-muted p-3">
                 {anchors.find((a) => a.id === anchorId)?.text}
               </p>
             )}
@@ -383,7 +383,7 @@ export function SourcePanel({
             {error}
           </p>
         )}
-        <p className="text-xs text-stone-600">
+        <p className="text-xs text-muted">
           Vincular uma fonte registra sua relação com o fato. A leitura e a avaliação do conteúdo continuam necessárias.
         </p>
       </div>

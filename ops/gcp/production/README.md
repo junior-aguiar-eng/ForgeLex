@@ -121,10 +121,7 @@ Ao terminar, imprime o build ID, os comandos de reversão e o que registrar no `
   A Mesa 21.2.6 exige o tema gelo, casos e Mesa agêntica ativos. Use `-LegalDeskEnabled true` tanto no
   `-DryRun` quanto na publicação. Para voltar à interface anterior, use `-LegalDeskEnabled false`.
   O logo e o ícone da aba são comuns a todos os temas e independem da ativação da Mesa.
-- **Tema e texto público do modelo novo:** `-Theme classico|gelo` (V6) e `-PublicModelEnabled true|false` (V5A). Seguem a
-  mesma regra das flags: sem informar, vale o do último build, e build antigo sem eles vale `classico` e `false`. Só
-  `classico` e `gelo` são aceitos; `previa` é de homologação e é recusado. Reversão: publicar de novo com
-  `-Theme classico -PublicModelEnabled false`. A troca é publicação isolada, decidida por Boni (plano, seção 0, item 6).
+- **Texto público do modelo novo:** `-PublicModelEnabled true|false` (V5A). Segue a mesma regra das flags acima (herda do último build; o tema único do app é o gelo desde a V7).
 - **Retomar é seguro:** depois de `-NoTraffic`, informe o `-ReleaseBuildId` exibido. O recurso desse build é lido
   novamente e precisa coincidir com o projeto, SHA, substituições e digest esperados; então a imagem e as revisões
   identificadas por SHA e build ID são reaproveitadas. Sem esse ID explícito, uma nova execução cria um novo build,
@@ -191,7 +188,7 @@ O `deploy-from-main.ps1` **não aplica migrations**. Elas são aplicadas por uma
 O `build-from-main.ps1` abaixo só gera a imagem. Como o deploy, ele herda do último build bem-sucedido da produção
 todas as substituições (Supabase, flags de interface, tema, modelo público, domínio) e troca só o SHA, porque o
 `cloudbuild.yaml` assume `false` para as flags e `classico` para o tema e o build gerado aqui vira a base do próximo
-deploy. Os parâmetros (`-SupabaseUrl`, `-SupabasePublishableKey`, `-AgenticWorkspaceEnabled`, `-Theme` etc., os mesmos
+deploy. Os parâmetros (`-SupabaseUrl`, `-SupabasePublishableKey`, `-AgenticWorkspaceEnabled` etc., os mesmos
 do deploy) são trocas explícitas e opcionais; só são obrigatórios no primeiro build, quando não há build anterior. No
 Windows, em checkout limpo de `main`:
 

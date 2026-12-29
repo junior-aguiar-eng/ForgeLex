@@ -1,17 +1,13 @@
 import type { DeskPiece, DeskRequest } from './desk-model';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Sparkles } from 'lucide-react';
-import { ATTACHMENTS_ENABLED, MATTER_CHIPS_ENABLED } from '../config/site-capabilities';
-import { MatterChips, type MatterChip } from './MatterChips';
+import { ATTACHMENTS_ENABLED } from '../config/site-capabilities';
 import { AttachButton, AttachmentChips } from './AttachmentChips';
 import { attachmentContext, hasReadingAttachment } from './attachments';
 import { useAttachments } from './use-attachments';
-import { activeTheme } from '../theme/active-theme';
-import { ApiRequestError, requestApi } from '../api-client';
+import { ApiRequestError } from '../api-client';
 import type { WorkspaceClient, StartInput } from './client';
 import { reais, type CommercialAuthorization, type CommercialQuote } from './commercial-model';
 import type { ActionId, Context, PublicAction } from './execution-model';
-import { EvidenceChangesPanel } from './EvidenceChangesPanel';
 import type { GuidanceStart, GuidanceState } from './guidance-model';
 
 export interface ComposerFollowUp {
@@ -25,18 +21,8 @@ export interface ComposerFollowUp {
   draftCandidate?: Context['draft'];
   action?: ActionId;
 }
-interface MatterDocument {
-  id: string;
-  title: string;
-  versionId: string;
-}
-interface MatterDraft {
-  id: string;
-  title: string;
-  currentVersionId: string;
-}
 
-/** One request box. Everything beyond the request itself is optional and stays folded away. */
+/** One request box. Regra do mínimo (26/11/2026): só texto, anexo e Enviar. */
 export function Composer({
   client,
   actions,
@@ -78,14 +64,9 @@ export function Composer({
 }) {
   const [objective, setObjective] = useState<string>();
   const attachments = useAttachments();
-  // Regra do mínimo (AGENTS.md, 26/11): no gelo o pedido é só texto, anexo e Enviar; sem caso, modo, etapas nem matérias.
-  const minimal = activeTheme() === 'gelo';
-  const [matterChips, setMatterChips] = useState<MatterChip[]>([]);
-  const chipsOn = MATTER_CHIPS_ENABLED && Boolean(onGuide) && !minimal;
   const reading = ATTACHMENTS_ENABLED && hasReadingAttachment(attachments.items);
   const [descriptionOpen, setDescriptionOpen] = useState(false);
   const lastGuidance = useRef<string>();
-  const startFromComposer = useRef(false);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const wasGuided = useRef(false);
   useEffect(() => {
@@ -95,49 +76,18 @@ export function Composer({
   useEffect(() => {
     if (!guidanceState || lastGuidance.current === guidanceState.conversationId) return;
     lastGuidance.current = guidanceState.conversationId;
-    if (!startFromComposer.current) {
-      setObjective(guidanceState.objective || undefined);
-      setMatter(guidanceState.matterId ?? '');
-      setSelected([]);
-      setSelectedDraft(undefined);
-    }
-    startFromComposer.current = false;
+    setObjective(guidanceState.objective || undefined);
     setDescriptionOpen(false);
   }, [guidanceState]);
-  useEffect(() => {
-    if (guidanceError) startFromComposer.current = false;
-  }, [guidanceError]);
   useEffect(() => {
     if (request) {
       setObjective(request.text);
       inputRef.current?.focus();
     }
   }, [request]);
-  const [action, setAction] = useState<ActionId | undefined>(followUp?.action);
-  const [inheritedText, setInheritedText] = useState(followUp?.text ?? '');
-  const [matter, setMatter] = useState(followUp?.matterId ?? '');
-  const [selected, setSelected] = useState<Context['documents']>(followUp?.documents ?? []);
-  const [selectedDraft, setSelectedDraft] = useState<Context['draft']>(followUp?.draft);
-  const [matters, setMatters] = useState<{ id: string; title: string }[]>([]);
-  const [documents, setDocuments] = useState<MatterDocument[]>([]);
-  const [drafts, setDrafts] = useState<MatterDraft[]>([]);
-  const hadPiece = useRef(false);
-  useEffect(() => {
-    if (piecePending || followUp) return;
-    if (!piece && !hadPiece.current) return;
-    hadPiece.current = Boolean(piece);
-    const nextMatter = piece?.matterId ?? '';
-    if (nextMatter === matter) return;
-    setMatter(nextMatter);
-    setInheritedText('');
-    setSelected([]);
-    setSelectedDraft(undefined);
-  }, [piece, piecePending, followUp, matter]);
-  const [scopeOpen, setScopeOpen] = useState(false);
+
   const [quoteFailed, setQuoteFailed] = useState(false);
   const [quote, setQuote] = useState<CommercialQuote>();
-  const fail = useRef(onFail);
-  fail.current = onFail;
 
   useEffect(() => {
     if (!commercial) return;
@@ -151,54 +101,6 @@ export function Composer({
     };
   }, [client, commercial]);
 
-  useEffect(() => {
-    let active = true;
-    setDocuments([]);
-    setDrafts([]);
-    if (!scopeOpen && !matter) return;
-    requestApi<{ items: { id: string; title: string }[] }>('/api/v2/matters', {}, { sessionOnly: true })
-      .then((r) => active && setMatters(r.items))
-      .catch(() => {
-        /* A case is optional; written context remains available. */
-      });
-    if (!matter)
-      return () => {
-        active = false;
-      };
-    requestApi<{ items: { id: string; title: string; currentVersionId: string }[] }>(
-      `/api/v2/matters/${encodeURIComponent(matter)}/drafts`,
-      {},
-      { sessionOnly: true },
-    )
-      .then((r) => active && setDrafts(r.items.filter((d) => d.currentVersionId)))
-      .catch((e) => active && fail.current(e));
-    requestApi<{ documents: { id: string; title: string; lifecycleState?: string }[] }>(
-      `/api/v2/matters/${encodeURIComponent(matter)}`,
-      {},
-      { sessionOnly: true },
-    )
-      .then(async (r) => {
-        const usable = await Promise.all(
-          r.documents
-            .filter((d) => !d.lifecycleState || d.lifecycleState === 'ACTIVE')
-            .slice(0, 100)
-            .map(async (d) => {
-              const bundle = await requestApi<{ version: { id: string } }>(
-                `/api/v2/matters/${encodeURIComponent(matter)}/documents/${encodeURIComponent(d.id)}`,
-                {},
-                { sessionOnly: true },
-              );
-              return { id: d.id, title: d.title, versionId: bundle.version.id };
-            }),
-        );
-        if (active) setDocuments(usable);
-      })
-      .catch((e) => active && fail.current(e));
-    return () => {
-      active = false;
-    };
-  }, [matter, scopeOpen]);
-
   const description = guidanceState?.description;
   const message = objective ?? (description && description.length <= 15000 ? description : '');
   const goal = message.trim();
@@ -209,15 +111,14 @@ export function Composer({
     field.style.height = 'auto';
     field.style.height = `${field.scrollHeight}px`;
   }, [message, descriptionOpen]);
+
   // One visible message supplies the written context; existing conversations retain theirs.
+  const inheritedText = followUp?.text ?? '';
   const text = inheritedText || goal;
-  const matterTitle = matters.find((m) => m.id === matter)?.title;
-  const scopeSummary = [
-    matter ? `Caso: ${matterTitle ?? 'selecionado'}` : 'Vincular a um caso',
-    selected.length ? `${selected.length} documento${selected.length > 1 ? 's' : ''}` : '',
-  ]
-    .filter(Boolean)
-    .join(' · ');
+  const selected = followUp?.documents ?? [];
+  const selectedDraft = followUp?.draft;
+  const followUpMatter = followUp?.matterId ?? '';
+
   const [preparing, setPreparing] = useState(false);
   const preparation = useRef(0);
   useLayoutEffect(() => {
@@ -226,6 +127,7 @@ export function Composer({
       preparation.current = ticket + 1;
     };
   }, [available]);
+
   const conversationMatter = guidanceState ? guidanceState.matterId : followUp?.matterId;
   const pieceConflict = Boolean(
     piece && conversationMatter !== undefined && (piece.matterId || null) !== conversationMatter,
@@ -236,6 +138,7 @@ export function Composer({
     commercial && authorizeOnSend && quote
       ? { confirmed: true as const, policyVersion: quote.policyVersion }
       : undefined;
+
   const send = async () => {
     if (!goal || busy || preparing || !available || piecePending || pieceConflict || guidanceBusy || reading) return;
     if (commercial && authorizeOnSend && (!quote || quote.availableCents < quote.maxCostCents)) return;
@@ -249,18 +152,12 @@ export function Composer({
       if (!isCurrent()) return;
       if (currentPiece?.dirty) throw new Error('A peça ainda está sendo atualizada.');
       const conversation = guidanceState ?? followUp;
-      const matterId = currentPiece
-        ? currentPiece.matterId
-        : conversation
-          ? conversation.matterId
-          : minimal
-            ? ''
-            : matter;
+      const matterId = currentPiece ? currentPiece.matterId : conversation ? (conversation.matterId ?? '') : '';
       if (conversation && (matterId || null) !== conversation.matterId)
         throw new Error('A peça pertence a outro caso.');
       const actionId = guidanceState
         ? actions.find((item) => item.id === guidanceState.decisions.action.value)?.id
-        : action;
+        : followUp?.action;
       const draft = currentPiece
         ? currentPiece.draftId && currentPiece.versionId
           ? { draftId: currentPiece.draftId, versionId: currentPiece.versionId }
@@ -268,12 +165,8 @@ export function Composer({
         : selectedDraft;
       // Anexos (U5): só o texto extraído segue com o pedido, somado ao contexto escrito.
       const attached = ATTACHMENTS_ENABLED ? attachmentContext(attachments.items) : '';
-      // Matérias que o cliente confirmou: dica para o plano, que o servidor ainda confere com as fontes do pedido.
-      const hinted =
-        chipsOn && matterChips.length
-          ? `Matérias indicadas pelo cliente (confira se se aplicam ao caso): ${matterChips.map((chip) => chip.label).join('; ')}.`
-          : '';
-      const contextText = (base: string, block = attached) => [base, hinted, block].filter(Boolean).join('\n\n');
+      const contextText = (base: string, block = attached) => [base, block].filter(Boolean).join('\n\n');
+      const pieceDiffersFromFollowUp = Boolean(currentPiece && currentPiece.matterId !== followUpMatter);
       const build = (block: string): StartInput => ({
         objective: goal,
         ...(actionId ? { actionId } : {}),
@@ -282,26 +175,25 @@ export function Composer({
           : {}),
         ...(followUp && !guided ? { useGuidance: false } : {}),
         ...(matterId ? { matterId } : {}),
-        ...(!guided || currentPiece || selected.length || draft || block || hinted
+        ...(!guided || currentPiece || selected.length || draft || block
           ? {
               context: {
                 text: contextText(
                   currentPiece?.localText
                     ? `Peça aberta (conteúdo do usuário):\n${currentPiece.localText}`
-                    : currentPiece && currentPiece.matterId !== matter
+                    : pieceDiffersFromFollowUp
                       ? goal
                       : text,
                   block,
                 ),
-                origin:
-                  currentPiece && currentPiece.matterId !== matter
-                    ? 'USER'
-                    : selected.length
-                      ? text.trim()
-                        ? 'MIXED'
-                        : 'DOCUMENT'
-                      : 'USER',
-                documents: currentPiece && currentPiece.matterId !== matter ? [] : selected,
+                origin: pieceDiffersFromFollowUp
+                  ? 'USER'
+                  : selected.length
+                    ? text.trim()
+                      ? 'MIXED'
+                      : 'DOCUMENT'
+                    : 'USER',
+                documents: pieceDiffersFromFollowUp ? [] : selected,
                 ...(draft ? { draft } : {}),
                 ...(currentPiece?.editSelection && currentPiece.editSelection.versionId === draft?.versionId
                   ? { deskEdit: currentPiece.editSelection }
@@ -311,28 +203,27 @@ export function Composer({
           : {}),
       });
       const base = currentPiece?.localText ? `Peça aberta (conteúdo do usuário):\n${currentPiece.localText}` : text;
-      const tooLong = (block: string) => block && contextText(base, block).length > 100_000;
-      if (tooLong(attached)) {
+      if (attached && contextText(base, attached).length > 100_000) {
         throw new ApiRequestError('Anexo grande demais.', 'ATTACHMENT_TOO_LARGE', 400);
       }
       onSubmit(build(attached), authorization);
       attachments.clear();
-      setMatterChips([]);
     } catch (error) {
       if (isCurrent()) onFail(error);
     } finally {
       setPreparing(false);
     }
   };
+
   if (guided && !guidanceState) return null;
   const pendingQuestion = guidanceEditing || Boolean(guidanceState?.question);
   return (
     <section aria-label="Novo pedido" className="space-y-3">
       {piece && !pieceConflict && (!guided || canSendGuide) && (
-        <p className="text-xs text-stone-500">{`Sobre a peça: ${piece.title}`} · Ao enviar, uso o texto aberto.</p>
+        <p className="text-xs text-subtle">{`Sobre a peça: ${piece.title}`} · Ao enviar, uso o texto aberto.</p>
       )}
       {piece?.editSelection && !pieceConflict && (
-        <div className="flex items-start gap-2 text-sm text-stone-700">
+        <div className="flex items-start gap-2 text-sm text-ink-soft">
           <span className="min-w-0 flex-1 truncate">Trecho para editar · {piece.editSelection.before}</span>
           <button type="button" className="shrink-0 underline" onClick={piece.clearEditSelection}>
             Retirar seleção
@@ -340,19 +231,19 @@ export function Composer({
         </div>
       )}
       {piecePending && (
-        <p role="status" className="text-xs text-stone-600">
+        <p role="status" className="text-xs text-muted">
           A peça selecionada precisa estar disponível para enviar.
         </p>
       )}
       {pieceConflict && (
-        <p role="status" className="text-xs text-stone-600">
+        <p role="status" className="text-xs text-muted">
           Abra uma nova conversa para trabalhar com a peça de outro caso.
         </p>
       )}
       {pendingQuestion && !descriptionOpen && (goal || !guidanceState?.question?.allowFreeText) && (
         <button
           type="button"
-          className="min-h-11 lg:min-h-9 rounded-lg px-2 text-sm lg:text-[13px] font-medium text-cognac-800 hover:bg-ivory-100"
+          className="min-h-11 lg:min-h-9 rounded-lg px-2 text-sm lg:text-[13px] font-medium text-accent-strong hover:bg-canvas"
           onClick={() => {
             setDescriptionOpen(true);
             requestAnimationFrame(() => inputRef.current?.focus());
@@ -365,12 +256,12 @@ export function Composer({
         hidden={pendingQuestion && !descriptionOpen}
         role="group"
         aria-label="Mensagem"
-        className="space-y-2 rounded-3xl border border-stone-200 bg-white p-4 shadow-[0_1px_2px_rgba(28,25,23,0.04),0_12px_32px_-16px_rgba(28,25,23,0.18)] transition-shadow has-[textarea:focus-visible]:border-cognac-700 has-[textarea:focus-visible]:ring-1 has-[textarea:focus-visible]:ring-cognac-700"
+        className="space-y-2 rounded-3xl border border-line-subtle bg-white p-4 shadow-[0_1px_2px_rgb(var(--fl-shadow-ink)/0.04),0_12px_32px_-16px_rgb(var(--fl-shadow-ink)/0.18)] transition-shadow has-[textarea:focus-visible]:border-accent-strong has-[textarea:focus-visible]:ring-1 has-[textarea:focus-visible]:ring-accent-strong"
       >
         <textarea
           ref={inputRef}
           aria-label="O que você precisa fazer?"
-          className="max-h-[60dvh] min-h-[7rem] w-full resize-none overflow-y-auto border-0 bg-transparent p-1 text-[1.0625rem] leading-7 text-stone-900 placeholder:text-stone-500 focus-visible:outline-none"
+          className="max-h-[60dvh] min-h-[7rem] w-full resize-none overflow-y-auto border-0 bg-transparent p-1 text-[1.0625rem] leading-7 text-ink placeholder:text-subtle focus-visible:outline-none"
           maxLength={15000}
           rows={guided ? 3 : 4}
           value={message}
@@ -383,15 +274,6 @@ export function Composer({
                 : 'Descreva o que você precisa. Você pode incluir a peça e as fontes do pedido.'
           }
         />
-        {chipsOn && (
-          <MatterChips
-            client={client}
-            chips={matterChips}
-            area={guidanceState?.decisions.area.status === 'confirmed' ? guidanceState.decisions.area.value : null}
-            disabled={busy || preparing}
-            onChange={setMatterChips}
-          />
-        )}
         {ATTACHMENTS_ENABLED && (
           <AttachmentChips
             attachments={attachments.items}
@@ -407,51 +289,6 @@ export function Composer({
         <div className="flex flex-wrap items-center gap-x-1 gap-y-0">
           {ATTACHMENTS_ENABLED && (
             <AttachButton disabled={busy || preparing} count={attachments.items.length} onFiles={attachments.add} />
-          )}
-          {!minimal && !guided && !followUp && (
-            <select
-              aria-label="Opção do pedido"
-              className="min-h-11 lg:min-h-9 w-auto max-w-full shrink-0 cursor-pointer rounded-full border-0 bg-transparent py-2 pl-2 pr-7 text-sm lg:text-[13px] text-stone-600 hover:bg-stone-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cognac-600"
-              value={action ?? ''}
-              disabled={busy}
-              onChange={(event) => setAction(actions.find((item) => item.id === event.target.value)?.id)}
-            >
-              <option value="">Automático</option>
-              {actions.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.label}
-                </option>
-              ))}
-            </select>
-          )}
-          {!minimal && (!guided || (canSendGuide && matter)) && (
-            <button
-              type="button"
-              aria-expanded={scopeOpen}
-              className="inline-flex min-h-11 lg:min-h-9 min-w-0 max-w-[12rem] items-center rounded-full px-2 text-sm lg:text-[13px] text-stone-600 hover:bg-stone-100"
-              title={scopeSummary}
-              onClick={() => setScopeOpen((open) => !open)}
-            >
-              <span className="truncate">{scopeSummary}</span>
-            </button>
-          )}
-          {!minimal && !guided && onGuide && (
-            <button
-              type="button"
-              disabled={busy || preparing || guidanceBusy || piecePending}
-              className="inline-flex min-h-11 lg:min-h-9 items-center gap-1.5 rounded-full px-2 text-sm lg:text-[13px] text-stone-600 hover:bg-stone-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cognac-700"
-              onClick={() => {
-                startFromComposer.current = true;
-                const selectedMatter = piece ? piece.matterId : matter;
-                if (!goal) setObjective(undefined);
-                onGuide({
-                  ...(goal ? { objective: goal } : {}),
-                  ...(selectedMatter ? { matterId: selectedMatter } : {}),
-                });
-              }}
-            >
-              <Sparkles size={16} aria-hidden="true" /> Me ajude a começar
-            </button>
           )}
           {(!guided || canSendGuide) && (
             <button
@@ -476,15 +313,15 @@ export function Composer({
         </div>
       </div>
       {commercial && !quote && (
-        <p role="status" className="px-2 text-xs text-stone-600">
+        <p role="status" className="px-2 text-xs text-muted">
           {quoteFailed ? 'Preço indisponível. Recarregue a página para consultar novamente.' : 'Consultando preço…'}
         </p>
       )}
       {commercial && quote && (
-        <p className="px-2 text-xs leading-5 text-stone-600">
+        <p className="px-2 text-xs leading-5 text-muted">
           Até {reais(quote.maxCostCents)} por trabalho (o não usado é devolvido) · Saldo {reais(quote.availableCents)}
           {quote.availableCents < quote.maxCostCents && (
-            <strong className="font-semibold text-stone-800"> · Saldo insuficiente</strong>
+            <strong className="font-semibold text-ink-soft"> · Saldo insuficiente</strong>
           )}{' '}
           · Processado por IA ·{' '}
           <a href="/legal/privacidade.html" target="_blank" rel="noreferrer" className="underline">
@@ -496,102 +333,18 @@ export function Composer({
       {!guided && onGuide && (
         <div className="space-y-1">
           {guidanceBusy && (
-            <p role="status" className="text-sm text-stone-700">
+            <p role="status" className="text-sm text-ink-soft">
               Preparando seu pedido…
             </p>
           )}
           {guidanceError && (
-            <p role="alert" className="text-sm text-stone-700">
+            <p role="alert" className="text-sm text-ink-soft">
               {guidanceError}
             </p>
           )}
         </div>
       )}
-      {(!guided || canSendGuide) && scopeOpen && (
-        <section
-          aria-label="Caso e documentos"
-          className="space-y-4 rounded-2xl border border-champagne-border bg-white p-4"
-        >
-          {
-            <label className="block text-sm font-medium">
-              Caso
-              <select
-                aria-label="Caso"
-                disabled={Boolean(followUp || piece || guided)}
-                className="mt-2 min-h-11 w-full rounded-lg border border-stone-300 p-2 font-normal"
-                value={matter}
-                onChange={(e) => {
-                  setMatter(e.target.value);
-                  setSelected([]);
-                  setSelectedDraft(undefined);
-                }}
-              >
-                <option value="">Escolha um caso</option>
-                {matters.map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {m.title}
-                  </option>
-                ))}
-              </select>
-            </label>
-          }
-          {matter && !piece && (
-            <label className="block text-sm font-medium">
-              Minuta do caso (opcional)
-              <select
-                className="mt-2 min-h-11 w-full rounded-lg border border-stone-300 p-2 font-normal"
-                value={selectedDraft ? `${selectedDraft.draftId}:${selectedDraft.versionId}` : ''}
-                onChange={(e) => {
-                  const d = drafts.find((x) => `${x.id}:${x.currentVersionId}` === e.target.value);
-                  setSelectedDraft(d ? { draftId: d.id, versionId: d.currentVersionId } : undefined);
-                }}
-              >
-                <option value="">Sem minuta selecionada</option>
-                {selectedDraft &&
-                  !drafts.some(
-                    (d) => d.id === selectedDraft.draftId && d.currentVersionId === selectedDraft.versionId,
-                  ) && (
-                    <option value={`${selectedDraft.draftId}:${selectedDraft.versionId}`}>
-                      Versão anterior selecionada — confira a versão atual
-                    </option>
-                  )}
-                {drafts.map((d) => (
-                  <option key={d.id} value={`${d.id}:${d.currentVersionId}`}>
-                    {d.title}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-          {!!documents.length && (
-            <fieldset>
-              <legend className="text-sm font-medium">Documentos para este pedido</legend>
-              {documents.map((d) => (
-                <label className="flex min-h-11 items-center gap-3 break-words text-sm" key={d.id}>
-                  <input
-                    type="checkbox"
-                    checked={selected.some((s) => s.documentId === d.id)}
-                    onChange={(e) => {
-                      const checked = e.target.checked;
-                      setSelected((old) =>
-                        checked
-                          ? [...old.filter((s) => s.documentId !== d.id), { documentId: d.id, versionId: d.versionId }]
-                          : old.filter((s) => s.documentId !== d.id),
-                      );
-                    }}
-                  />
-                  {d.title}
-                </label>
-              ))}
-            </fieldset>
-          )}
-        </section>
-      )}
-
-      {!guided && matter && scopeOpen && <EvidenceChangesPanel key={matter} matterId={matter} disabled={busy} />}
-      {!available && (
-        <p className="text-sm text-stone-600">O processamento deste trabalho ainda não está disponível.</p>
-      )}
+      {!available && <p className="text-sm text-muted">O processamento deste trabalho ainda não está disponível.</p>}
     </section>
   );
 }

@@ -43,7 +43,7 @@ export function GuidancePanel({
 
   if (!state)
     return (
-      <div className="px-1 py-2 text-sm text-stone-700">
+      <div className="px-1 py-2 text-sm text-ink-soft">
         <p role="status">{feedback ?? 'Recuperando seu pedido…'}</p>
         {feedback && (
           <div className="mt-3 flex flex-wrap gap-2">
@@ -71,7 +71,7 @@ export function GuidancePanel({
           }}
         />
       </div>
-      <p role="status" className={guidance.busy || feedback ? 'text-sm text-stone-700' : 'sr-only'}>
+      <p role="status" className={guidance.busy || feedback ? 'text-sm text-ink-soft' : 'sr-only'}>
         {guidance.busy ? 'Registrando sua resposta…' : (feedback ?? question?.prompt ?? 'Pedido atualizado.')}
       </p>
       {question && (
@@ -104,15 +104,15 @@ export function GuidancePanel({
         />
       )}
       {state.history.length > 0 && (
-        <details className="group px-1 text-sm text-stone-700">
-          <summary className="flex min-h-11 w-fit cursor-pointer list-none items-center gap-1.5 rounded-lg font-medium text-stone-700 [&::-webkit-details-marker]:hidden">
+        <details className="group px-1 text-sm text-ink-soft">
+          <summary className="flex min-h-11 w-fit cursor-pointer list-none items-center gap-1.5 rounded-lg font-medium text-ink-soft [&::-webkit-details-marker]:hidden">
             Respostas anteriores <ChevronDown size={15} aria-hidden="true" className="group-open:rotate-180" />
           </summary>
           <ol className="space-y-3 pb-2">
             {state.history.map(({ id, prompt, text }) => (
               <li key={id} className="space-y-1 break-words">
                 <p>{prompt}</p>
-                <p className="ml-auto w-fit max-w-[90%] whitespace-pre-wrap rounded-2xl rounded-br-sm bg-cognac-100 px-3 py-2 text-stone-900">
+                <p className="ml-auto w-fit max-w-[90%] whitespace-pre-wrap rounded-2xl rounded-br-sm bg-accent-soft px-3 py-2 text-ink">
                   {text}
                 </p>
               </li>

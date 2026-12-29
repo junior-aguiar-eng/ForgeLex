@@ -13,7 +13,7 @@ describe('iceNavigation (V2, protótipo de 09/11)', () => {
   });
 
   it('sem a Mesa os casos precisam do próprio item; sem casos não há Mesa nem Casos, e a Jurisprudência fica', () => {
-    expect(labels(iceNavigation({ deskEnabled: false, casesEnabled: true }).work)).toEqual(['Casos', 'Jurisprudência']);
+    expect(labels(iceNavigation({ deskEnabled: false, casesEnabled: true }).work)).toEqual(['Jurisprudência']);
     expect(labels(iceNavigation({ deskEnabled: false, casesEnabled: false }).work)).toEqual(['Jurisprudência']);
   });
 

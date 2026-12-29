@@ -19,13 +19,11 @@ export function HostInstallationGuide({ platform, mcpUrl }: { platform: HostPlat
   }
   return (
     <section className="surface overflow-hidden" aria-label={`Instruções para ${platformName(platform)}`}>
-      <header className="flex flex-col gap-4 border-b border-stone-200 p-6 sm:flex-row sm:items-start sm:justify-between sm:p-8">
+      <header className="flex flex-col gap-4 border-b border-line-subtle p-6 sm:flex-row sm:items-start sm:justify-between sm:p-8">
         <div>
           <p className="eyebrow">Instalação por plataforma</p>
-          <h2 className="mt-2 font-editorial text-2xl font-bold text-stone-900">
-            Conectar ao {platformName(platform)}
-          </h2>
-          <p className="mt-2 max-w-xl text-sm leading-6 text-stone-600">
+          <h2 className="mt-2 font-editorial text-2xl font-bold text-ink">Conectar ao {platformName(platform)}</h2>
+          <p className="mt-2 max-w-xl text-sm leading-6 text-muted">
             Configure uma vez. Depois, selecione as ferramentas ForgeLex nas conversas em que pretende usá-las.
           </p>
         </div>
@@ -38,30 +36,30 @@ export function HostInstallationGuide({ platform, mcpUrl }: { platform: HostPlat
         <ol className="space-y-6">
           {hostInstallationSteps[platform].map((step, index) => (
             <li key={step.title} className="grid grid-cols-[2rem_minmax(0,1fr)] gap-3">
-              <span className="pt-0.5 font-mono text-sm text-cognac-800">{String(index + 1).padStart(2, '0')}</span>
+              <span className="pt-0.5 font-mono text-sm text-accent-strong">{String(index + 1).padStart(2, '0')}</span>
               <div>
-                <h3 className="font-semibold text-stone-900">{step.title}</h3>
-                <p className="mt-2 text-sm leading-6 text-stone-600">{step.text}</p>
+                <h3 className="font-semibold text-ink">{step.title}</h3>
+                <p className="mt-2 text-sm leading-6 text-muted">{step.text}</p>
               </div>
             </li>
           ))}
         </ol>
         <aside className="min-w-0 space-y-5">
-          <div className="rounded-xl border border-champagne-border bg-surface-muted p-5">
-            <h3 className="text-sm font-semibold text-stone-900">Dados da conexão</h3>
+          <div className="rounded-xl border border-line bg-surface-muted p-5">
+            <h3 className="text-sm font-semibold text-ink">Dados da conexão</h3>
             <dl className="mt-4 space-y-3 text-sm">
               <div>
-                <dt className="text-stone-500">Nome</dt>
-                <dd className="mt-1 font-medium text-stone-900">ForgeLex</dd>
+                <dt className="text-subtle">Nome</dt>
+                <dd className="mt-1 font-medium text-ink">ForgeLex</dd>
               </div>
               <div>
-                <dt className="text-stone-500">Autenticação</dt>
-                <dd className="mt-1 font-medium text-stone-900">OAuth · sua conta ForgeLex</dd>
+                <dt className="text-subtle">Autenticação</dt>
+                <dd className="mt-1 font-medium text-ink">OAuth · sua conta ForgeLex</dd>
               </div>
               <div>
-                <dt className="text-stone-500">URL do servidor MCP</dt>
+                <dt className="text-subtle">URL do servidor MCP</dt>
                 <dd className="mt-2">
-                  <code className="block break-all rounded-lg border border-stone-200 bg-white p-3 text-xs leading-6 text-stone-800">
+                  <code className="block break-all rounded-lg border border-line-subtle bg-white p-3 text-xs leading-6 text-ink-soft">
                     {mcpUrl}
                   </code>
                 </dd>
@@ -79,7 +77,7 @@ export function HostInstallationGuide({ platform, mcpUrl }: { platform: HostPlat
               )}
               {copied ? 'URL copiada' : 'Copiar URL MCP'}
             </button>
-            <p className="mt-3 text-xs leading-5 text-stone-600" role="status">
+            <p className="mt-3 text-xs leading-5 text-muted" role="status">
               {local
                 ? 'Esta URL é local e não pode ser usada pelo ChatGPT ou Claude. Use um endereço HTTPS público.'
                 : copyError
@@ -87,15 +85,15 @@ export function HostInstallationGuide({ platform, mcpUrl }: { platform: HostPlat
                   : 'Cole somente este endereço. Não inclua senha, token ou chave na URL.'}
             </p>
           </div>
-          <div className="border-l-2 border-cognac-700 pl-4">
-            <h3 className="text-sm font-semibold text-stone-900">Resultado esperado</h3>
-            <p className="mt-2 text-sm leading-6 text-stone-600">
+          <div className="border-l-2 border-accent-strong pl-4">
+            <h3 className="text-sm font-semibold text-ink">Resultado esperado</h3>
+            <p className="mt-2 text-sm leading-6 text-muted">
               A autorização retorna ao aplicativo e as ferramentas aparecem na conversa. Abrir este guia ou copiar a URL
               não confirma a instalação.
             </p>
           </div>
           <a
-            className="inline-flex items-center gap-2 text-xs font-semibold text-cognac-800 underline"
+            className="inline-flex items-center gap-2 text-xs font-semibold text-accent-strong underline"
             href={reference.docs}
             target="_blank"
             rel="noreferrer"
@@ -103,7 +101,7 @@ export function HostInstallationGuide({ platform, mcpUrl }: { platform: HostPlat
             Documentação oficial da plataforma
             <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
           </a>
-          <p className="text-xs leading-5 text-stone-500">
+          <p className="text-xs leading-5 text-subtle">
             Revisado em 2 de outubro de 2026. Instalação e verificação gratuita observadas no ChatGPT e no Claude Web.
             Menus e disponibilidade podem variar conforme a conta e a versão do aplicativo.
           </p>

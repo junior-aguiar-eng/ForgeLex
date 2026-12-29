@@ -50,10 +50,10 @@ export function QuestionOptions({
   }, [onDraft, selected, text, unknown, search, textOpen]);
   const answer = answerFor(question, selected, text, unknown);
   const optionClass = guided
-    ? 'flex min-h-11 min-w-0 cursor-pointer items-center gap-2 rounded-xl border border-stone-300 bg-white/70 px-3 py-2 text-sm font-medium leading-snug text-stone-800 transition-colors hover:bg-ivory-200 focus-within:ring-2 focus-within:ring-cognac-700 has-[:checked]:border-cognac-700 has-[:checked]:bg-cognac-100 has-[:checked]:text-cognac-900 motion-reduce:transition-none'
-    : 'flex min-h-11 items-center gap-3 rounded-lg border border-stone-200 p-3';
+    ? 'flex min-h-11 min-w-0 cursor-pointer items-center gap-2 rounded-xl border border-line-muted bg-white/70 px-3 py-2 text-sm font-medium leading-snug text-ink-soft transition-colors hover:bg-canvas-deep focus-within:ring-2 focus-within:ring-accent-strong has-[:checked]:border-accent-strong has-[:checked]:bg-accent-soft has-[:checked]:text-accent-strong motion-reduce:transition-none'
+    : 'flex min-h-11 items-center gap-3 rounded-lg border border-line-subtle p-3';
   const guidedInput =
-    'size-4 shrink-0 cursor-pointer accent-cognac-700 focus-visible:outline-none disabled:cursor-default';
+    'size-4 shrink-0 cursor-pointer accent-accent-strong focus-visible:outline-none disabled:cursor-default';
   const choose = (id: string) => {
     setUnknown(false);
     setSelected((current) =>
@@ -78,13 +78,13 @@ export function QuestionOptions({
           tabIndex={guided ? -1 : undefined}
           className={
             guided
-              ? 'mb-3 max-w-full text-lg font-semibold leading-snug tracking-tight text-stone-900 sm:text-xl'
-              : 'font-semibold text-stone-900'
+              ? 'mb-3 max-w-full text-lg font-semibold leading-snug tracking-tight text-ink sm:text-xl'
+              : 'font-semibold text-ink'
           }
         >
           {question.prompt}
         </legend>
-        {!guided && <p className="text-sm text-stone-600">{question.reason}</p>}
+        {!guided && <p className="text-sm text-muted">{question.reason}</p>}
         {searchable && (
           <label className="block text-sm">
             <span className="sr-only">Buscar nas opções</span>
@@ -93,7 +93,7 @@ export function QuestionOptions({
               value={search}
               placeholder="Buscar"
               autoComplete="off"
-              className="min-h-11 w-full rounded-xl border border-stone-300 bg-white/70 px-3 text-sm focus-visible:border-cognac-700 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-cognac-700"
+              className="min-h-11 w-full rounded-xl border border-line-muted bg-white/70 px-3 text-sm focus-visible:border-accent-strong focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent-strong"
               onChange={(event) => setSearch(event.target.value)}
             />
             <span role="status" className="sr-only">
@@ -143,7 +143,7 @@ export function QuestionOptions({
             <textarea
               ref={freeText}
               maxLength={32000}
-              className="mt-2 min-h-20 w-full rounded-2xl border border-stone-200 bg-white p-3 focus-visible:border-cognac-700 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-cognac-700"
+              className="mt-2 min-h-20 w-full rounded-2xl border border-line-subtle bg-white p-3 focus-visible:border-accent-strong focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent-strong"
               value={text}
               onChange={(e) => {
                 setText(e.target.value);
@@ -164,7 +164,7 @@ export function QuestionOptions({
           <button
             type="button"
             disabled={busy}
-            className="mr-auto min-h-11 rounded-lg px-2 text-sm font-medium text-cognac-800 hover:bg-ivory-100"
+            className="mr-auto min-h-11 rounded-lg px-2 text-sm font-medium text-accent-strong hover:bg-canvas"
             onClick={() => {
               setTextOpen(true);
               requestAnimationFrame(() => freeText.current?.focus());

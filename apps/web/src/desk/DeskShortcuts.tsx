@@ -30,13 +30,13 @@ export function DeskShortcuts({
           type="button"
           disabled={disabled}
           onClick={run}
-          className="flex min-h-11 flex-col items-start gap-1 rounded-xl border border-stone-200 bg-white p-3 text-left text-sm hover:bg-stone-50 disabled:opacity-50"
+          className="flex min-h-11 flex-col items-start gap-1 rounded-xl border border-line-subtle bg-white p-3 text-left text-sm hover:bg-surface-muted disabled:opacity-50"
         >
-          <span className="inline-flex items-center gap-2 font-medium text-stone-800">
+          <span className="inline-flex items-center gap-2 font-medium text-ink-soft">
             <Icon size={16} aria-hidden="true" />
             {label}
           </span>
-          <span className="text-xs text-stone-600">{hint}</span>
+          <span className="text-xs text-muted">{hint}</span>
         </button>
       ))}
     </section>

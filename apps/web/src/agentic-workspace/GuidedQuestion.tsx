@@ -43,7 +43,7 @@ export function GuidedQuestion({
           type="button"
           disabled={busy}
           onClick={onBack}
-          className="min-h-11 rounded-lg px-2 text-sm font-medium text-stone-700 hover:bg-ivory-100"
+          className="min-h-11 rounded-lg px-2 text-sm font-medium text-ink-soft hover:bg-canvas"
         >
           Voltar
         </button>
@@ -53,7 +53,7 @@ export function GuidedQuestion({
           type="button"
           disabled={busy}
           onClick={onCancel}
-          className="min-h-11 rounded-lg px-2 text-sm font-medium text-stone-700 hover:bg-ivory-100"
+          className="min-h-11 rounded-lg px-2 text-sm font-medium text-ink-soft hover:bg-canvas"
         >
           Cancelar alteração
         </button>

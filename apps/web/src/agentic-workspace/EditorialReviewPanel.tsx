@@ -339,7 +339,7 @@ export function EditorialReviewPanel({
             close();
           }}
           onClose={() => setOpen(false)}
-          className="m-auto max-h-[85dvh] w-[calc(100%-2rem)] max-w-2xl overflow-y-auto rounded-2xl border border-champagne-border bg-white p-5 text-stone-900 shadow-xl backdrop:bg-stone-900/30 sm:p-6"
+          className="m-auto max-h-[85dvh] w-[calc(100%-2rem)] max-w-2xl overflow-y-auto rounded-2xl border border-line bg-white p-5 text-ink shadow-xl backdrop:bg-ink/30 sm:p-6"
         >
           <div className="flex items-center justify-between gap-3">
             <h3 id={title} className="font-editorial text-xl">
@@ -349,7 +349,7 @@ export function EditorialReviewPanel({
               Fechar
             </button>
           </div>
-          <p className="my-3 text-sm text-stone-600">
+          <p className="my-3 text-sm text-muted">
             Decida sobre cada sugestão. Concordar registra sua avaliação editorial; não altera a minuta nem aprova seu
             conteúdo jurídico.
           </p>
@@ -385,7 +385,7 @@ export function EditorialReviewPanel({
               >
                 Gerar proposta editorial
               </button>
-              <span className="block text-xs text-stone-600">
+              <span className="block text-xs text-muted">
                 A proposta será apresentada para revisão; gerar não aplica alterações.
               </span>
             </span>
@@ -404,7 +404,7 @@ export function EditorialReviewPanel({
               }}
             />
           </label>
-          <p className="text-xs text-stone-600">
+          <p className="text-xs text-muted">
             Carregue uma proposta para conferência. A origem de um arquivo importado não é autenticada.
           </p>
           {busy && (
@@ -460,18 +460,18 @@ export function EditorialReviewPanel({
           {review && (
             <>
               {review.application && (
-                <div className="my-4 space-y-2 break-words rounded-xl border border-champagne-border p-4 text-sm">
+                <div className="my-4 space-y-2 break-words rounded-xl border border-line p-4 text-sm">
                   <p className="font-semibold">Nova versão criada: {review.application.versionNumber}</p>
                   <p className="break-words">{review.application.reason}</p>
                   <p>
                     {review.application.itemIds.length} ajuste(s) aplicado(s). A versão original permanece no histórico.
                   </p>
-                  <p className="text-xs text-stone-600">
+                  <p className="text-xs text-muted">
                     {review.application.appliedBy} · {new Date(review.application.appliedAt).toLocaleString('pt-BR')}
                   </p>
                   <a
                     className="inline-block min-h-11 py-2 underline"
-                    href={`/app/rascunhos?${new URLSearchParams({ matterId, draftId, versionId: review.application.versionId })}`}
+                    href={`/app/trabalho?${new URLSearchParams({ matterId, draftId, versionId: review.application.versionId })}`}
                   >
                     Abrir versão criada
                   </a>
@@ -483,7 +483,7 @@ export function EditorialReviewPanel({
                 </p>
               )}
               <h4 className="mt-4 font-semibold">{review.context?.document.title ?? 'Histórico editorial'}</h4>
-              <div className="my-3 space-y-1 text-sm text-stone-700">
+              <div className="my-3 space-y-1 text-sm text-ink-soft">
                 <p>Ressalvas e pontos a conferir</p>
                 {review.context?.requirements
                   .filter((r) => !r.verified)
@@ -502,7 +502,7 @@ export function EditorialReviewPanel({
                   Esta proposta não contém mudanças. Isso não significa aprovação da minuta.
                 </p>
               )}
-              <div className="divide-y divide-champagne-border">
+              <div className="divide-y divide-line">
                 {items.map((item, i) => {
                   const form = Object.hasOwn(forms, item.id) ? forms[item.id] : { action: '' as const, reason: '' };
                   const previous = review.history
@@ -518,24 +518,24 @@ export function EditorialReviewPanel({
                       <legend className="font-medium">
                         {item.substantive ? 'Sugestão substantiva' : 'Ajuste editorial'} {i + 1}
                       </legend>
-                      <p className="text-xs text-stone-600">
+                      <p className="text-xs text-muted">
                         Seção: {review.context?.document.sections[item.sectionIndex]?.title}
                       </p>
                       <p className="text-sm font-medium">Original</p>
-                      <blockquote className="break-words whitespace-pre-wrap border-l-2 border-stone-300 pl-3 text-sm">
+                      <blockquote className="break-words whitespace-pre-wrap border-l-2 border-line-muted pl-3 text-sm">
                         {item.before}
                       </blockquote>
                       {!item.substantive && (
                         <>
                           <p className="text-sm font-medium">Sugestão</p>
-                          <blockquote className="break-words whitespace-pre-wrap border-l-2 border-cognac-300 pl-3 text-sm">
+                          <blockquote className="break-words whitespace-pre-wrap border-l-2 border-accent-line pl-3 text-sm">
                             {item.after}
                           </blockquote>
                         </>
                       )}
                       <p className="break-words text-sm">{item.reason}</p>
                       {item.substantive && (
-                        <p className="text-sm text-stone-600">
+                        <p className="text-sm text-muted">
                           Exige análise própria; não contém alteração pronta para aplicar.
                         </p>
                       )}
@@ -547,7 +547,7 @@ export function EditorialReviewPanel({
                         {item.sourceIds.map((id) => (
                           <blockquote
                             key={id}
-                            className="my-2 break-words whitespace-pre-wrap border-l-2 border-stone-300 pl-3"
+                            className="my-2 break-words whitespace-pre-wrap border-l-2 border-line-muted pl-3"
                           >
                             {review.context?.sources.find((s) => s.id === id)?.text}
                           </blockquote>
@@ -561,7 +561,7 @@ export function EditorialReviewPanel({
                       <label className="block text-sm">
                         Decisão {i + 1}
                         <select
-                          className="mt-1 w-full rounded border border-stone-300 p-2"
+                          className="mt-1 w-full rounded border border-line-muted p-2"
                           value={form.action}
                           onChange={(e) =>
                             setForms((old) => ({
@@ -581,7 +581,7 @@ export function EditorialReviewPanel({
                       <label className="block text-sm">
                         Fundamento {i + 1}
                         <textarea
-                          className="mt-1 w-full rounded border border-stone-300 p-2"
+                          className="mt-1 w-full rounded border border-line-muted p-2"
                           rows={2}
                           maxLength={1000}
                           value={form.reason}
@@ -616,7 +616,7 @@ export function EditorialReviewPanel({
                 </summary>
                 {!review.history.length && <p>Nenhuma decisão editorial salva.</p>}
                 {review.history.map((e) => (
-                  <div key={e.commandId} className="my-3 space-y-1 break-words border-b border-champagne-border pb-3">
+                  <div key={e.commandId} className="my-3 space-y-1 break-words border-b border-line pb-3">
                     <p>
                       {editorialActionLabels[e.decision.action]} — {e.decision.reason}
                     </p>
@@ -628,7 +628,7 @@ export function EditorialReviewPanel({
                         )?.before
                       }
                     </p>
-                    <p className="text-xs text-stone-600">
+                    <p className="text-xs text-muted">
                       {e.decidedBy} · {new Date(e.decidedAt).toLocaleString('pt-BR')}
                       {e.contextHash !== review.contextHash ? ' · Contexto anterior' : ''}
                     </p>

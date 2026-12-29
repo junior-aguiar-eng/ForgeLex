@@ -16,8 +16,8 @@ export class ScreenLoadBoundary extends React.Component<
     return (
       <section className="page-container py-16">
         <div role="alert" className="surface max-w-2xl space-y-4 p-6">
-          <h1 className="font-editorial text-2xl font-bold text-stone-900">Não foi possível abrir esta página</h1>
-          <p className="text-sm text-stone-600">
+          <h1 className="font-editorial text-2xl font-bold text-ink">Não foi possível abrir esta página</h1>
+          <p className="text-sm text-muted">
             Isso pode acontecer após uma atualização ou uma falha de conexão. Verifique sua conexão e atualize a página
             para tentar novamente.
           </p>

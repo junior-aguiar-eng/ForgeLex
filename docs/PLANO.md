@@ -172,8 +172,8 @@ A etapa 05 foi encerrada sem adoção do perfil. As etapas 13–15 já foram pub
 
 ### 03 · Limpeza do tema clássico (V7) `[nuvem]`
 
-- **Status:** pendente. A janela original de 28/11 a 12/12 às 01:34 UTC transcorreu. Conferir o incidente
-  de 01/12 e comprovar duas semanas sem reversão antes de solicitar a decisão de Boni.
+- **Status:** concluída localmente em 29/12/2026 (`frente/v-limpeza-classico`, autorizada por Boni após quase um
+  mês contínuo de tema gelo em produção desde 01/12 às 23h50 UTC). Aguarda PR, CI verde e conferência visual `[local]`.
 - **Origem:** seção 7, V7.
 - **Objetivo:** remover o tema `classico`, a flag e as telas que só ele alcança (inclusive `MatterWorkspaceScreen`).
 - **Escopo:** migrar `ivory`, `cognac`, `champagne` e `stone` para nomes semânticos; regra que impeça cor literal nova.
@@ -1053,9 +1053,9 @@ afirmação do site corresponde a uma função publicada; título aprovado por B
 
 Depois de ao menos duas semanas de V6 sem reversão.
 
-- [ ] Migrar classes `ivory`, `cognac`, `champagne` e `stone` para nomes semânticos, por tela, com screenshots iguais.
-- [ ] Remover o tema `classico`, a flag e os tons legados do `tailwind.config.js`.
-- [ ] Teste ou regra de lint que impeça cor literal nova em componentes.
+- [x] Migrar classes `ivory`, `cognac`, `champagne` e `stone` para nomes semânticos (902 ocorrências em 63 arquivos; 0 pares abaixo de 4,5:1 em `theme-contrast.mjs`).
+- [x] Remover o tema `classico`, a flag `VITE_FORGELEX_THEME`, as telas exclusivas do clássico (`MatterWorkspaceScreen`, `LandingScreen`, `Header`, `Sidebar`, `case-ai/*`) e os tons legados de `tailwind.config.js` e `src/index.css`.
+- [x] Teste em `apps/web/src/theme-tokens.test.ts` que impede cor literal nova (`#hex`, `rgb()`, `hsl()`) e tokens legados em componentes.
 
 ## 8. Frente D — mudança de domínio
 

@@ -88,7 +88,7 @@ export function ClosedPilotPanel({
   return (
     <section
       aria-label="Piloto fechado e consumo"
-      className="rounded-2xl border border-stone-200 bg-white p-4 sm:p-6 space-y-4"
+      className="rounded-2xl border border-line-subtle bg-white p-4 sm:p-6 space-y-4"
     >
       <h2 className="font-editorial text-xl">Piloto fechado — exemplos sintéticos</h2>
       <p className="text-sm">

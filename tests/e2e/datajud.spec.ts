@@ -92,11 +92,10 @@ async function mockWorkspace(page: Page) {
   return state;
 }
 
-// No tema gelo (V2) a consulta dentro do app se chama Andamento processual, em outro caminho; o clássico não mudou.
-const ice = process.env.FORGELEX_E2E_THEME === 'gelo';
-const consultationLabel = ice ? 'Andamento processual' : 'Consulta processual gratuita';
-const consultationPath = ice ? /\/app\/andamento-processual$/ : /\/app\/consulta-processual$/;
-const consultationHeading = ice ? 'Andamento processual' : 'Consulta processual';
+// Tema único (V7): a consulta dentro do app se chama Andamento processual.
+const consultationLabel = 'Andamento processual';
+const consultationPath = /\/app\/andamento-processual$/;
+const consultationHeading = 'Andamento processual';
 const consultationTitle = `ForgeLex · ${consultationHeading}`;
 
 test('consulta interna mantém sessão, menu e navegação; acesso direto e recarga conservam o workspace', async ({

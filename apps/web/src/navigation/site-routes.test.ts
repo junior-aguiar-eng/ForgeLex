@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { resolveSiteRoute, safeWorkspaceDestination } from './site-routes';
 
 describe('rotas públicas e protegidas', () => {
-  it.each(['/app/casos', '/app/rascunhos', '/app/revisao', '/casos', '/rascunhos', '/revisao'])(
-    'oculta %s e seu next inclusive com barra final',
+  it.each(['/app/rascunhos', '/app/revisao', '/rascunhos', '/revisao'])(
+    'oculta %s e seu next inclusive com barra final quando casos estão desligados',
     (path) => {
       for (const suffix of ['', '/']) {
         expect(resolveSiteRoute(path + suffix, false)).toEqual({ kind: 'workspace', tab: 'connections' });
@@ -14,11 +14,27 @@ describe('rotas públicas e protegidas', () => {
       }
     },
   );
+
+  it.each(['/app/casos', '/casos'])(
+    'redireciona %s para a Mesa ou Conectar IA (V7: sem tela avulsa de casos)',
+    (path) => {
+      for (const suffix of ['', '/']) {
+        expect(resolveSiteRoute(path + suffix, false)).toEqual({ kind: 'workspace', tab: 'connections' });
+        expect(resolveSiteRoute(path + suffix, true, true)).toEqual({ kind: 'workspace', tab: 'work' });
+        expect(safeWorkspaceDestination(path + suffix + '?matterId=private#document', false)).toBe('/app/conectar');
+        expect(safeWorkspaceDestination(path + suffix + '?matterId=private#document', true, true)).toBe(
+          '/app/trabalho',
+        );
+      }
+    },
+  );
+
   it('preserva parâmetros e hash de conta no next', () => {
     expect(safeWorkspaceDestination('/app/conta?billing_purchase=p1&status=approved#receipt', false)).toBe(
       '/app/conta?billing_purchase=p1&status=approved#receipt',
     );
   });
+
   it.each([
     ['/', { kind: 'public', page: 'home' }],
     ['/produto', { kind: 'public', page: 'product' }],
@@ -36,7 +52,7 @@ describe('rotas públicas e protegidas', () => {
   });
 
   it('aceita apenas destinos internos conhecidos após o login', () => {
-    expect(safeWorkspaceDestination('/app/casos?secao=provas', true)).toBe('/app/casos?secao=provas');
+    expect(safeWorkspaceDestination('/app/trabalho?matterId=1', true, true)).toBe('/app/trabalho?matterId=1');
     expect(safeWorkspaceDestination('/pesquisa')).toBe('/pesquisa');
     expect(safeWorkspaceDestination('/app/consulta-processual')).toBe('/app/consulta-processual');
     expect(safeWorkspaceDestination('https://example.com')).toBe('/app');

@@ -69,16 +69,7 @@ const publicRoutes = [
   '/entrar',
   '/cadastro',
 ];
-const workspaceRoutes = [
-  '/app',
-  '/pesquisa',
-  '/casos',
-  '/rascunhos',
-  '/revisao',
-  '/conta',
-  '/conectar',
-  '/conta/seguranca',
-];
+const workspaceRoutes = ['/app/trabalho', '/conta', '/conta/atividade', '/conectar', '/conta/seguranca'];
 
 for (const width of [1366, 320]) {
   test.describe(`WCAG 2.1 AA em ${width}px`, () => {
@@ -98,7 +89,7 @@ for (const width of [1366, 320]) {
         await page.getByLabel('E-mail', { exact: true }).fill('fase7@forgelex.test');
         await page.getByRole('textbox', { name: 'Senha', exact: true }).fill('senha-controlada-fase-7');
         await page.getByRole('button', { name: 'Entrar', exact: true }).click();
-        await page.waitForURL('**/app');
+        await page.waitForURL(/\/app(\/trabalho)?$/);
         await page.goto(path);
         if (path === '/rascunhos') {
           await expect(page).toHaveURL(/\/app\/trabalho(?:\?|$)/);
@@ -117,7 +108,7 @@ for (const width of [1366, 320]) {
       await page.getByLabel('E-mail', { exact: true }).fill('fase7@forgelex.test');
       await page.getByRole('textbox', { name: 'Senha', exact: true }).fill('senha-controlada-fase-7');
       await page.getByRole('button', { name: 'Entrar', exact: true }).click();
-      await page.waitForURL('**/app');
+      await page.waitForURL(/\/app(\/trabalho)?$/);
       // A peça aberta ao lado da conversa, com título e seções (a Mesa é a única tela de peça; /rascunhos já é auditada acima).
       await page.goto('/app/trabalho');
       await page.getByRole('button', { name: 'Nova peça', exact: true }).click();
@@ -125,32 +116,6 @@ for (const width of [1366, 320]) {
       await expect(desk.getByLabel('Título da peça')).toBeVisible();
       await expect(desk.getByLabel('Texto da seção 1', { exact: true })).toBeVisible();
       await audit(page, testInfo);
-    });
-    test('revisão modal mantém foco, nome e saída por Escape', async ({ page }, testInfo) => {
-      await page.goto('/entrar');
-      await page.getByLabel('E-mail', { exact: true }).fill('fase7@forgelex.test');
-      await page.getByRole('textbox', { name: 'Senha', exact: true }).fill('senha-controlada-fase-7');
-      await page.getByRole('button', { name: 'Entrar', exact: true }).click();
-      await page.waitForURL('**/app');
-      await page.goto('/revisao');
-      const trigger = page.getByRole('button', { name: 'Revisar item', exact: true });
-      await trigger.focus();
-      await page.keyboard.press('Enter');
-      const dialog = page.getByRole('dialog', { name: 'Memo prescricional', exact: true });
-      await expect(dialog).toBeVisible();
-      expect(await dialog.evaluate((element) => element.contains(document.activeElement))).toBe(true);
-      for (let index = 0; index < 6; index += 1) {
-        await page.keyboard.press('Tab');
-        expect(await dialog.evaluate((element) => element.contains(document.activeElement))).toBe(true);
-      }
-      for (let index = 0; index < 6; index += 1) {
-        await page.keyboard.press('Shift+Tab');
-        expect(await dialog.evaluate((element) => element.contains(document.activeElement))).toBe(true);
-      }
-      await audit(page, testInfo);
-      await page.keyboard.press('Escape');
-      await expect(dialog).toHaveCount(0);
-      await expect(trigger).toBeFocused();
     });
   });
 }
