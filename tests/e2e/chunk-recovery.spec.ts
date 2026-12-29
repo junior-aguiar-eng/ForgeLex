@@ -21,24 +21,21 @@ test('a navegação de uma aba antiga conserva o shell e permite abrir outra tel
   );
   await page
     .getByRole('navigation', { name: 'Navegação principal' })
-    .getByRole('button', { name: 'Pesquisa', exact: true })
+    .getByRole('button', { name: 'Jurisprudência', exact: true })
     .click();
   await expect(page.getByRole('button', { name: 'Atualizar página' })).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Navegação principal' })).toBeVisible();
-  await page
-    .getByRole('navigation', { name: 'Navegação principal' })
-    .getByRole('button', { name: 'Conectar IA', exact: true })
-    .click();
+  await page.locator('#forgelex-sidebar').getByRole('button', { name: 'Conectar IA', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Atualizar página' })).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Conectar o ForgeLex ao ChatGPT ou Claude' })).toBeVisible();
   await page.unroute('**/assets/ResearchDeskScreen-*.js');
   await page
     .getByRole('navigation', { name: 'Navegação principal' })
-    .getByRole('button', { name: 'Pesquisa', exact: true })
+    .getByRole('button', { name: 'Jurisprudência', exact: true })
     .click();
   // React.lazy caches the rejected import; a fresh document recovers it.
   await page.getByRole('button', { name: 'Atualizar página' }).click();
-  await expect(page.getByRole('heading', { name: 'Pesquisa com trilha de proveniência' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Jurisprudência', exact: true })).toBeVisible();
   await expect(page).toHaveURL(/\/app\/pesquisa$/);
 });
 

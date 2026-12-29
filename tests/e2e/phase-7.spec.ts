@@ -19,7 +19,7 @@ test('Fase 7: login, pesquisa, verificação, billing e revisão operam com fixt
   await expect(page.getByText('Operação Fase 7')).toBeVisible();
   await expect(page.locator('select').first().locator('option')).toHaveText(['STJ']);
 
-  await page.getByRole('button', { name: 'Pesquisa', exact: true }).click();
+  await page.getByRole('button', { name: 'Jurisprudência', exact: true }).click();
   const courts = page.locator('select').first();
   await expect(courts.locator('option')).toHaveCount(1);
   await expect(courts.locator('option')).toHaveText(['STJ']);

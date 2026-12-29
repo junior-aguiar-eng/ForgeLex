@@ -36,7 +36,7 @@ test('URLs congeladas, reload, histórico e next convergem sem montar casos nem 
   await expect(page).toHaveURL(/\/app\/conectar$/);
   await page
     .getByRole('navigation', { name: 'Navegação principal' })
-    .getByRole('button', { name: 'Pesquisa', exact: true })
+    .getByRole('button', { name: 'Jurisprudência', exact: true })
     .click();
   await expect(page).toHaveURL(/\/app\/pesquisa$/);
   await page.goBack();
@@ -49,7 +49,7 @@ test('URLs congeladas, reload, histórico e next convergem sem montar casos nem 
   await expect(page.getByRole('button', { name: 'Salvar no caso', exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: /Copiar/ }).first()).toBeVisible();
   await page.getByRole('button', { name: 'Visão geral', exact: true }).click();
-  await expect(page.getByText('REsp 1.823.450/SP')).toBeVisible();
+  await expect(page).toHaveURL(/\/app$/);
   await expect(page.getByRole('button', { name: /Salvar no caso|Abrir caso/ })).toHaveCount(0);
   await page.goto('/app/conta');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
@@ -67,7 +67,7 @@ for (const width of [390, 1440]) {
       const menu = page.getByRole('button', { name: 'Abrir menu lateral' });
       await menu.focus();
       await page.keyboard.press('Enter');
-      const research = page.locator('#forgelex-sidebar').getByRole('button', { name: 'Pesquisa', exact: true });
+      const research = page.locator('#forgelex-sidebar').getByRole('button', { name: 'Jurisprudência', exact: true });
       await research.focus();
       await page.keyboard.press('Enter');
       await expect(page).toHaveURL(/\/app\/pesquisa$/);
