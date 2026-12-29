@@ -119,8 +119,9 @@ trabalhador ativo nem liberação pendente. Nenhuma conciliação repetida.
 - **Estudo separado de 16/12 (pendente de decisão):** a auditoria arquitetural comercial e a proposta D0–D5 para
   autos extensos foram preservadas em
   [2026-12-16-auditoria-comercial-e-autos-extensos.md](docs/architecture/2026-12-16-auditoria-comercial-e-autos-extensos.md).
-- **Dependências / segurança:** em 29/12/2026 o GitHub reportou 2 vulnerabilidades no `main` (1 moderada, 1 baixa)
-  no Dependabot; inspecionar e tratar antes da próxima publicação se aplicável.
+- **Dependências / segurança:** os 2 alertas reportados pelo Dependabot em 29/12/2026 (`postcss-selector-parser`
+  `GHSA-67xj-gfww-g738` e `hono` `GHSA-fchq-xxfc-3c5m`) foram corrigidos em `pnpm-workspace.yaml` (`7.2.1` e
+  `4.13.28`) na PR #245.
 - Verificar o risco de pausa do Supabase. A janela mínima de 12/12 para retirar o clássico passou; confirmar
   eventuais reversões antes de considerar atendido o critério da etapa 03.
 - Mudança de domínio, M4/M5 e Ratione seguem como decisões posteriores. As obrigações fiscais permanecem na
