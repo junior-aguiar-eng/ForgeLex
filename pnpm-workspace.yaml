@@ -10,7 +10,8 @@ overrides:
   '@hono/node-server@2.1.1': 2.1.6
   '@modelcontextprotocol/sdk@1.30.0': 1.32.0
   '@modelcontextprotocol/client@2.0.0': 2.3.0
-  hono@4.13.8: 4.13.16
+  # 29/12/2026: 4.13.28 fixes GHSA-fchq-xxfc-3c5m.
+  hono@4.13.8: 4.13.28
   zod@4.6.5: 4.6.7
   vitest@4.1.12>vite: 7.3.8
   ip-address@10.7.1: 10.7.4
@@ -19,7 +20,8 @@ overrides:
   'fast-uri@>=3.0.0 <3.1.9': 3.1.9
   'fast-uri@>=4.0.0 <4.2.3': 4.2.3
   source-map-js@1.2.1: 1.2.2
-  postcss-selector-parser@6.1.4: 7.1.6
+  # 29/12/2026: 7.2.1 fixes GHSA-67xj-gfww-g738.
+  postcss-selector-parser@6.1.4: 7.2.1
   # @fastify/static 10.x still asks for glob 13, which carries GHSA-3g3m-2fjr-6pw4 and, through minimatch 10,
   # GHSA-g3hv-75wg-m249. glob 14.0.3 depends on the patched minimatch 11.
   # 01/12/2026: glob 14.0.6 fixes GHSA-qxr8-q827-836c.

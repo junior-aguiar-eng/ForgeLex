@@ -4,14 +4,45 @@
 
 ## Estado publicado atual
 
-**Último recibo localizado em 16/12/2026** — publicação de 05/12 às 00:25 UTC, SHA `b6474ee`.
-O recibo comprova a publicação naquela data. A revisão em tráfego hoje requer consulta ao ambiente.
+**Último recibo registrado — 16/12/2026 às 23h25 UTC (PR #243, SHA `80de4a5`).**
+Boni autorizou commit, PR, integração e publicação do clipe único após os testes e a CI verde. A
+[#243](https://github.com/junior-aguiar-eng/ForgeLex/pull/243) foi integrada em `80de4a5`, com os sete checks
+aprovados na PR e na [main](https://github.com/junior-aguiar-eng/ForgeLex/actions/runs/49928024742). O
+[recibo](docs/operations/deploy-receipts/2026-12-16-2325Z-80de4a5-publicado.md) registra a troca de
+`61167a6-2400dc8a` para `80de4a5-bbe28305` com 100% de tráfego nos dois serviços (`forgelex-api-prod` e
+`forgelex-closure-hml-private`), tema gelo, Mesa jurídica 21.2.6, marca oficial e fichas ligadas.
 
-| Referência | O que se sabe |
-| --- | --- |
-| Produção registrada | #237 corrigiu o tamanho da pesquisa. As fichas estavam ligadas. |
-| Código na main | `1cb9063` em 07/12 inclui #238 (`a8ab660`). O limite por chamada passou de 30 para 90 s. O redator passou de 2.048 para 4.096 tokens. Sem recibo localizado da política v3. |
-| Consulta pública de 16/12 | Site, `/app` com HTML, `/health` e `/readyz` responderam 200. O tema público era gelo. Login, conta, modelo real e cobrança não foram testados. |
+Site, Mesa com HTML, saúde e prontidão responderam 200. O módulo público contém o controle de materiais unificado.
+Tema gelo e arquivos oficiais da marca conferidos. Fluxo de anexo testado com dados sintéticos localmente. Nenhum
+pedido pago, cancelamento ou migração.
+
+**Código em `main` hoje (`e5db78b`, 26/12/2026):** inclui a
+[PR #244](https://github.com/junior-aguiar-eng/ForgeLex/pull/244) (recuperação de conversas após
+`TURN_LIMIT_EXCEEDED` e conferência/seleção de páginas em PDFs extensos), ainda **sem recibo de publicação**
+registrado. A confirmação da revisão em tráfego hoje requer consulta ao Cloud Run.
+
+### Publicação anterior — 16/12/2026 às 22h43 UTC: PR #242, SHA `61167a6` (Mesa jurídica 21.2.6)
+
+[PR #242](https://github.com/junior-aguiar-eng/ForgeLex/pull/242),
+[CI aprovada](https://github.com/junior-aguiar-eng/ForgeLex/actions/runs/49911316487). Boni autorizou a publicação
+com tema gelo, Mesa jurídica 21.2.6 e marca oficial. A origem conferida nos dois serviços era `3b9d9bd-ba0812db`,
+já na política v3.
+
+- Backup sob demanda bem-sucedido às 17h07 UTC. Diário conferido por ID: 58 migrações aplicadas, nenhuma faltante ou
+  desconhecida. Nenhuma migração executada. Simulação sem impedimentos e 68 testes do roteiro aprovados.
+- [Preparação sem tráfego](docs/operations/deploy-receipts/2026-12-16-2239Z-61167a6-sem-trafego.md) e
+  [publicação às 22h43 UTC](docs/operations/deploy-receipts/2026-12-16-2243Z-61167a6-publicado.md) com o mesmo build.
+  API e encerramento receberam 100% em `61167a6-2400dc8a`. Somente imagem e SHA mudaram nas revisões.
+- Site, `/app/trabalho` com HTML, `/health` e `/readyz` responderam 200. Marca, símbolo e favicon coincidiram
+  byte a byte com a #242. Aba autenticada recarregou na nova Mesa; Recentes, Lixeira e conector conferidos em leitura.
+- Conferências em transação somente leitura às 22h33, 22h39 e 22h43 UTC: contagens e resumos idênticos para 19
+  conversas, 64 contextos, 17 execuções, 93 mensagens, 69 eventos, 16 recibos comerciais, 69 chamadas, 282 lançamentos
+  e 246 eventos de uso. Nenhuma execução ativa, reserva ou liberação pendente; todas as chamadas liquidadas.
+
+**Histórico v1.** As duas perguntas de 05/11 pertencem ao mesmo titular ativo, com reservas de R$ 5,00 liberadas
+integralmente naquele dia e execuções em `WAITING_USER` sem trabalhador ou admissão pendente. A publicação manteve
+a política v3 e o leitor v2/v3 da origem; as conversas v1 seguem fora de Recentes e da Lixeira. Não reclassificar a
+autorização para retomá-las.
 
 ### Evidência da publicação de 05/12
 
@@ -31,67 +62,70 @@ execuções novas.
 
 ## Pendências prioritárias da retomada
 
-A ordem e os critérios de aceite estão no [plano](docs/PLANO.md#índice-de-etapas-abertas). Os três achados
-locais abaixo foram reproduzidos em dados sintéticos na versão de 07/12. Nenhum comprova perda de dados em produção.
+A ordem e os critérios de aceite estão no [plano](docs/PLANO.md#índice-de-etapas-abertas).
 
 <a id="historico-v2"></a>
 
 ### Histórico comercial · etapa 17
 
-**Corrigido localmente em 16/12, sem publicação.** [Testes da etapa 17](docs/architecture/2026-11-10-mesa-guiada-execucao.md#etapa-17). Antes da correção, em uma conversa cancelada, trocar apenas a versão da autorização para v2
-reduziu a lista de Recentes de um item para zero na v3. O detalhe manteve HTTP 200. O filtro em
-[execution-routes.ts](apps/api/src/agentic-workspace/execution-routes.ts#L492) agora usa
+**Publicado na #241 e mantido nas #242 e #243.** [Testes da etapa 17](docs/architecture/2026-11-10-mesa-guiada-execucao.md#etapa-17).
+O filtro em [execution-routes.ts](apps/api/src/agentic-workspace/execution-routes.ts#L492) usa
 [canReadHistory](apps/api/src/agentic-workspace/commercial-runtime.ts#L115) para o histórico e preserva a política
-vigente para os comandos de execução. Antes de publicar ou reverter, [concluir trabalhos na política de origem](docs/operations/agentic-workspace/commercial-execution.md#troca-de-política-comercial-e-reversão).
+vigente para comandos de execução. Antes de trocar ou reverter política,
+[concluir trabalhos na política de origem](docs/operations/agentic-workspace/commercial-execution.md#troca-de-política-comercial-e-reversão).
 
 <a id="simulacao"></a>
 
 ### Simulação de consumo · etapa 18
 
-**Corrigida localmente em 16/12, sem publicação.** O [comando](scripts/reconcile-commercial-call.mjs) antes
-emitia prévia para 2.000 tokens de saída com limite de 1.000. Agora ambos os modos recusam o excesso.
-A [validação em SQLite e PostgreSQL](docs/architecture/2026-11-10-mesa-guiada-execucao.md#etapa-18) usou
-dados sintéticos. O incidente de 05/12 continua separado e requer evidência do provedor.
+**Correção integrada na #241.** O [comando](scripts/reconcile-commercial-call.mjs) recusa excesso de tokens nos
+modos de prévia e aplicação. A [validação em SQLite e PostgreSQL](docs/architecture/2026-11-10-mesa-guiada-execucao.md#etapa-18)
+usou dados sintéticos. A consulta da etapa 20 confirmou a liquidação anterior.
 
 <a id="exclusao"></a>
 
 ### Exclusão e retenção · etapa 19
 
-**Corrigida localmente em 16/12.** A exclusão recusava uma conversa mesmo após liquidar a última chamada.
-A [verificação compartilhada](packages/persistence/src/repositories/agentic-purge.ts) agora reconhece trabalhos
-já conciliados e detecta resíduos pelos identificadores das execuções durante a transação. A restauração
-também respeita retenções vigentes. [Testes e limites](docs/architecture/2026-11-10-mesa-guiada-execucao.md#etapa-19).
+**Correção integrada na #241 e publicada.** A [verificação compartilhada](packages/persistence/src/repositories/agentic-purge.ts)
+reconhece trabalhos já conciliados e detecta resíduos pelos identificadores das execuções durante a transação. A
+restauração também respeita retenções vigentes. [Testes e limites](docs/architecture/2026-11-10-mesa-guiada-execucao.md#etapa-19).
 
-Ainda faltam a publicação e a comprovação com diário real. A recuperação depende do próximo início do serviço
-e o diário não é compactado. Órfãos antigos cujo vínculo já se perdeu continuam fora dessa verificação.
-A migração 0044 consta no recibo de 01/12. O incidente real de 05/12 continua sem inspeção nesta etapa.
+Ainda falta a comprovação com diário real. A recuperação depende do próximo início do serviço e o diário não é
+compactado. Órfãos antigos cujo vínculo já se perdeu continuam fora dessa verificação. A migração 0044 consta no
+recibo de 01/12.
 
 <a id="incidente-consumo"></a>
 
 ### Incidente de consumo de 05/12 · etapa 20
 
-**Última informação de 07/12.** A chamada do redator da execução `c279c1ab` ficou `UNCERTAIN`. Enquanto esse
-estado persistir, a conta recusa novos trabalhos. Conferir a lista atual e o registro de uso do provedor.
-O corte local não comprova ausência de envio. [Procedimento e limites da simulação](docs/operations/agentic-workspace/commercial-execution.md#conciliação-de-chamada-incerta).
+**Conferido em produção em 16/12, somente leitura.** As dez chamadas de `c279c1ab` estão `SETTLED`. Uma delas já
+registrava conciliação em 05/12 às 02h44 UTC. A execução e o recibo ficaram em `FAILED`, com R$ 11,50 liberados e
+cobrança zero. Os quatro trabalhos com marcador `RECONCILIATION` têm execução e recibo em `FAILED`, sem
+trabalhador ativo nem liberação pendente. Nenhuma conciliação repetida.
 
 ### Operação e validação · etapas 21–24
 
-- Publicação da [Mesa 21.2.6 e marca oficial](docs/PROGRESSO.md) autorizada. A simulação de 16/12
-  parou na consulta do Cloud Run por falta de conta ativa no `gcloud`. Conferir a etapa 20 e repetir
-  a simulação após a integração, sem pular a CI. Registrar o novo recibo apenas após a publicação.
-
-- Conferir homologação, reversão entre imagens, uso autenticado da Mesa e da lixeira e leitor de tela real.
-  A [preparação da etapa 21](docs/architecture/2026-11-10-mesa-guiada-execucao.md#etapa-21) identificou a região
-  sem nome nos avisos de anexos e corrigiu o rótulo localmente. A medição estática ainda lista seis pares
-  do gelo abaixo de 4,5 para 1. Conferir os usos efetivos antes de alterar as cores.
-  Após a primeira exclusão de conversa, não voltar a uma revisão anterior a `f3da757`. Verificar trabalhos v17
-  antes de qualquer reversão para versão sem suporte às fichas.
-- Acompanhar a CI da etapa 07 e a ocorrência isolada de `datajud.spec.ts:138` em 04/12, que passou na repetição.
-  Confirmar a situação do contêiner de teste no computador de origem antes de qualquer limpeza.
-- Verificar o risco de pausa do Supabase. A janela mínima de 12/12 para retirar o clássico passou. Confirmar
-  eventuais reversões, inclusive o incidente de 01/12, antes de considerar atendido o critério da etapa 03.
-- Avaliar a peça completa, a qualidade das fontes e o custo com as fichas. A mudança de domínio, M4/M5 e Ratione
-  seguem como decisões posteriores. As obrigações fiscais permanecem na [seção própria](#pendências-humanas-e-externas).
+- [Publicação da Mesa 21.2.6 (#242) e do clipe único (#243)](docs/PROGRESSO.md) concluída em 16/12. A #244
+  (`e5db78b`, integrada em 26/12) ainda aguarda publicação ou conferência da revisão em tráfego. Não houve teste de
+  cobrança nem de modelo real.
+- Ainda faltam a validação com leitor de tela real e o ensaio de reversão entre imagens. A
+  [preparação da etapa 21](docs/architecture/2026-11-10-mesa-guiada-execucao.md#etapa-21) identificou a região sem
+  nome nos avisos de anexos e corrigiu o rótulo localmente. A medição estática ainda lista seis pares do gelo abaixo
+  de 4,5 para 1; conferir os usos efetivos antes de alterar as cores. Após a primeira exclusão de conversa, não
+  voltar a uma revisão anterior a `f3da757`. Verificar trabalhos v17 antes de qualquer reversão para versão sem
+  suporte às fichas.
+- **Etapa 22 (prioridade real seguinte):** executar o cenário 1 real (peça completa com provedor real, fichas ativas,
+  fontes, exportação e recibo) e, se aprovado, a bateria dos dez cenários antes de decidir a direção na etapa 23.
+- **Estudo separado de 16/12 (pendente de decisão):** a auditoria arquitetural comercial e a proposta D0–D5 para
+  autos extensos foram preservadas em
+  [2026-12-16-auditoria-comercial-e-autos-extensos.md](docs/architecture/2026-12-16-auditoria-comercial-e-autos-extensos.md).
+- **Dependências / segurança:** os 2 alertas reportados pelo Dependabot em 29/12/2026 (`postcss-selector-parser`
+  `GHSA-67xj-gfww-g738` e `hono` `GHSA-fchq-xxfc-3c5m`) foram corrigidos em `pnpm-workspace.yaml` (`7.2.1` e
+  `4.13.28`) na PR #245.
+- Verificar o risco de pausa do Supabase. A janela mínima de 12/12 para retirar o clássico passou; confirmar
+  eventuais reversões antes de considerar atendido o critério da etapa 03.
+- Mudança de domínio, M4/M5 e Ratione seguem como decisões posteriores. As obrigações fiscais permanecem na
+  [seção própria](#pendências-humanas-e-externas).
 
 ---
 

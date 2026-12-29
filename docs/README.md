@@ -10,6 +10,8 @@
 5. [Estrutura do caso](architecture/2026-11-19-estrutura-do-caso.md): desenho e estado das fatias E1 a E4.
 6. [Publicação e migrations em produção](../ops/gcp/production/README.md) e
    [recibos de publicação](operations/deploy-receipts/).
+7. [Auditoria comercial e autos extensos (16/12)](architecture/2026-12-16-auditoria-comercial-e-autos-extensos.md):
+   estudo arquitetural separado e proposta D0–D5 para processos extensos, pendente de decisão de Boni.
 
 [CONTINUIDADE.md](../CONTINUIDADE.md) é histórico por data. Prompts, adendos, relatórios, planos executados e as
 pendências anteriores a 16/11 estão em [historico/](historico/README.md); imagens de referência de interface em
