@@ -93,6 +93,31 @@ it('records safe HTTP diagnostics while retaining uncertain cost and refusing im
   expect(JSON.stringify(safeAgentFailure(caught))).not.toContain('private');
 });
 
+it('records structured Anthropic error type and message in trace logs on HTTP 400 without leaking raw text to caller', async () => {
+  const f = fixture();
+  f.transport.mockResolvedValueOnce(
+    new Response(
+      JSON.stringify({
+        type: 'error',
+        error: { type: 'invalid_request_error', message: 'tool_choice type tool is not supported' },
+      }),
+      { status: 400, headers: { 'request-id': 'req_synthetic400', 'content-type': 'application/json' } },
+    ),
+  );
+  await expect(f.runtime.fetchFor('execution')(ANTHROPIC_MESSAGES_URL, request())).rejects.toThrow(
+    'COMMERCIAL_HTTP_FAILED',
+  );
+  expect(f.recordCall).toHaveBeenCalledWith(
+    expect.objectContaining({
+      phase: 'RESPONSE',
+      httpStatus: 400,
+      requestId: 'req_synthetic400',
+      providerErrorType: 'invalid_request_error',
+      providerErrorMessage: 'tool_choice type tool is not supported',
+    }),
+  );
+});
+
 it('revalidates context and reserves a durable call before sending; settles exact wire usage including cache writes', async () => {
   const f = fixture();
   f.transport.mockResolvedValueOnce(

@@ -28,6 +28,8 @@ export interface CommercialCallRecord {
   upperBoundMicroUsd: number;
   httpStatus?: number;
   requestId?: string;
+  providerErrorType?: string;
+  providerErrorMessage?: string;
   responseId?: string;
   usage?: {
     inputTokens: number;
@@ -133,17 +135,32 @@ function createBudgetedAnthropicRuntime(
         );
       }
       if ((body.tools ?? []).length > 0) {
-        const baseChoice =
-          body.tool_choice && typeof body.tool_choice === 'object' ? { ...body.tool_choice } : { type: 'auto' };
-        body.tool_choice = { ...baseChoice, disable_parallel_tool_use: true };
+        // Claude Sonnet 5.6 rejects forced tool_choice ({ type: 'tool' | 'any' }) with HTTP 400.
+        body.tool_choice = { type: 'auto', disable_parallel_tool_use: true };
       }
       // One tool per round. Another lookup on the last round would leave no turn
-      // for task.submit. The normal schema and source checks still gate acceptance.
+      // for task.submit. Keep tool_choice='auto' (and tools unchanged for prompt caching) and
+      // append a final-turn directive to the last user message after its tool_result block.
       if (
         body.tools?.some((tool: { name: string }) => tool.name === 'forgelex_task_submit') &&
         countToolResults(body.messages) === CASE_TASK_POLICY.maxTurns - 1
       ) {
-        body.tool_choice = { type: 'tool', name: 'forgelex_task_submit', disable_parallel_tool_use: true };
+        const directive =
+          'Último turno disponível deste papel: não chame mais ferramentas de consulta; conclua agora chamando forgelex_task_submit.';
+        const lastMessage = body.messages[body.messages.length - 1];
+        if (lastMessage && lastMessage.role === 'user') {
+          if (Array.isArray(lastMessage.content)) {
+            body.messages = [
+              ...body.messages.slice(0, -1),
+              { ...lastMessage, content: [...lastMessage.content, { type: 'text', text: directive }] },
+            ];
+          } else if (typeof lastMessage.content === 'string') {
+            body.messages = [
+              ...body.messages.slice(0, -1),
+              { ...lastMessage, content: `${lastMessage.content}\n\n${directive}` },
+            ];
+          }
+        }
       }
 
       const serialized = JSON.stringify(body),
@@ -227,7 +244,32 @@ function createBudgetedAnthropicRuntime(
         httpStatus = response.status;
         const receivedId = response.headers.get('request-id') ?? response.headers.get('x-request-id');
         if (receivedId && /^req_[A-Za-z0-9_-]{1,120}$/.test(receivedId)) requestId = receivedId;
-        await record('RESPONSE');
+        let providerErrorType: string | undefined;
+        let providerErrorMessage: string | undefined;
+        if (!response.ok) {
+          try {
+            const parsedError = JSON.parse((await response.text()).slice(0, 2048)) as {
+              type?: unknown;
+              error?: { type?: unknown; message?: unknown };
+            };
+            if (
+              parsedError?.type === 'error' &&
+              typeof parsedError.error?.type === 'string' &&
+              /^[a-z0-9_]{1,64}$/.test(parsedError.error.type)
+            ) {
+              providerErrorType = parsedError.error.type;
+              if (typeof parsedError.error.message === 'string' && parsedError.error.message.trim()) {
+                providerErrorMessage = parsedError.error.message.trim().slice(0, 240);
+              }
+            }
+          } catch {
+            // Non-JSON error bodies are intentionally ignored to avoid logging untrusted payloads.
+          }
+        }
+        await record('RESPONSE', {
+          ...(providerErrorType ? { providerErrorType } : {}),
+          ...(providerErrorMessage ? { providerErrorMessage } : {}),
+        });
         if (!response.ok)
           throw Object.assign(new Error('COMMERCIAL_HTTP_FAILED'), {
             status: response.status,
