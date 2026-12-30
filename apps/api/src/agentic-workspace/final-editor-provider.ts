@@ -13,7 +13,8 @@ const digest = (value: unknown) => createHash('sha256').update(JSON.stringify(va
 /** A host must first provision a durable financial authorization for this exact command.
  * Never reuse the completed v8 execution or its reservation. No bootstrap activation here. */
 export function createFinalEditorAnthropicRuntime(options: {
-  apiKey: string;
+  apiKey?: string;
+  getAuthHeaders?: () => Promise<Record<string, string>>;
   executionId: string;
   owner: AgenticOwner;
   context: Awaited<ReturnType<FinalEditorService['load']>>;
@@ -35,7 +36,7 @@ export function createFinalEditorAnthropicRuntime(options: {
     return owner;
   };
   const fetchFor = createEditorialAnthropicTransport({
-    apiKey: options.apiKey,
+    ...(options.getAuthHeaders ? { getAuthHeaders: options.getAuthHeaders } : { apiKey: options.apiKey }),
     finance: options.finance,
     transport: options.transport,
     recordCall: options.recordCall,
@@ -45,7 +46,7 @@ export function createFinalEditorAnthropicRuntime(options: {
     createProvider(input) {
       if (digest(input.context) !== expected) throw new Error('EDITORIAL_CONTEXT_CHANGED');
       const provider = new AnthropicMessagesAgentProvider({
-        apiKey: options.apiKey,
+        ...(options.getAuthHeaders ? { getAuthHeaders: options.getAuthHeaders } : { apiKey: options.apiKey }),
         model: COMMERCIAL_MODEL,
         fetch: fetchFor(options.executionId),
       });

@@ -1,4 +1,5 @@
 import { structuredLog } from './observability.js';
+import { AnthropicWifAuthError } from './agentic-workspace/anthropic-auth.js';
 
 /**
  * Verificação leve da chave do provedor comercial (Anthropic), sem gastar crédito.
@@ -14,12 +15,13 @@ import { structuredLog } from './observability.js';
  * - O destino é fixo, como no provedor comercial.
  */
 export const PROVIDER_KEY_CHECK_URL = 'https://api.anthropic.com/v1/models?limit=1';
-export const PROVIDER_KEY_CHECK_ANTHROPIC_VERSION = '2023-06-01';
+export const PROVIDER_KEY_CHECK_ANTHROPIC_VERSION = '2026-10-21';
 
 export type ProviderKeyStatus = 'valid' | 'invalid' | 'unverifiable' | 'unreachable' | 'unknown';
 
 export interface ProviderKeyMonitorOptions {
-  apiKey: string;
+  apiKey?: string;
+  getAuthHeaders?: () => Promise<Record<string, string>>;
   fetchImpl?: typeof fetch;
   now?: () => number;
   /** Tempo mínimo entre duas consultas. */
@@ -30,6 +32,7 @@ export interface ProviderKeyMonitorOptions {
 
 export class ProviderKeyMonitor {
   private readonly apiKey: string;
+  private readonly getAuthHeaders?: () => Promise<Record<string, string>>;
   private readonly fetchImpl: typeof fetch;
   private readonly now: () => number;
   private readonly ttlMs: number;
@@ -39,7 +42,8 @@ export class ProviderKeyMonitor {
   private inFlight?: Promise<ProviderKeyStatus>;
 
   constructor(options: ProviderKeyMonitorOptions) {
-    this.apiKey = options.apiKey;
+    this.apiKey = options.apiKey ?? '';
+    this.getAuthHeaders = options.getAuthHeaders;
     this.fetchImpl = options.fetchImpl ?? fetch;
     this.now = options.now ?? Date.now;
     this.ttlMs = options.ttlMs ?? 10 * 60_000;
@@ -83,9 +87,10 @@ export class ProviderKeyMonitor {
     let next: ProviderKeyStatus;
     let httpStatus: number | undefined;
     try {
+      const authHeaders = this.getAuthHeaders ? await this.getAuthHeaders() : { 'x-api-key': this.apiKey };
       const response = await this.fetchImpl(PROVIDER_KEY_CHECK_URL, {
         method: 'GET',
-        headers: { 'x-api-key': this.apiKey, 'anthropic-version': PROVIDER_KEY_CHECK_ANTHROPIC_VERSION },
+        headers: { 'anthropic-version': PROVIDER_KEY_CHECK_ANTHROPIC_VERSION, ...authHeaders },
         signal: AbortSignal.timeout(this.timeoutMs),
       });
       httpStatus = response.status;
@@ -97,8 +102,13 @@ export class ProviderKeyMonitor {
             ? 'unverifiable'
             : 'unreachable';
       await response.body?.cancel().catch(() => undefined);
-    } catch {
-      next = 'unreachable';
+    } catch (error) {
+      if (error instanceof AnthropicWifAuthError && (error.status === 401 || error.status === 403)) {
+        httpStatus = error.status;
+        next = 'invalid';
+      } else {
+        next = 'unreachable';
+      }
     }
     this.checkedAt = this.now();
     this.status = next;

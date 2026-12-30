@@ -3,6 +3,7 @@ import { canSubscribeWebhook, isValidWebhookEventTypes, missingWebhookScopes } f
 import { registerAgenticWorkspace, type AgenticWorkspaceRuntimeOptions } from './agentic-workspace/execution-routes.js';
 import type { ClosedPilotDependencies } from './agentic-workspace/closed-pilot.js';
 import type { CommercialRuntimeDependencies } from './agentic-workspace/commercial-runtime.js';
+import { createAnthropicAuthProvider, resolveAnthropicWifConfig } from './agentic-workspace/anthropic-auth.js';
 import { randomUUID, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
 import Fastify, { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
@@ -1168,10 +1169,17 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   app.get('/health', async () => healthResponse());
 
   // A chave comercial inválida só gera log e alerta; nunca altera a prontidão (o site e o MCP funcionam sem ela).
+  const commercialWif =
+    environment.FORGELEX_COMMERCIAL_EXECUTION_ENABLED === 'true' ? resolveAnthropicWifConfig(environment) : undefined;
   const providerKeyMonitor =
     options.providerKeyMonitor ??
-    (environment.FORGELEX_COMMERCIAL_EXECUTION_ENABLED === 'true' && environment.ANTHROPIC_API_KEY?.trim()
-      ? new ProviderKeyMonitor({ apiKey: environment.ANTHROPIC_API_KEY.trim() })
+    (environment.FORGELEX_COMMERCIAL_EXECUTION_ENABLED === 'true' &&
+    (commercialWif || environment.ANTHROPIC_API_KEY?.trim())
+      ? new ProviderKeyMonitor(
+          commercialWif
+            ? { getAuthHeaders: createAnthropicAuthProvider({ wif: commercialWif }) }
+            : { apiKey: environment.ANTHROPIC_API_KEY!.trim() },
+        )
       : undefined);
   app.get('/readyz', async (_, reply) => {
     await providerKeyMonitor?.checkWithin(1000).catch(() => undefined);

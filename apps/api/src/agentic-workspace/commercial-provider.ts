@@ -44,7 +44,8 @@ export interface CommercialProviderOptions {
   /** Awaited before dispatch and settlement. Campaigns must supply a durable sink. */
   recordCall?: (event: CommercialCallRecord) => Promise<void>;
 
-  apiKey: string;
+  apiKey?: string;
+  getAuthHeaders?: () => Promise<Record<string, string>>;
   finance: Pick<CommercialInferenceService, 'authorizeCall' | 'settleCall' | 'markUncertain' | 'markNotDispatched'>;
   /** Rechecks live account, execution, reservation and selected-source snapshot before each HTTP. */
   assertContext: (executionId: string, packet?: CaseTaskProviderInput['selectedPacket']) => Promise<AgenticOwner>;
@@ -81,7 +82,7 @@ function createBudgetedAnthropicRuntime(
   toolNames: readonly string[],
   callIdFor: (executionId: string) => string,
 ) {
-  if (!options.apiKey.trim()) throw new Error('COMMERCIAL_KEY_REQUIRED');
+  if (!options.getAuthHeaders && !options.apiKey?.trim()) throw new Error('COMMERCIAL_KEY_REQUIRED');
   const providers = new WeakSet<AgentProvider>();
   const fetchFor =
     (
@@ -286,7 +287,7 @@ function createBudgetedAnthropicRuntime(
     createProvider(input: CaseTaskProviderInput) {
       const maxTokens = input.role === 'legal-drafter' ? COMMERCIAL_POLICY.maxOutputTokens : ROLE_OUTPUT_TOKENS;
       const provider = new AnthropicMessagesAgentProvider({
-        apiKey: options.apiKey,
+        ...(options.getAuthHeaders ? { getAuthHeaders: options.getAuthHeaders } : { apiKey: options.apiKey }),
         model: COMMERCIAL_MODEL,
         maxTokens,
         fetch: fetchFor(
