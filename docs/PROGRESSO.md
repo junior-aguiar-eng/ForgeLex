@@ -1,37 +1,38 @@
 # Progresso do ForgeLex
 
-**29/12/2026 · Saneamento concluído, Etapa 03 (V7) integrada e publicada em produção (`4f1ed72-7e834583`)**
+**30/12/2026 · Anthropic Claude Sonnet 5.6 + WIF publicados (`038927a`) e ajuste de tetos de saída para Cenário 1**
 
 ## Ponto de retomada
 
-Casa arrumada e produção sincronizada com `main` em 29/12/2026:
-
-- **Cloud Run saneado (0 erros):** removidas 10 tags públicas antigas em `forgelex-api-prod` e 128 revisões
-  pré-dezembro (`forgelex-api-prod` e `forgelex-closure-hml-private`).
-- **Etapa 03 / V7 integrada (`#246`, `4f1ed72`):** tema `classico`, `VITE_FORGELEX_THEME`, telas/controles mortos
-  (incluindo `MatterChips`) e 8 suítes E2E pré-regra-do-mínimo removidos; 902 ocorrências de cores legadas migradas
-  para tokens semânticos (`0` pares abaixo de 4,5:1); todas as suítes E2E ativas alinhadas à Mesa mínima única (`gelo`).
-- **Produção atualizada às 23h40 UTC (`4f1ed72-7e834583`):** Cloud Build `7e834583-3828-415f-8267-6f2c0f500b61` levando
-  `#244` + `#245` + `#246`, com 100% de tráfego em `forgelex-api-prod` e `forgelex-closure-hml-private`, `/health`,
-  `/readyz` e `/mcp` (401) validados pelo roteiro e inspeção visual aprovada por Boni em `https://nexojuris.ia.br`.
-  Recibo: [2026-12-29-2340Z-4f1ed72-publicado.md](operations/deploy-receipts/2026-12-29-2340Z-4f1ed72-publicado.md).
+- **Anthropic + WIF em produção (`#248`, `#249`, `#250`, SHA `038927a`):** provedor comercial migrado para
+  `claude-sonnet-5-6` (política `commercial-brl-2026-12-29-v4`, DEC-18), autenticando via Workload Identity
+  Federation do Cloud Run sem chave estática (`ANTHROPIC_WIF_*`). Publicado às 16h22 UTC
+  (`forgelex-api-prod-038927a-1a52235f` e `forgelex-closure-hml-private-038927a-1a52235f`, build
+  `1a52235f-71ac-4980-841b-52f09a6f0c39`). Recibo:
+  [2026-12-30-1622Z-038927a-publicado.md](operations/deploy-receipts/2026-12-30-1622Z-038927a-publicado.md).
+- **1ª tentativa real do Cenário 1 (`dd6390d6-c475-47f6-992d-d6f5295bfc71`):** validou ponta a ponta WIF, HTTP 200 na
+  Anthropic, cache HIT de prompt (5.261 tokens) e liquidação limpa (`SETTLED`, sem trava de reserva), mas parou na
+  chamada 2 em `COMMERCIAL_OUTPUT_LIMIT` (`output: 2048`).
+- **Correção consolidada nesta frente (`frente/p-anthropic-output-limits`):** `ROLE_OUTPUT_TOKENS` `2048 → 6144`,
+  `COMMERCIAL_POLICY.maxOutputTokens` `4096 → 12288` (preço, reserva R$ 11,50 e tetos financeiros inalterados),
+  `CALL_TIMEOUT_MS` `90s → 150s` e alinhamento do limite no prompt via `withBoundedOutputLimit`.
 
 ### Próxima etapa
 
-- Executar a [etapa 22](PLANO.md#índice-de-etapas-abertas) começando pelo **cenário 1 real** (peça completa com
-  provedor real, fichas ativas, fontes conferidas, exportação e recibo), mediante autorização de Boni, antes de
-  decidir a direção na etapa 23.
+- Após integrar e publicar esta frente, repetir o **Cenário 1 real da Etapa 22** em `https://nexojuris.ia.br` (peça
+  completa, fontes conferidas, exportação e recibo) e prosseguir na bateria dos cenários antes da Etapa 23.
+- Opcional após validar o Cenário 1: remover o vínculo legado da variável secreta `OPENAI_API_KEY` em
+  `forgelex-api-prod`.
 
 ## Histórico resumido de dezembro (2026)
 
-- **29/12 (#246, `4f1ed72`):** conclusão da Etapa 03 / V7 (tema único `gelo`, tokens semânticos, remoção do clássico e
-  alinhamento das suítes E2E); publicada às 23h40 UTC (`4f1ed72-7e834583`).
-- **29/12 (#245, `1fb0bc0`):** saneamento local/remoto (22 worktrees, 104 branches locais, 29 remotas), resgate dos
-  recibos de 16/12, preservação do estudo de autos extensos em
-  [2026-12-16-auditoria-comercial-e-autos-extensos.md](architecture/2026-12-16-auditoria-comercial-e-autos-extensos.md)
-  e correção dos 2 alertas Dependabot (`postcss-selector-parser@7.2.1` e `hono@4.13.28`, 0 alertas abertos).
-- **26/12 (#244, `e5db78b`):** reserva do último turno para `task.submit`, preservação do histórico e novo pedido
-  após falha, conferência de contexto e seleção de páginas em PDFs extensos.
-- **16/12 (#243, `80de4a5`):** clipe único de materiais na Mesa; publicada às 23h25 UTC (`80de4a5-bbe28305`).
-- **16/12 (#242, `61167a6`):** Mesa jurídica 21.2.6 e marca oficial; publicada às 22h43 UTC (`61167a6-2400dc8a`),
-  com conferência somente leitura da etapa 20 confirmando `c279c1ab` já liquidada em 05/12 (cobrança zero).
+- **30/12 (`#248`, `#249`, `#250`, `038927a`):** migração comercial para Anthropic `claude-sonnet-5-6`, WIF sem
+  chave estática, `minimatch@11.0.25` e inclusão de `@forgelex/agent-provider-anthropic` em `dependencies` de
+  `apps/api`; publicada às 16h22 UTC (`038927a-1a52235f`).
+- **29/12 (`#246`, `#247`, `4f1ed72`):** conclusão da Etapa 03 / V7 (tema único `gelo`, tokens semânticos, remoção
+  do clássico e alinhamento das suítes E2E); publicada às 23h40 UTC (`4f1ed72-7e834583`).
+- **29/12 (`#245`, `1fb0bc0`):** saneamento local/remoto, resgate dos recibos de 16/12, estudo de autos extensos e
+  zeramento dos alertas Dependabot.
+- **26/12 (`#244`, `e5db78b`):** reserva do último turno para `task.submit`, preservação do histórico e seleção de
+  páginas em PDFs extensos.
+- **16/12 (`#242`, `#243`):** Mesa jurídica 21.2.6, marca oficial e clipe único em produção.

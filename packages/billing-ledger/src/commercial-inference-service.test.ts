@@ -247,6 +247,14 @@ it('enforces 24 calls, operational budget, bounded usage and stops after uncerta
   await expect(f.service.authorizeCall(owner, a.executionId, { ...quote, upperBoundMicroUsd: 1 })).rejects.toThrow(
     'COMMERCIAL_CALL_LIMIT',
   );
+  await expect(
+    f.service.authorizeCall(owner, a.executionId, {
+      callId: 'over-output-ceiling',
+      inputTokens: 1000,
+      maxOutputTokens: 12289,
+      upperBoundMicroUsd: 125390,
+    }),
+  ).rejects.toThrow('COMMERCIAL_CALL_LIMIT');
   for (let n = 0; n < 24; n++) {
     const q = { callId: `c${n}`, inputTokens: 1, maxOutputTokens: 1, upperBoundMicroUsd: 13 };
     await f.service.authorizeCall(owner, a.executionId, q);

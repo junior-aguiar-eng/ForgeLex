@@ -26,7 +26,7 @@ export const COMMERCIAL_POLICY = Object.freeze({
   dailyLimitCents: 2000,
   monthlyLimitCents: 10000,
   /** Ceiling of a single call. Only the drafter asks for all of it; see the commercial provider. */
-  maxOutputTokens: 4096,
+  maxOutputTokens: 12288,
   maxDurationMs: 300000,
   provider: 'anthropic',
   model: 'claude-sonnet-5-6',
