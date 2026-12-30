@@ -11,11 +11,13 @@ import {
 } from '@forgelex/agent-core';
 import { convertZodToToolJsonSchema } from './schema-converter.js';
 
-export const ANTHROPIC_API_VERSION = '2023-06-01';
+export const ANTHROPIC_API_VERSION = '2026-10-21';
 export const ANTHROPIC_MESSAGES_URL = 'https://api.anthropic.com/v1/messages';
 
 export interface AnthropicMessagesProviderOptions {
   apiKey?: string;
+  /** Dynamic auth header resolver (e.g. Workload Identity Federation Bearer token). */
+  getAuthHeaders?: () => Promise<Record<string, string>>;
   model?: string;
   maxTokens?: number;
   policyEngine?: PolicyEngine;
@@ -247,6 +249,7 @@ export function parseAnthropicSseMessage(rawSse: string): ParsedTurnMessage {
 export class AnthropicMessagesAgentProvider implements AgentProvider {
   public readonly id = 'anthropic' as const;
   private readonly apiKey: string;
+  private readonly getAuthHeaders?: () => Promise<Record<string, string>>;
   private readonly model: string;
   private readonly maxTokens: number;
   private readonly policyEngine: PolicyEngine;
@@ -255,12 +258,14 @@ export class AnthropicMessagesAgentProvider implements AgentProvider {
   private readonly sessionStates = new Map<string, SessionStateMachine>();
 
   public constructor(options: AnthropicMessagesProviderOptions = {}) {
-    const apiKey = options.apiKey !== undefined ? options.apiKey : process.env.ANTHROPIC_API_KEY;
-    if (!apiKey?.trim()) {
+    const apiKey =
+      options.apiKey !== undefined ? options.apiKey : options.getAuthHeaders ? '' : process.env.ANTHROPIC_API_KEY;
+    if (!options.getAuthHeaders && !apiKey?.trim()) {
       throw new Error('PROVIDER_NOT_CONFIGURED: ANTHROPIC_API_KEY não configurada.');
     }
 
-    this.apiKey = apiKey;
+    this.apiKey = apiKey ?? '';
+    this.getAuthHeaders = options.getAuthHeaders;
     this.model = options.model ?? 'claude-sonnet-5-6';
     this.maxTokens = options.maxTokens ?? 2048;
     this.policyEngine = options.policyEngine ?? new PolicyEngine();
@@ -385,12 +390,19 @@ export class AnthropicMessagesAgentProvider implements AgentProvider {
           messages,
         };
 
+        const authHeaders = this.getAuthHeaders ? await this.getAuthHeaders() : { 'x-api-key': this.apiKey };
+        const secretsToRedact = [
+          this.apiKey,
+          ...Object.values(authHeaders).flatMap((v) => [v, v.replace(/^Bearer\s+/i, '')]),
+        ].filter(Boolean);
+        const redactAll = (text: string) => secretsToRedact.reduce((acc, secret) => redactSecret(acc, secret), text);
+
         const response = await this.fetchImpl(ANTHROPIC_MESSAGES_URL, {
           method: 'POST',
           headers: {
             'content-type': 'application/json',
-            'x-api-key': this.apiKey,
             'anthropic-version': ANTHROPIC_API_VERSION,
+            ...authHeaders,
           },
           body: JSON.stringify(requestBody),
           signal: internalAbortController.signal,
@@ -399,7 +411,7 @@ export class AnthropicMessagesAgentProvider implements AgentProvider {
         if (!response.ok) {
           const requestId = response.headers.get('request-id') ?? response.headers.get('x-request-id') ?? undefined;
           const rawErr = (await response.text().catch(() => '')).slice(0, 500);
-          throw Object.assign(new Error(redactSecret(rawErr || `Anthropic HTTP ${response.status}`, this.apiKey)), {
+          throw Object.assign(new Error(redactAll(rawErr || `Anthropic HTTP ${response.status}`)), {
             status: response.status,
             requestId,
           });

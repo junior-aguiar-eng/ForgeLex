@@ -23,6 +23,11 @@ import {
 import { ExecutionService, StartExecutionSchema } from './execution-service.js';
 import { digest } from './execution-store.js';
 import { createCommercialAnthropicRuntime, COMMERCIAL_MODEL } from './commercial-provider.js';
+import {
+  createAnthropicAuthProvider,
+  resolveAnthropicWifConfig,
+  type AnthropicAuthHeaderProvider,
+} from './anthropic-auth.js';
 import type { NativeCaseTaskOptions } from './case-task-driver.js';
 import { CASE_HISTORY_SOURCE_PREFIX } from './case-history-source.js';
 import { STRUCTURE_CONTEXT_SOURCE_PREFIX, type TaskSource } from '@forgelex/domain';
@@ -45,6 +50,7 @@ export function commercialConfirmedInput(raw: unknown) {
 }
 export interface CommercialRuntimeDependencies {
   apiKey?: string;
+  getAuthHeaders?: AnthropicAuthHeaderProvider;
   transport?: typeof globalThis.fetch;
   /** Trusted test/host authorization boundary; production checks the live account below. */
   authorizeOwner?: AuthorizeNativeTask;
@@ -105,8 +111,10 @@ export async function createCommercialRuntime(
     databaseUrl.includes(':memory:')
   )
     throw new Error('COMMERCIAL_CONFIGURATION_REQUIRED');
+  const wif = dependencies.apiKey || dependencies.getAuthHeaders ? undefined : resolveAnthropicWifConfig(environment);
   const apiKey = dependencies.apiKey ?? environment.ANTHROPIC_API_KEY;
-  if (!apiKey?.trim()) throw new Error('COMMERCIAL_KEY_REQUIRED');
+  const getAuthHeaders = dependencies.getAuthHeaders ?? (wif ? createAnthropicAuthProvider({ wif }) : undefined);
+  if (!getAuthHeaders && !apiKey?.trim()) throw new Error('COMMERCIAL_KEY_REQUIRED');
   const finance = new CommercialInferenceService(db, client);
   await finance.verifyReady(); // Startup never implicitly migrates a commercial ledger.
   const repo = new AgenticWorkspaceRepository(db);
@@ -209,7 +217,7 @@ export async function createCommercialRuntime(
     return owner;
   };
   const providerRuntime = createCommercialAnthropicRuntime({
-    apiKey,
+    ...(getAuthHeaders ? { getAuthHeaders } : { apiKey }),
     finance,
     transport: dependencies.transport,
     assertContext,
@@ -290,7 +298,7 @@ export async function createCommercialRuntime(
   const editorial =
     environment.FORGELEX_EDITORIAL_COMMERCIAL_ENABLED === 'true'
       ? await createEditorialCommercialRuntime(db, client, {
-          apiKey,
+          ...(getAuthHeaders ? { getAuthHeaders } : { apiKey }),
           editor: new FinalEditorService(native),
           resolveMatter: async (owner, deliveryId) => (await native.getDeliveryContext(owner, deliveryId)).matterId,
           authorizeHistory: async (owner, target) => {

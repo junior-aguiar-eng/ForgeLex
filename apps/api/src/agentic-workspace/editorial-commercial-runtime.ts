@@ -42,7 +42,8 @@ export async function createEditorialCommercialRuntime(
   db: ForgeLexDatabase,
   client: Client,
   options: {
-    apiKey: string;
+    apiKey?: string;
+    getAuthHeaders?: () => Promise<Record<string, string>>;
     editor: Pick<FinalEditorService, 'load'>;
     authorizeOwner: (owner: AgenticOwner) => Promise<void>;
     resolveMatter: (owner: AgenticOwner, deliveryId: string) => Promise<string | null>;
@@ -50,7 +51,7 @@ export async function createEditorialCommercialRuntime(
     transport?: typeof globalThis.fetch;
   },
 ) {
-  if (!options.apiKey.trim()) throw new Error('COMMERCIAL_KEY_REQUIRED');
+  if (!options.getAuthHeaders && !options.apiKey?.trim()) throw new Error('COMMERCIAL_KEY_REQUIRED');
   const finance = new CommercialInferenceService(db, client);
   await finance.verifyReady();
   const repo = new AgenticWorkspaceRepository(db);
@@ -102,7 +103,7 @@ export async function createEditorialCommercialRuntime(
           };
           const context = await editor.load(owner, binding.deliveryId, binding);
           const generation = createFinalEditorAnthropicRuntime({
-            apiKey: options.apiKey,
+            ...(options.getAuthHeaders ? { getAuthHeaders: options.getAuthHeaders } : { apiKey: options.apiKey }),
             executionId: current.id,
             owner,
             context,
