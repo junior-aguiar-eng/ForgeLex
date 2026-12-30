@@ -101,7 +101,7 @@ export async function smokeReconciledPurge(dialect) {
         callId: 'http',
         inputTokens: 100,
         maxOutputTokens: 20,
-        upperBoundMicroUsd: 400,
+        upperBoundMicroUsd: 450,
       });
       await runtime.service.failLease(lease);
       const actor = { userId: owner.userId, authType: 'web_session', role: 'member', scopes: ['matter:write'] };
