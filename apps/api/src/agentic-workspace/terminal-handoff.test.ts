@@ -147,20 +147,26 @@ it('reserva a última rodada para a entrega validada, sem outra consulta ou cobr
   const authorizeCall = vi.fn(async () => ({ shouldExecute: true }));
   const settleCall = vi.fn(async () => ({ status: 'SETTLED' }));
   const choices: unknown[] = [];
+  const lastTurnDirectives: string[] = [];
   const runtime = createCommercialAnthropicRuntime({
     apiKey: 'synthetic-only',
     assertContext: async () => owner,
     finance: { authorizeCall, settleCall } as any,
     recordCall: async () => {},
     transport: async (_url, init) => {
-      const choice = JSON.parse(String(init?.body)).tool_choice;
-      choices.push(choice);
+      const sent = JSON.parse(String(init?.body));
+      choices.push(sent.tool_choice);
+      const lastMessage = sent.messages.at(-1);
+      const textBlock = Array.isArray(lastMessage?.content)
+        ? lastMessage.content.find((b: any) => b?.type === 'text' && typeof b.text === 'string')
+        : undefined;
+      if (textBlock) lastTurnDirectives.push(textBlock.text);
       return response([
         {
           type: 'function_call',
           id: 'f' + choices.length,
           call_id: 'c' + choices.length,
-          name: choice?.name ?? 'forgelex_task_get_sources',
+          name: textBlock ? 'forgelex_task_submit' : 'forgelex_task_get_sources',
           status: 'completed',
           arguments: '{"value":"synthetic"}',
         },
@@ -179,7 +185,9 @@ it('reserva a última rodada para a entrega validada, sem outra consulta ou cobr
     abortSignal: new AbortController().signal,
   }))
     events.push(event);
-  expect(choices.at(-1)).toEqual({ type: 'tool', name: 'forgelex_task_submit', disable_parallel_tool_use: true });
+  expect(choices.at(-1)).toEqual({ type: 'auto', disable_parallel_tool_use: true });
+  expect(lastTurnDirectives).toHaveLength(1);
+  expect(lastTurnDirectives[0]).toContain('forgelex_task_submit');
   expect(read).toHaveBeenCalledTimes(5);
   expect(submit).toHaveBeenCalledOnce();
   expect(authorizeCall).toHaveBeenCalledTimes(6);
