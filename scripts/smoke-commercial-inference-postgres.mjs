@@ -111,8 +111,8 @@ try {
       idempotencyKey: key,
       authorizationId: 'synthetic-commercial',
       budgetReservationId: null,
-      provider: 'openai',
-      model: 'gpt-6.1-sol',
+      provider: 'anthropic',
+      model: 'claude-sonnet-5-6',
     });
     return {
       executionId: e.id,
@@ -135,7 +135,7 @@ try {
     callId: 'measured',
     inputTokens: 100,
     maxOutputTokens: 20,
-    upperBoundMicroUsd: 400,
+    upperBoundMicroUsd: 450,
   });
   await finance.settleCall(owner, admitted.executionId, 'measured', {
     inputTokens: 100,
@@ -161,7 +161,7 @@ try {
     callId: 'lost',
     inputTokens: 1000,
     maxOutputTokens: 1000,
-    upperBoundMicroUsd: 12000,
+    upperBoundMicroUsd: 12500,
   });
   await finance.finalize(owner, id, { usableDelivery: false, outcome: 'FAILED' });
   const proof = {
@@ -266,7 +266,7 @@ try {
         callId: 'http',
         inputTokens: 1000,
         maxOutputTokens: 1000,
-        upperBoundMicroUsd: 12000,
+        upperBoundMicroUsd: 12500,
       });
       await commercial.service.failLease(lease);
     } else {

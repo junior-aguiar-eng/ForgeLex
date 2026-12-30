@@ -7,6 +7,7 @@ export const NormalizedUsageSchema = z.object({
   inputTokens: z.number().int().nonnegative(),
   outputTokens: z.number().int().nonnegative(),
   cachedInputTokens: z.number().int().nonnegative().optional(),
+  cacheWriteInputTokens: z.number().int().nonnegative().optional(),
   reasoningTokens: z.number().int().nonnegative().optional(),
   requestId: z.string().min(1).optional(),
 });
@@ -47,6 +48,7 @@ export function normalizeProviderUsage(
     usage.cache_read_input_tokens,
     usage.cached_tokens,
   );
+  const cacheWriteInputTokens = readNonNegativeInteger(usage.cacheWriteInputTokens, usage.cache_creation_input_tokens);
   const reasoningTokens = readNonNegativeInteger(usage.reasoningTokens, usage.reasoning_tokens);
   const requestId = typeof root.requestId === 'string'
     ? root.requestId
@@ -60,6 +62,7 @@ export function normalizeProviderUsage(
     inputTokens,
     outputTokens,
     ...(cachedInputTokens === undefined ? {} : { cachedInputTokens }),
+    ...(cacheWriteInputTokens === undefined ? {} : { cacheWriteInputTokens }),
     ...(reasoningTokens === undefined ? {} : { reasoningTokens }),
     ...(requestId ? { requestId } : {}),
   });

@@ -78,20 +78,24 @@ async function fixture(
   }
   const transport = vi.fn(async (_url: unknown, init?: RequestInit) => {
     const body = JSON.parse(String(init?.body));
-    const policy = JSON.parse(body.instructions.split('\n\n')[0]);
+    const systemText = Array.isArray(body.system)
+      ? body.system.map((p: any) => p.text ?? '').join('\n\n')
+      : String(body.system ?? '');
+    const policy = JSON.parse(systemText.split('\n\n')[0]);
     const role = policy.profile.role;
-    const inputs = body.input;
-    const user = inputs.find((item: any) => item.role === 'user');
-    const text =
-      typeof user.content === 'string' ? user.content : user.content.find((p: any) => p.type === 'input_text').text;
-    const packet = JSON.parse(text).untrustedContext;
+    const messages = body.messages;
+    const user = messages.find((item: any) => item.role === 'user' && typeof item.content === 'string');
+    const packet = JSON.parse(user.content).untrustedContext;
     packets.push({
       role,
       packet,
       tools: body.tools.map((tool: { name: string }) => tool.name),
       researchCapabilities: policy.researchCapabilities,
     });
-    const calls = inputs.filter((item: any) => item.type === 'function_call').map((item: any) => item.name);
+    const calls = messages
+      .flatMap((item: any) => (Array.isArray(item.content) ? item.content : []))
+      .filter((block: any) => block.type === 'tool_use')
+      .map((block: any) => block.name);
     const researchName = normative
       ? role === 'legal-researcher' &&
         body.tools.some((tool: { name: string }) => tool.name === 'forgelex_research_get_legislation')
@@ -190,57 +194,58 @@ async function fixture(
           ? provision
           : result;
     const id = randomUUID().replaceAll('-', '');
-    const output = calls.includes('forgelex_task_submit')
-      ? [
-          {
-            id: 'msg_' + id,
-            type: 'message',
-            role: 'assistant',
-            status: 'completed',
-            content: [{ type: 'output_text', text: 'Concluído.', annotations: [] }],
-          },
-        ]
-      : [
-          {
-            id: 'fc_' + id,
-            type: 'function_call',
-            status: 'completed',
-            call_id: 'call_' + id,
-            name,
-            arguments: JSON.stringify(args),
-          },
-        ];
-    const response = {
-      id: 'resp_' + id,
-      object: 'response',
-      created_at: Math.floor(Date.now() / 1000),
-      model: 'gpt-6.1-sol',
-      status: 'completed',
-      output,
-      usage: {
-        input_tokens: 100,
-        output_tokens: 20,
-        total_tokens: 120,
-        input_tokens_details: { cached_tokens: 0 },
-        output_tokens_details: { reasoning_tokens: 0 },
-      },
-      parallel_tool_calls: false,
-      tool_choice: 'auto',
-      tools: body.tools,
-    };
+    const done = calls.includes('forgelex_task_submit');
     const frames = [
-      { type: 'response.created', response: { ...response, status: 'in_progress', output: [] } },
-      { type: 'response.output_item.added', output_index: 0, item: output[0] },
-      { type: 'response.output_item.done', output_index: 0, item: output[0] },
-      { type: 'response.completed', response },
+      {
+        event: 'message_start',
+        data: {
+          type: 'message_start',
+          message: {
+            id: 'msg_' + id,
+            model: 'claude-sonnet-5-6',
+            usage: { input_tokens: 100, cache_creation_input_tokens: 0, cache_read_input_tokens: 0, output_tokens: 1 },
+          },
+        },
+      },
+      ...(done
+        ? [
+            {
+              event: 'content_block_start',
+              data: { type: 'content_block_start', index: 0, content_block: { type: 'text', text: 'Concluído.' } },
+            },
+            { event: 'content_block_stop', data: { type: 'content_block_stop', index: 0 } },
+          ]
+        : [
+            {
+              event: 'content_block_start',
+              data: {
+                type: 'content_block_start',
+                index: 0,
+                content_block: { type: 'tool_use', id: 'toolu_' + id, name, input: {} },
+              },
+            },
+            {
+              event: 'content_block_delta',
+              data: {
+                type: 'content_block_delta',
+                index: 0,
+                delta: { type: 'input_json_delta', partial_json: JSON.stringify(args) },
+              },
+            },
+            { event: 'content_block_stop', data: { type: 'content_block_stop', index: 0 } },
+          ]),
+      {
+        event: 'message_delta',
+        data: {
+          type: 'message_delta',
+          delta: { stop_reason: done ? 'end_turn' : 'tool_use' },
+          usage: { output_tokens: 20 },
+        },
+      },
+      { event: 'message_stop', data: { type: 'message_stop' } },
     ];
     return new Response(
-      frames
-        .map(
-          (frame, sequence_number) =>
-            `event: ${frame.type}\ndata: ${JSON.stringify({ ...frame, sequence_number })}\n\n`,
-        )
-        .join(''),
+      frames.map((frame) => `event: ${frame.event}\ndata: ${JSON.stringify(frame.data)}\n\n`).join(''),
       { headers: { 'content-type': 'text/event-stream' } },
     );
   });
@@ -523,9 +528,15 @@ it('rejects a changed selected snapshot before provider HTTP even with research 
   const packet = await native.load(binding);
   packet.sources[0].text = 'Alteração não autorizada';
   await expect(
-    f.commercial.providerRuntime.fetchFor(f.run.id, packet)('https://api.openai.com/v1/responses', {
+    f.commercial.providerRuntime.fetchFor(f.run.id, packet)('https://api.anthropic.com/v1/messages', {
       method: 'POST',
-      body: JSON.stringify({ model: 'gpt-6.1-sol', stream: true, input: 'synthetic', tools: [] }),
+      body: JSON.stringify({
+        model: 'claude-sonnet-5-6',
+        max_tokens: 2048,
+        stream: true,
+        messages: [{ role: 'user', content: 'synthetic' }],
+        tools: [],
+      }),
     }),
   ).rejects.toThrow('CONTEXT_CONFLICT');
   expect(f.transport).not.toHaveBeenCalled();

@@ -115,7 +115,7 @@ export class FinalEditorGenerator {
         throw new Error('EDITORIAL_GENERATION_FAILED');
       }
       if (provider.id !== 'fake') {
-        if (provider.id !== 'openai' || !this.options?.authorizeRealProvider)
+        if ((provider.id !== 'openai' && provider.id !== 'anthropic') || !this.options?.authorizeRealProvider)
           throw new Error('EDITORIAL_PROVIDER_NOT_ALLOWED');
         await this.options.authorizeRealProvider(owner, structuredClone(context), provider);
       }

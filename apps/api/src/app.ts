@@ -1170,8 +1170,8 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   // A chave comercial inválida só gera log e alerta; nunca altera a prontidão (o site e o MCP funcionam sem ela).
   const providerKeyMonitor =
     options.providerKeyMonitor ??
-    (environment.FORGELEX_COMMERCIAL_EXECUTION_ENABLED === 'true' && environment.OPENAI_API_KEY?.trim()
-      ? new ProviderKeyMonitor({ apiKey: environment.OPENAI_API_KEY.trim() })
+    (environment.FORGELEX_COMMERCIAL_EXECUTION_ENABLED === 'true' && environment.ANTHROPIC_API_KEY?.trim()
+      ? new ProviderKeyMonitor({ apiKey: environment.ANTHROPIC_API_KEY.trim() })
       : undefined);
   app.get('/readyz', async (_, reply) => {
     await providerKeyMonitor?.checkWithin(1000).catch(() => undefined);

@@ -27,10 +27,11 @@ não autoriza ativação editorial nem um novo ensaio pago.
 A versão comercial faz parte da autorização de cada execução. A [última publicação documentada](../../../PENDENCIAS.md#estado-publicado-atual)
 antecede a mudança da #238. Conferir a revisão em tráfego antes de aplicar os limites a um incidente.
 
-| Política | Tempo por chamada | Saída do redator | Demais papéis |
-| --- | --- | --- | --- |
-| `commercial-brl-2026-11-10-v2` | 30 s | 2.048 tokens | 2.048 tokens |
-| `commercial-brl-2026-12-05-v3` | 90 s | 4.096 tokens | 2.048 tokens |
+| Política | Tempo por chamada | Saída do redator | Demais papéis | Provedor / observação |
+| --- | --- | --- | --- | --- |
+| `commercial-brl-2026-11-10-v2` | 30 s | 2.048 tokens | 2.048 tokens | OpenAI `gpt-6.1-sol` |
+| `commercial-brl-2026-12-05-v3` | 90 s | 4.096 tokens | 2.048 tokens | OpenAI `gpt-6.1-sol` |
+| `commercial-brl-2026-12-29-v4` | 90 s | 4.096 tokens | 2.048 tokens | Anthropic `claude-sonnet-5-6` (Messages API direta; escrita de cache 5 min a 1,25×) |
 
 Nas duas versões, a reserva é de R$ 11,50 e o mínimo com entrega utilizável é R$ 0,50. O teto de inferência por
 trabalho é US$ 0,60. Valem até 24 chamadas, 128.000 bytes por requisição e cinco minutos desde a primeira

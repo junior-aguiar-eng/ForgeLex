@@ -27,8 +27,12 @@ export async function drainCommercialClosureJobs(client: Pick<Client, 'execute'>
       ![`commercial:${finance.policyVersion}`, `editorial:${finance.policyVersion}`].includes(
         execution.authorizationId ?? '',
       ) ||
-      execution.provider !== 'openai' ||
-      execution.model !== COMMERCIAL_POLICY.model ||
+      execution.provider !== finance.policy?.provider ||
+      execution.model !== finance.policy?.model ||
+      !(
+        (execution.provider === COMMERCIAL_POLICY.provider && execution.model === COMMERCIAL_POLICY.model) ||
+        (execution.provider === 'openai' && execution.model === 'gpt-6.1-sol')
+      ) ||
       finance.executionId !== execution.id ||
       finance.tenantId !== tenantId ||
       finance.userId !== execution.userId ||

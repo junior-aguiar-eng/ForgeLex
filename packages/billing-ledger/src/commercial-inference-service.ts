@@ -15,7 +15,7 @@ import { billingOperations, ledgerAccounts, ledgerEntries, usageEvents } from '.
 import { billingCreditLots } from './schema/billing-schema.js';
 import { commercialCalls, commercialExecutions } from './schema/commercial-inference-schema.js';
 
-export const COMMERCIAL_POLICY_VERSION = 'commercial-brl-2026-12-05-v3';
+export const COMMERCIAL_POLICY_VERSION = 'commercial-brl-2026-12-29-v4';
 export const COMMERCIAL_POLICY = Object.freeze({
   version: COMMERCIAL_POLICY_VERSION,
   currency: 'BRL' as const,
@@ -28,11 +28,12 @@ export const COMMERCIAL_POLICY = Object.freeze({
   /** Ceiling of a single call. Only the drafter asks for all of it; see the commercial provider. */
   maxOutputTokens: 4096,
   maxDurationMs: 300000,
-  provider: 'openai',
-  model: 'gpt-6.1-sol',
+  provider: 'anthropic',
+  model: 'claude-sonnet-5-6',
   inputMicroUsdPerMillion: 2000000,
   outputMicroUsdPerMillion: 10000000,
   cachedInputMicroUsdPerMillion: 100000,
+  cacheWriteInputMicroUsdPerMillion: 2500000,
   centsPerUsd: 1800,
   fixedCents: 25,
   timezone: 'America/Fortaleza',
@@ -46,7 +47,12 @@ const callInput = z.object({
   maxOutputTokens: integer.positive(),
   upperBoundMicroUsd: integer.positive(),
 });
-const usageInput = z.object({ inputTokens: integer, outputTokens: integer, cachedInputTokens: integer.optional() });
+const usageInput = z.object({
+  inputTokens: integer,
+  outputTokens: integer,
+  cachedInputTokens: integer.optional(),
+  cacheWriteInputTokens: integer.optional(),
+});
 const reconciliationInput = z.object({
   evidenceRef: z.string().trim().min(8).max(200),
   resolution: z.discriminatedUnion('kind', [
@@ -69,7 +75,7 @@ export interface CommercialCall {
   actualMicroUsd: number | null;
   inputHash: string;
   usageHash?: string;
-  usage?: { inputTokens: number; outputTokens: number; cachedInputTokens: number };
+  usage?: { inputTokens: number; outputTokens: number; cachedInputTokens: number; cacheWriteInputTokens?: number };
   authorizedAt: string;
   settledAt?: string;
   /** Operator evidence that resolved an UNCERTAIN call; never a customer charge. */
@@ -146,20 +152,30 @@ export function commercialProviderPrice(
     inputMicroUsdPerMillion: number;
     outputMicroUsdPerMillion: number;
     cachedInputMicroUsdPerMillion: number;
+    cacheWriteInputMicroUsdPerMillion?: number;
   },
   input: number,
   output: number,
   cached = 0,
+  cacheWrite = 0,
 ): number {
-  if (cached > input) throw new Error('COMMERCIAL_USAGE_INVALID');
+  if (cached + cacheWrite > input) throw new Error('COMMERCIAL_USAGE_INVALID');
+  const writeRate = policy.cacheWriteInputMicroUsdPerMillion ?? policy.inputMicroUsdPerMillion;
   const cost =
-    BigInt(input - cached) * BigInt(policy.inputMicroUsdPerMillion) +
+    BigInt(input - cached - cacheWrite) * BigInt(policy.inputMicroUsdPerMillion) +
     BigInt(cached) * BigInt(policy.cachedInputMicroUsdPerMillion) +
+    BigInt(cacheWrite) * BigInt(writeRate) +
     BigInt(output) * BigInt(policy.outputMicroUsdPerMillion);
   return Number((cost + 999999n) / 1000000n);
 }
 function validatedUsageCost(record: CommercialRecord, call: CommercialCall, usage: z.infer<typeof usageInput>) {
-  const actual = commercialProviderPrice(record.policy, usage.inputTokens, usage.outputTokens, usage.cachedInputTokens);
+  const actual = commercialProviderPrice(
+    record.policy,
+    usage.inputTokens,
+    usage.outputTokens,
+    usage.cachedInputTokens,
+    usage.cacheWriteInputTokens,
+  );
   if (
     usage.inputTokens > call.inputTokens ||
     usage.outputTokens > call.maxOutputTokens ||
@@ -174,10 +190,16 @@ export function commercialCallUpperBound(
   inputTokens: number,
   maxOutputTokens: number,
 ) {
+  const maxInputRate = Math.max(
+    profile.inputMicroUsdPerMillion,
+    profile.cachedInputMicroUsdPerMillion,
+    profile.cacheWriteInputMicroUsdPerMillion ?? 0,
+  );
   return commercialProviderPrice(
     {
       ...profile,
-      inputMicroUsdPerMillion: Math.max(profile.inputMicroUsdPerMillion, profile.cachedInputMicroUsdPerMillion),
+      inputMicroUsdPerMillion: maxInputRate,
+      cacheWriteInputMicroUsdPerMillion: maxInputRate,
     },
     inputTokens,
     maxOutputTokens,
@@ -578,7 +600,13 @@ export class CommercialInferenceService {
     usage: z.infer<typeof usageInput>,
     evidenceRef?: string,
   ): Promise<CommercialCall> {
-    const usageHash = hash({ ...usage, cachedInputTokens: usage.cachedInputTokens ?? 0 });
+    const normalizedUsage = {
+      inputTokens: usage.inputTokens,
+      outputTokens: usage.outputTokens,
+      cachedInputTokens: usage.cachedInputTokens ?? 0,
+      ...(usage.cacheWriteInputTokens ? { cacheWriteInputTokens: usage.cacheWriteInputTokens } : {}),
+    };
+    const usageHash = hash(normalizedUsage);
     const record = await this.record(db, owner, executionId),
       calls = await this.calls(db, owner, executionId),
       call = calls.find((c) => c.callId === callId);
@@ -592,7 +620,7 @@ export class CommercialInferenceService {
     call.status = 'SETTLED';
     call.actualMicroUsd = actual;
     call.usageHash = usageHash;
-    call.usage = { ...usage, cachedInputTokens: usage.cachedInputTokens ?? 0 };
+    call.usage = normalizedUsage;
     call.settledAt = this.now();
     if (evidenceRef) call.reconciliation = { evidenceRef, resolvedAt: call.settledAt };
     await this.saveCall(db, call);

@@ -5,7 +5,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createDatabase, AccountRepository, NativeCaseTaskRepository } from '../packages/persistence/dist/index.js';
 import { FinalEditorService, FinalEditorGenerator } from '../packages/legal-workflows/dist/index.js';
 import { COMMERCIAL_POLICY } from '../packages/billing-ledger/dist/index.js';
-import { createFinalEditorOpenAIRuntime } from '../apps/api/dist/agentic-workspace/final-editor-provider.js';
+import { createFinalEditorAnthropicRuntime } from '../apps/api/dist/agentic-workspace/final-editor-provider.js';
 import { EvaluationBudget } from './forgelex-final-evaluation/budget.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -176,7 +176,7 @@ export async function runEditorialCommand({
     };
     budget.begin(command.commandId);
     try {
-      const runtime = createFinalEditorOpenAIRuntime({
+      const runtime = createFinalEditorAnthropicRuntime({
         apiKey: real ? apiKey : 'synthetic-no-network',
         executionId: command.commandId,
         owner: command.owner,
@@ -253,7 +253,7 @@ async function main() {
       editor,
       directory,
       ...flags,
-      apiKey: process.env.OPENAI_API_KEY,
+      apiKey: process.env.ANTHROPIC_API_KEY,
     });
     console.log(json({ directory, mode: result.mode, paidModelCalls: result.paidModelCalls, budget: result.budget }));
   } finally {

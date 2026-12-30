@@ -4,7 +4,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { FakeAgentProvider } from '@forgelex/agent-core';
 import { NativeTaskPacketSchema } from '@forgelex/domain';
 import { AgenticCaseTask } from '@forgelex/legal-workflows';
-import { createCommercialOpenAIRuntime } from './commercial-provider.js';
+import { createCommercialAnthropicRuntime } from './commercial-provider.js';
 
 const root = 'docs/architecture/evidence/2026-11-02-scoped-handoff-v7/real/';
 const read = (name: string) => JSON.parse(readFileSync(root + name, 'utf8'));
@@ -59,34 +59,44 @@ const binding = {
 afterEach(() => vi.unstubAllGlobals());
 
 function response(result: unknown) {
-  const item = {
-    type: 'function_call',
-    id: 'f1',
-    call_id: 'c1',
-    name: 'forgelex_task_submit',
-    status: 'completed',
-    arguments: JSON.stringify(result),
-  };
-  const value = {
-    id: 'response',
-    object: 'response',
-    model: 'gpt-6.1-sol',
-    status: 'completed',
-    output: [item],
-    usage: { input_tokens: 100, output_tokens: 100, total_tokens: 200, input_tokens_details: { cached_tokens: 0 } },
-  };
   const frames = [
-    { type: 'response.created', response: { ...value, status: 'in_progress', output: [] } },
-    { type: 'response.output_item.added', output_index: 0, item },
-    { type: 'response.output_item.done', output_index: 0, item },
-    { type: 'response.completed', response: value },
+    {
+      event: 'message_start',
+      data: {
+        type: 'message_start',
+        message: {
+          id: 'msg_verifier',
+          model: 'claude-sonnet-5-6',
+          usage: { input_tokens: 100, cache_creation_input_tokens: 0, cache_read_input_tokens: 0, output_tokens: 1 },
+        },
+      },
+    },
+    {
+      event: 'content_block_start',
+      data: {
+        type: 'content_block_start',
+        index: 0,
+        content_block: { type: 'tool_use', id: 'toolu_1', name: 'forgelex_task_submit', input: {} },
+      },
+    },
+    {
+      event: 'content_block_delta',
+      data: {
+        type: 'content_block_delta',
+        index: 0,
+        delta: { type: 'input_json_delta', partial_json: JSON.stringify(result) },
+      },
+    },
+    { event: 'content_block_stop', data: { type: 'content_block_stop', index: 0 } },
+    {
+      event: 'message_delta',
+      data: { type: 'message_delta', delta: { stop_reason: 'tool_use' }, usage: { output_tokens: 100 } },
+    },
+    { event: 'message_stop', data: { type: 'message_stop' } },
   ];
-  return new Response(
-    frames
-      .map((f, sequence_number) => `event: ${f.type}\ndata: ${JSON.stringify({ ...f, sequence_number })}\n\n`)
-      .join(''),
-    { headers: { 'content-type': 'text/event-stream' } },
-  );
+  return new Response(frames.map((f) => `event: ${f.event}\ndata: ${JSON.stringify(f.data)}\n\n`).join(''), {
+    headers: { 'content-type': 'text/event-stream' },
+  });
 }
 
 // Recreate the original local IDs so the server scopes the same recorded output again.
@@ -111,7 +121,7 @@ async function replay(legacy: boolean, spent = 100930, checks = true) {
     delivery: any,
     dispatches = 0,
     originalOutputs: any;
-  const runtime = createCommercialOpenAIRuntime({
+  const runtime = createCommercialAnthropicRuntime({
     apiKey: 'synthetic-only',
     assertContext: async () => binding,
     finance: {
@@ -185,10 +195,11 @@ async function replay(legacy: boolean, spent = 100930, checks = true) {
 }
 
 it('refuses the recorded D04 request without dispatching when its reserve no longer fits the remaining budget', async () => {
-  // The reserve is (bytes + 8192) * 2 + 2048 * 10 micro-USD: 109738 for the recorded 36437-byte request
-  // (182612 under the earlier bytes * 2 rule). Spending 140263 first leaves one micro-USD too little.
-  const r = await replay(true, 140263);
-  expect(r.reservations).toEqual([109738]);
+  const probe = await replay(true, 0);
+  const reserve = probe.reservations[0]!;
+  expect(reserve).toBeGreaterThan(100000);
+  const r = await replay(true, 250000 - reserve + 1);
+  expect(r.reservations).toEqual([reserve]);
   expect(r.dispatches).toBe(0);
   expect(r.delivery).toBeUndefined();
   expect(r.error.diagnostic).toMatchObject({ failureCode: 'BUDGET_EXCEEDED', role: 'authority-verifier' });

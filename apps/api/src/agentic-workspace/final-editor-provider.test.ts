@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { expect, it, vi } from 'vitest';
 import { FinalEditorGenerator } from '@forgelex/legal-workflows';
 import { FinalEditorialContextSchema } from '../../../../packages/legal-agents/src/index.js';
-import { createFinalEditorOpenAIRuntime } from './final-editor-provider.js';
+import { createFinalEditorAnthropicRuntime } from './final-editor-provider.js';
 
 const hash = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
 function fixture(duplicate = false) {
@@ -58,62 +58,57 @@ function fixture(duplicate = false) {
     markUncertain: vi.fn(async () => ({})),
     markNotDispatched: vi.fn(async () => ({})),
   };
-  const transport = vi.fn(async (_url: unknown, init?: RequestInit) => {
-    const body = JSON.parse(String(init?.body));
-    const item = {
-      id: 'fc_editorial',
-      type: 'function_call',
-      status: 'completed',
-      call_id: 'call_editorial',
-      name: 'forgelex_editorial_submit',
-      arguments: JSON.stringify(proposal),
-    };
-    const response = {
-      id: 'resp_editorial',
-      object: 'response',
-      created_at: 1793664000,
-      model: 'gpt-6.1-sol',
-      service_tier: 'default',
-      status: 'completed',
-      output: duplicate
-        ? [
-            item,
-            {
-              ...item,
-              id: 'fc_extra',
-              call_id: 'call_extra',
-              arguments: JSON.stringify({ ...proposal, humanReviewRequired: false }),
-            },
-          ]
-        : [item],
-      usage: {
-        input_tokens: 100,
-        output_tokens: 20,
-        total_tokens: 120,
-        input_tokens_details: { cached_tokens: 0 },
-        output_tokens_details: { reasoning_tokens: 0 },
+  const transport = vi.fn(async (_url: unknown, _init?: RequestInit) => {
+    const blocks = duplicate
+      ? [
+          { id: 'toolu_editorial', name: 'forgelex_editorial_submit', input: proposal },
+          { id: 'toolu_extra', name: 'forgelex_editorial_submit', input: { ...proposal, humanReviewRequired: false } },
+        ]
+      : [{ id: 'toolu_editorial', name: 'forgelex_editorial_submit', input: proposal }];
+    const frames = [
+      {
+        event: 'message_start',
+        data: {
+          type: 'message_start',
+          message: {
+            id: 'msg_editorial',
+            model: 'claude-sonnet-5-6',
+            usage: { input_tokens: 100, cache_creation_input_tokens: 0, cache_read_input_tokens: 0, output_tokens: 1 },
+          },
+        },
       },
-      parallel_tool_calls: false,
-      tool_choice: 'auto',
-      tools: body.tools,
-    };
+      ...blocks.flatMap((b, index) => [
+        {
+          event: 'content_block_start',
+          data: {
+            type: 'content_block_start',
+            index,
+            content_block: { type: 'tool_use', id: b.id, name: b.name, input: {} },
+          },
+        },
+        {
+          event: 'content_block_delta',
+          data: {
+            type: 'content_block_delta',
+            index,
+            delta: { type: 'input_json_delta', partial_json: JSON.stringify(b.input) },
+          },
+        },
+        { event: 'content_block_stop', data: { type: 'content_block_stop', index } },
+      ]),
+      {
+        event: 'message_delta',
+        data: { type: 'message_delta', delta: { stop_reason: 'tool_use' }, usage: { output_tokens: 20 } },
+      },
+      { event: 'message_stop', data: { type: 'message_stop' } },
+    ];
     return new Response(
-      [
-        { type: 'response.created', response: { ...response, status: 'in_progress', output: [] } },
-        { type: 'response.output_item.added', output_index: 0, item },
-        { type: 'response.output_item.done', output_index: 0, item },
-        { type: 'response.completed', response },
-      ]
-        .map(
-          (frame, sequence_number) =>
-            `event: ${frame.type}\ndata: ${JSON.stringify({ ...frame, sequence_number })}\n\n`,
-        )
-        .join(''),
+      frames.map((frame) => `event: ${frame.event}\ndata: ${JSON.stringify(frame.data)}\n\n`).join(''),
       { headers: { 'content-type': 'text/event-stream' } },
     );
   });
   const createRuntime = () =>
-    createFinalEditorOpenAIRuntime({
+    createFinalEditorAnthropicRuntime({
       apiKey: 'synthetic-no-network',
       executionId: 'editorial-authorized-command',
       owner,
@@ -138,11 +133,10 @@ it('conecta SDK real com transporte simulado, reserva antes de enviar e entrega 
   expect(f.finance.settleCall).toHaveBeenCalledOnce();
   const sent = JSON.parse(String(f.transport.mock.calls[0][1]?.body));
   expect(sent).toMatchObject({
-    max_output_tokens: 2048,
-    reasoning: { effort: 'low' },
-    service_tier: 'default',
-    store: false,
-    parallel_tool_calls: false,
+    model: 'claude-sonnet-5-6',
+    max_tokens: 2048,
+    stream: true,
+    tool_choice: { type: 'auto', disable_parallel_tool_use: true },
   });
   expect(sent.tools.map((tool: any) => tool.name)).toEqual(['forgelex_editorial_submit']);
   expect(f.load.mock.calls.length).toBeGreaterThanOrEqual(4);

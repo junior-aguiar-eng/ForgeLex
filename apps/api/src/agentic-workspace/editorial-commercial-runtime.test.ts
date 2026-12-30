@@ -79,41 +79,43 @@ async function fixture(fail = false, desk = false) {
   const authorizeOwner = vi.fn(async () => {});
   const transport = vi.fn(async () => {
     if (fail) throw new Error('synthetic lost response');
-    const item = {
-      id: 'fc_editorial',
-      type: 'function_call',
-      status: 'completed',
-      call_id: 'call_editorial',
-      name: 'forgelex_editorial_submit',
-      arguments: JSON.stringify(proposal),
-    };
-    const response = {
-      id: 'resp_editorial',
-      object: 'response',
-      created_at: 1793664000,
-      model: 'gpt-6.1-sol',
-      status: 'completed',
-      output: [item],
-      usage: {
-        input_tokens: 100,
-        output_tokens: 20,
-        total_tokens: 120,
-        input_tokens_details: { cached_tokens: 0 },
-        output_tokens_details: { reasoning_tokens: 0 },
+    const frames = [
+      {
+        event: 'message_start',
+        data: {
+          type: 'message_start',
+          message: {
+            id: 'msg_editorial',
+            model: 'claude-sonnet-5-6',
+            usage: { input_tokens: 100, cache_creation_input_tokens: 0, cache_read_input_tokens: 0, output_tokens: 1 },
+          },
+        },
       },
-    };
+      {
+        event: 'content_block_start',
+        data: {
+          type: 'content_block_start',
+          index: 0,
+          content_block: { type: 'tool_use', id: 'toolu_editorial', name: 'forgelex_editorial_submit', input: {} },
+        },
+      },
+      {
+        event: 'content_block_delta',
+        data: {
+          type: 'content_block_delta',
+          index: 0,
+          delta: { type: 'input_json_delta', partial_json: JSON.stringify(proposal) },
+        },
+      },
+      { event: 'content_block_stop', data: { type: 'content_block_stop', index: 0 } },
+      {
+        event: 'message_delta',
+        data: { type: 'message_delta', delta: { stop_reason: 'tool_use' }, usage: { output_tokens: 20 } },
+      },
+      { event: 'message_stop', data: { type: 'message_stop' } },
+    ];
     return new Response(
-      [
-        { type: 'response.created', response: { ...response, status: 'in_progress', output: [] } },
-        { type: 'response.output_item.added', output_index: 0, item },
-        { type: 'response.output_item.done', output_index: 0, item },
-        { type: 'response.completed', response },
-      ]
-        .map(
-          (frame, sequence_number) =>
-            `event: ${frame.type}\ndata: ${JSON.stringify({ ...frame, sequence_number })}\n\n`,
-        )
-        .join(''),
+      frames.map((frame) => `event: ${frame.event}\ndata: ${JSON.stringify(frame.data)}\n\n`).join(''),
       { headers: { 'content-type': 'text/event-stream' } },
     );
   });
