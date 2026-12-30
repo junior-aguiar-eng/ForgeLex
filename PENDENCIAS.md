@@ -4,7 +4,24 @@
 
 ## Estado publicado atual
 
-**Último recibo registrado — 29/12/2026 às 23h40 UTC (PR #246, SHA `4f1ed72`).**
+**Último recibo registrado — 30/12/2026 às 16h22 UTC (PRs #248, #249 e #250, SHA `038927a`).**
+Boni autorizou a migração do provedor comercial para Anthropic Claude Sonnet 5.6 (`commercial-brl-2026-12-29-v4`,
+DEC-18), a autenticação por Workload Identity Federation (WIF) sem chave estática e a publicação em produção, com os
+sete checks aprovados nas PRs e na [main](https://github.com/junior-aguiar-eng/ForgeLex/actions/runs/52787708864) e
+simulação (`-DryRun`) sem impedimentos. O
+[recibo](docs/operations/deploy-receipts/2026-12-30-1622Z-038927a-publicado.md) registra o Cloud Build
+`1a52235f-71ac-4980-841b-52f09a6f0c39` (`sha256:8b3216ebc6875d96c440f549de0b4536ba6c14932dfb755ff5ff81798d729cba`) e
+a troca para `forgelex-api-prod-038927a-1a52235f` e `forgelex-closure-hml-private-038927a-1a52235f` com 100% de
+tráfego.
+
+`/health`, `/readyz` (8/8 checks), `/mcp` (401 sem token), autenticação WIF da Anthropic e ausência de 5xx foram
+validados em `https://nexojuris.ia.br`. Nenhuma migração foi executada. Na primeira execução real do Cenário 1 da Etapa
+22 (`dd6390d6-c475-47f6-992d-d6f5295bfc71`), WIF, Claude Sonnet 5.6, prompt caching e liquidação funcionaram em duas
+chamadas HTTP 200 (`SETTLED`), interrompendo no teto antigo de `2048` tokens de saída para papéis intermediários
+(`COMMERCIAL_OUTPUT_LIMIT`) — ajustado na sequência junto ao teto do redator e timeout de chamada.
+
+### Publicação anterior — 29/12/2026 às 23h40 UTC: PR #246, SHA `4f1ed72` (Etapa 03 / V7)
+
 Boni autorizou a publicação após a integração da [#246](https://github.com/junior-aguiar-eng/ForgeLex/pull/246)
 (Etapa 03 / V7 — tema único `gelo`, tokens semânticos e remoção do clássico, levando também as PRs
 [#244](https://github.com/junior-aguiar-eng/ForgeLex/pull/244) e

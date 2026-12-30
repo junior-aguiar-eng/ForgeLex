@@ -134,7 +134,7 @@ it('conecta SDK real com transporte simulado, reserva antes de enviar e entrega 
   const sent = JSON.parse(String(f.transport.mock.calls[0][1]?.body));
   expect(sent).toMatchObject({
     model: 'claude-sonnet-5-6',
-    max_tokens: 2048,
+    max_tokens: 6144,
     stream: true,
     tool_choice: { type: 'auto', disable_parallel_tool_use: true },
   });

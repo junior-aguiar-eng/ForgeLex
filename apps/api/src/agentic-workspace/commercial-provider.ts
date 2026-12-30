@@ -9,15 +9,15 @@ import { safeAgentFailure, type AgentFailureDiagnostic } from '@forgelex/agent-c
 import type { AgentProvider } from '@forgelex/agent-core';
 import { MAX_COMMERCIAL_REQUEST_BYTES, type AgenticOwner, type TaskBinding } from '@forgelex/domain';
 import { COMMERCIAL_POLICY, commercialCallUpperBound, type CommercialInferenceService } from '@forgelex/billing-ledger';
-import { CASE_TASK_POLICY, type CaseTaskProviderInput } from '@forgelex/legal-workflows';
+import { CASE_TASK_POLICY, withBoundedOutputLimit, type CaseTaskProviderInput } from '@forgelex/legal-workflows';
 import { AGENT_TOOL_NAMES, anthropicResponseUsage, readBounded } from './provider-transport.js';
 
 /** The commercial policy is the single source of truth for the model, its rates and its output ceiling. */
 export const COMMERCIAL_MODEL = COMMERCIAL_POLICY.model;
 /** Every role but the drafter, which writes the whole piece in one answer. */
-const ROLE_OUTPUT_TOKENS = 2048;
+const ROLE_OUTPUT_TOKENS = 6144;
 /** Full petition drafts can take over a minute to stream completely. */
-const CALL_TIMEOUT_MS = 90_000;
+const CALL_TIMEOUT_MS = 150_000;
 
 export interface CommercialCallRecord {
   phase: 'RESERVED' | 'RESPONSE' | 'USAGE' | 'SETTLED' | 'FAILED';
@@ -123,6 +123,15 @@ function createBudgetedAnthropicRuntime(
         throw new Error('COMMERCIAL_REQUEST_INVALID');
 
       body.max_tokens = settings.maxOutputTokens;
+      if (typeof body.system === 'string') {
+        body.system = withBoundedOutputLimit(body.system, settings.maxOutputTokens);
+      } else if (Array.isArray(body.system)) {
+        body.system = body.system.map((block: any) =>
+          block && typeof block === 'object' && block.type === 'text' && typeof block.text === 'string'
+            ? { ...block, text: withBoundedOutputLimit(block.text, settings.maxOutputTokens) }
+            : block,
+        );
+      }
       if ((body.tools ?? []).length > 0) {
         const baseChoice =
           body.tool_choice && typeof body.tool_choice === 'object' ? { ...body.tool_choice } : { type: 'auto' };

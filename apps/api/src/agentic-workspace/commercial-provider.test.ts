@@ -115,7 +115,7 @@ it('revalidates context and reserves a durable call before sending; settles exac
   const sent = JSON.parse(String(f.transport.mock.calls[0]?.[1]?.body));
   expect(sent).toMatchObject({
     model: 'claude-sonnet-5-6',
-    max_tokens: 2048,
+    max_tokens: 6144,
     stream: true,
   });
 });
@@ -339,22 +339,30 @@ it('admits a request of about 100 KB and reserves bytes plus the provider framin
   const reserved = (f.finance.authorizeCall.mock.calls as any)[0][2];
   expect(Buffer.byteLength(sent)).toBeGreaterThan(100000);
   expect(reserved.inputTokens).toBe(Buffer.byteLength(sent) + 8192);
-  expect(reserved.upperBoundMicroUsd).toBe(Math.ceil((reserved.inputTokens * 2500000 + 2048 * 10000000) / 1_000_000));
+  expect(reserved.upperBoundMicroUsd).toBe(Math.ceil((reserved.inputTokens * 2500000 + 6144 * 10000000) / 1_000_000));
   expect(reserved.upperBoundMicroUsd).toBeLessThan(350000);
 });
 
 it.each([
-  ['legal-drafter', 4096],
-  ['matter-analyst', 2048],
-] as const)('asks for the output size of the role: %s', async (role, tokens) => {
+  ['legal-drafter', 12288],
+  ['matter-analyst', 6144],
+] as const)('asks for the output size of the role and aligns prompt ceiling: %s', async (role, tokens) => {
   const f = fixture();
   const registry = new ToolRegistry();
   const provider = f.runtime.createProvider({ binding: { executionId: 'execution' }, role, registry } as any);
-  const input = { sessionId: 's', ...owner, systemPolicy: 'p', prompt: 'p', maxTurns: 1 };
+  const input = {
+    sessionId: 's',
+    ...owner,
+    systemPolicy: 'Regra. A saída tem limite de 2048 tokens por chamada: seja conciso.',
+    prompt: 'p',
+    maxTurns: 1,
+  };
   for await (const _event of new AgentRuntime({ provider, toolRegistry: registry }).run(
     input,
     new AbortController().signal,
   ));
-  expect(JSON.parse(String(f.transport.mock.calls[0]?.[1]?.body)).max_tokens).toBe(tokens);
+  const sentBody = JSON.parse(String(f.transport.mock.calls[0]?.[1]?.body));
+  expect(sentBody.max_tokens).toBe(tokens);
+  expect(sentBody.system[0].text).toContain(`A saída tem limite de ${tokens} tokens por chamada:`);
   expect((f.finance.authorizeCall.mock.calls as any)[0][2].maxOutputTokens).toBe(tokens);
 });
