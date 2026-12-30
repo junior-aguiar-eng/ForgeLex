@@ -67,7 +67,7 @@ async function fixture(balance = 20000) {
     },
   };
 }
-const quote = { callId: 'call', inputTokens: 1000, maxOutputTokens: 1000, upperBoundMicroUsd: 12000 };
+const quote = { callId: 'call', inputTokens: 1000, maxOutputTokens: 1000, upperBoundMicroUsd: 12500 };
 const usage = { inputTokens: 1000, outputTokens: 1000 };
 
 it.each(['settle', 'void'] as const)(
@@ -217,7 +217,7 @@ it('does not repeat dispatch after restart and retains unknown operational cost 
   const restarted = new CommercialInferenceService(f.db, f.client);
   expect((await restarted.authorizeCall(owner, input.executionId, quote)).shouldExecute).toBe(false);
   const receipt = await restarted.finalize(owner, input.executionId, { usableDelivery: false, outcome: 'CANCELLED' });
-  expect(receipt).toMatchObject({ chargedCents: 0, releasedCents: 1150, uncertainMicroUsd: 12000 });
+  expect(receipt).toMatchObject({ chargedCents: 0, releasedCents: 1150, uncertainMicroUsd: 12500 });
   expect(await f.ledger.getAvailableBalanceCents(owner.tenantId)).toBe(20000);
   await expect(restarted.authorizeCall(owner, input.executionId, { ...quote, callId: 'new' })).rejects.toThrow();
 });
@@ -248,7 +248,7 @@ it('enforces 24 calls, operational budget, bounded usage and stops after uncerta
     'COMMERCIAL_CALL_LIMIT',
   );
   for (let n = 0; n < 24; n++) {
-    const q = { callId: `c${n}`, inputTokens: 1, maxOutputTokens: 1, upperBoundMicroUsd: 12 };
+    const q = { callId: `c${n}`, inputTokens: 1, maxOutputTokens: 1, upperBoundMicroUsd: 13 };
     await f.service.authorizeCall(owner, a.executionId, q);
     await f.service.settleCall(owner, a.executionId, q.callId, { inputTokens: 1, outputTokens: 1 });
   }
@@ -263,7 +263,7 @@ it('includes reservations in daily and monthly limits with Fortaleza periods', a
       callId: 'full',
       inputTokens: 114760,
       maxOutputTokens: 2048,
-      upperBoundMicroUsd: 250000,
+      upperBoundMicroUsd: 308000,
     });
     await f.service.settleCall(owner, a.executionId, 'full', { inputTokens: 114760, outputTokens: 2048 });
     await f.service.finalize(owner, a.executionId, { usableDelivery: true, outcome: 'COMPLETED' });
@@ -408,7 +408,7 @@ it('resolves cancellation uncertainty when transport subsequently proves no requ
   await f.service.authorizeCall(owner, input.executionId, quote);
   await f.service.finalize(owner, input.executionId, { usableDelivery: false, outcome: 'CANCELLED' });
   expect(await f.service.getReceipt(owner, input.executionId)).toMatchObject({
-    uncertainMicroUsd: 12000,
+    uncertainMicroUsd: 12500,
     chargedCents: 0,
     releasedCents: 1150,
   });
@@ -451,7 +451,7 @@ it('enforces cumulative monthly limit across local days and resets at local mont
       callId: 'full',
       inputTokens: 114760,
       maxOutputTokens: 2048,
-      upperBoundMicroUsd: 250000,
+      upperBoundMicroUsd: 308000,
     });
     await f.service.settleCall(owner, a.executionId, 'full', { inputTokens: 114760, outputTokens: 2048 });
     await f.service.finalize(owner, a.executionId, { usableDelivery: true, outcome: 'COMPLETED' });
@@ -593,7 +593,7 @@ it('operator reconciliation refuses in-flight, missing-evidence and already-sett
 
 it('work with measured provider usage but no charge still counts against the daily limit', async () => {
   const f = await fixture();
-  const heavy = { callId: 'heavy', inputTokens: 100000, maxOutputTokens: 2048, upperBoundMicroUsd: 250000 };
+  const heavy = { callId: 'heavy', inputTokens: 100000, maxOutputTokens: 2048, upperBoundMicroUsd: 270480 };
   const heavyUsage = { inputTokens: 100000, outputTokens: 2048 };
   for (let run = 0; run < 3; run++) {
     const input = await f.execution();
@@ -625,4 +625,33 @@ it('the answer preflight applies the reservation rules without reserving', async
   await rich.service.reserve(owner, a);
   await expect(rich.service.assertCanAdmit(owner)).rejects.toThrow('COMMERCIAL_EXECUTION_ACTIVE');
   await expect(rich.service.assertCanAdmit(owner, a.executionId)).resolves.toBeUndefined();
+});
+
+it('prices Anthropic cache writes at 1.25x and rejects cache read + write exceeding input tokens', async () => {
+  const f = await fixture();
+  const a = await f.execution();
+  await f.service.reserve(owner, a);
+  await f.service.authorizeCall(owner, a.executionId, quote);
+  await expect(
+    f.service.settleCall(owner, a.executionId, quote.callId, {
+      inputTokens: 1000,
+      outputTokens: 100,
+      cachedInputTokens: 600,
+      cacheWriteInputTokens: 401,
+    }),
+  ).rejects.toThrow('COMMERCIAL_USAGE_INVALID');
+  const settled = await f.service.settleCall(owner, a.executionId, quote.callId, {
+    inputTokens: 1000,
+    outputTokens: 100,
+    cachedInputTokens: 400,
+    cacheWriteInputTokens: 400,
+  });
+  // uncached 200 * 2 + cache read 400 * 0.1 + cache write 400 * 2.5 + output 100 * 10 = 400 + 40 + 1000 + 1000 = 2440
+  expect(settled.actualMicroUsd).toBe(2440);
+  expect(settled.usage).toEqual({
+    inputTokens: 1000,
+    outputTokens: 100,
+    cachedInputTokens: 400,
+    cacheWriteInputTokens: 400,
+  });
 });

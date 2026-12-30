@@ -14,7 +14,7 @@ const receiptSchema = z.object({
   executionId: z.string(),
   status: z.string(),
   policyVersion: z.string().min(1),
-  policy: z.object({ version: z.string(), provider: z.literal('openai'), model: z.string().min(1) }),
+  policy: z.object({ version: z.string(), provider: z.enum(['openai', 'anthropic']), model: z.string().min(1) }),
   reservedCents: cents.positive(),
   chargedCents: cents,
   releasedCents: cents,

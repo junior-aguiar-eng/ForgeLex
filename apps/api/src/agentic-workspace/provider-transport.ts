@@ -90,3 +90,86 @@ export function sdkCompatibleSse(text: string) {
     })
     .join('\n');
 }
+
+function readNonNegativeInt(value: unknown): number | undefined {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : undefined;
+}
+
+export function anthropicResponseUsage(body: string, model: string) {
+  let messageId: string | undefined;
+  let sawStart = false;
+  let sawStop = false;
+  let stopReason: string | null | undefined;
+  let uncachedInput: number | undefined;
+  let cacheCreationInput: number | undefined;
+  let cacheReadInput: number | undefined;
+  let outputTokens: number | undefined;
+  let streamError = false;
+
+  for (const frame of body.split(/\r?\n\r?\n/)) {
+    const data = frame
+      .split(/\r?\n/)
+      .filter((l) => l.startsWith('data:'))
+      .map((l) => l.slice(5).trimStart())
+      .join('\n');
+    if (!data || data === '[DONE]') continue;
+    let event: any;
+    try {
+      event = JSON.parse(data);
+    } catch {
+      continue;
+    }
+    if (event.type === 'message_start') {
+      const m = event.message;
+      if (m?.model !== model) throw new Error('PILOT_RESPONSE_INVALID');
+      sawStart = true;
+      if (typeof m.id === 'string' && m.id) messageId = m.id;
+      uncachedInput = readNonNegativeInt(m.usage?.input_tokens) ?? uncachedInput;
+      if ((m.usage?.cache_creation?.ephemeral_1h_input_tokens ?? 0) !== 0) throw new Error('PILOT_RESPONSE_INVALID');
+      cacheCreationInput = readNonNegativeInt(m.usage?.cache_creation_input_tokens) ?? cacheCreationInput;
+      cacheReadInput = readNonNegativeInt(m.usage?.cache_read_input_tokens) ?? cacheReadInput;
+      outputTokens = readNonNegativeInt(m.usage?.output_tokens) ?? outputTokens;
+    } else if (event.type === 'message_delta') {
+      if (typeof event.delta?.stop_reason === 'string' || event.delta?.stop_reason === null) {
+        stopReason = event.delta.stop_reason;
+      }
+      uncachedInput = readNonNegativeInt(event.usage?.input_tokens) ?? uncachedInput;
+      if ((event.usage?.cache_creation?.ephemeral_1h_input_tokens ?? 0) !== 0)
+        throw new Error('PILOT_RESPONSE_INVALID');
+      cacheCreationInput = readNonNegativeInt(event.usage?.cache_creation_input_tokens) ?? cacheCreationInput;
+      cacheReadInput = readNonNegativeInt(event.usage?.cache_read_input_tokens) ?? cacheReadInput;
+      outputTokens = readNonNegativeInt(event.usage?.output_tokens) ?? outputTokens;
+    } else if (event.type === 'message_stop') {
+      sawStop = true;
+    } else if (event.type === 'error') {
+      streamError = true;
+    }
+  }
+
+  if (!sawStart || (!sawStop && !streamError) || uncachedInput === undefined || outputTokens === undefined) {
+    throw new Error('PILOT_RESPONSE_INVALID');
+  }
+  const cachedInputTokens = cacheReadInput ?? 0;
+  const cacheWriteInputTokens = cacheCreationInput ?? 0;
+  const inputTokens = uncachedInput + cachedInputTokens + cacheWriteInputTokens;
+  if (!Number.isSafeInteger(inputTokens) || inputTokens < 0) {
+    throw new Error('PILOT_RESPONSE_INVALID');
+  }
+  const failureCode = streamError
+    ? 'COMMERCIAL_RESPONSE_FAILED'
+    : stopReason === 'max_tokens'
+      ? 'COMMERCIAL_OUTPUT_LIMIT'
+      : stopReason === 'refusal'
+        ? 'COMMERCIAL_RESPONSE_FAILED'
+        : undefined;
+  return {
+    provider: 'anthropic' as const,
+    model,
+    inputTokens,
+    outputTokens,
+    cachedInputTokens,
+    cacheWriteInputTokens,
+    requestId: messageId,
+    failureCode,
+  };
+}

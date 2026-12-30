@@ -3,39 +3,59 @@ import { z } from 'zod';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { FakeAgentProvider, ToolRegistry } from '@forgelex/agent-core';
 import { AgenticCaseTask } from '@forgelex/legal-workflows';
-import { createCommercialOpenAIRuntime } from './commercial-provider.js';
+import { createCommercialAnthropicRuntime } from './commercial-provider.js';
 
 afterEach(() => vi.unstubAllGlobals());
 
-function response(output: unknown[], status = 'completed', outputTokens = 20) {
-  const value = {
-    id: 'response',
-    object: 'response',
-    model: 'gpt-6.1-sol',
-    status,
-    output,
-    usage: {
-      input_tokens: 100,
-      output_tokens: outputTokens,
-      total_tokens: 100 + outputTokens,
-      input_tokens_details: { cached_tokens: 0 },
-    },
-    ...(status === 'incomplete' ? { incomplete_details: { reason: 'max_output_tokens' } } : {}),
-  };
+function response(
+  output: Array<{ id: string; name: string; arguments: string }>,
+  status = 'completed',
+  outputTokens = 20,
+) {
   const frames = [
-    { type: 'response.created', response: { ...value, status: 'in_progress', output: [] } },
-    ...output.flatMap((item) => [
-      { type: 'response.output_item.added', output_index: 0, item },
-      { type: 'response.output_item.done', output_index: 0, item },
+    {
+      event: 'message_start',
+      data: {
+        type: 'message_start',
+        message: {
+          id: 'msg_handoff',
+          model: 'claude-sonnet-5-6',
+          usage: { input_tokens: 100, cache_creation_input_tokens: 0, cache_read_input_tokens: 0, output_tokens: 1 },
+        },
+      },
+    },
+    ...output.flatMap((item, index) => [
+      {
+        event: 'content_block_start',
+        data: {
+          type: 'content_block_start',
+          index,
+          content_block: { type: 'tool_use', id: item.id, name: item.name, input: {} },
+        },
+      },
+      {
+        event: 'content_block_delta',
+        data: {
+          type: 'content_block_delta',
+          index,
+          delta: { type: 'input_json_delta', partial_json: item.arguments },
+        },
+      },
+      { event: 'content_block_stop', data: { type: 'content_block_stop', index } },
     ]),
-    { type: `response.${status}`, response: value },
+    {
+      event: 'message_delta',
+      data: {
+        type: 'message_delta',
+        delta: { stop_reason: status === 'incomplete' ? 'max_tokens' : 'tool_use' },
+        usage: { output_tokens: outputTokens },
+      },
+    },
+    { event: 'message_stop', data: { type: 'message_stop' } },
   ];
-  return new Response(
-    frames
-      .map((f, sequence_number) => `event: ${f.type}\ndata: ${JSON.stringify({ ...f, sequence_number })}\n\n`)
-      .join(''),
-    { headers: { 'content-type': 'text/event-stream' } },
-  );
+  return new Response(frames.map((f) => `event: ${f.event}\ndata: ${JSON.stringify(f.data)}\n\n`).join(''), {
+    headers: { 'content-type': 'text/event-stream' },
+  });
 }
 
 function fixture({ stop = true, incomplete = false, reject = false, rejectResult = false } = {}) {
@@ -74,7 +94,7 @@ function fixture({ stop = true, incomplete = false, reject = false, rejectResult
       incomplete ? 2048 : 20,
     ),
   );
-  const runtime = createCommercialOpenAIRuntime({
+  const runtime = createCommercialAnthropicRuntime({
     apiKey: 'synthetic-only',
     finance: finance as any,
     assertContext: async () => owner,
@@ -127,7 +147,7 @@ it('reserva a última rodada para a entrega validada, sem outra consulta ou cobr
   const authorizeCall = vi.fn(async () => ({ shouldExecute: true }));
   const settleCall = vi.fn(async () => ({ status: 'SETTLED' }));
   const choices: unknown[] = [];
-  const runtime = createCommercialOpenAIRuntime({
+  const runtime = createCommercialAnthropicRuntime({
     apiKey: 'synthetic-only',
     assertContext: async () => owner,
     finance: { authorizeCall, settleCall } as any,
@@ -159,7 +179,7 @@ it('reserva a última rodada para a entrega validada, sem outra consulta ou cobr
     abortSignal: new AbortController().signal,
   }))
     events.push(event);
-  expect(choices.at(-1)).toEqual({ type: 'function', name: 'forgelex_task_submit' });
+  expect(choices.at(-1)).toEqual({ type: 'tool', name: 'forgelex_task_submit', disable_parallel_tool_use: true });
   expect(read).toHaveBeenCalledTimes(5);
   expect(submit).toHaveBeenCalledOnce();
   expect(authorizeCall).toHaveBeenCalledTimes(6);
@@ -275,7 +295,7 @@ it('fits the recorded D01 verifier budget without duplicated source retrieval or
     const reservations: number[] = [];
     let spent = 85506; // Recorded D01 usage immediately before authority-verifier.
     let dispatched = 0;
-    const runtime = createCommercialOpenAIRuntime({
+    const runtime = createCommercialAnthropicRuntime({
       apiKey: 'synthetic-only',
       assertContext: async () => ({ tenantId: 't', userId: 'u' }),
       finance: {

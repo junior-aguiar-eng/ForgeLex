@@ -1,10 +1,10 @@
 import { createHash } from 'node:crypto';
 import type { AgentProvider } from '@forgelex/agent-core';
 import type { AgenticOwner } from '@forgelex/domain';
-import { OpenAIAgentProvider } from '@forgelex/agent-provider-openai';
+import { AnthropicMessagesAgentProvider } from '@forgelex/agent-provider-anthropic';
 import type { FinalEditorGenerationOptions, FinalEditorService } from '@forgelex/legal-workflows';
 import {
-  createEditorialOpenAITransport,
+  createEditorialAnthropicTransport,
   COMMERCIAL_MODEL,
   type CommercialProviderOptions,
 } from './commercial-provider.js';
@@ -12,7 +12,7 @@ import {
 const digest = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
 /** A host must first provision a durable financial authorization for this exact command.
  * Never reuse the completed v8 execution or its reservation. No bootstrap activation here. */
-export function createFinalEditorOpenAIRuntime(options: {
+export function createFinalEditorAnthropicRuntime(options: {
   apiKey: string;
   executionId: string;
   owner: AgenticOwner;
@@ -34,7 +34,7 @@ export function createFinalEditorOpenAIRuntime(options: {
     if (digest(current) !== expected) throw new Error('EDITORIAL_CONTEXT_CHANGED');
     return owner;
   };
-  const fetchFor = createEditorialOpenAITransport({
+  const fetchFor = createEditorialAnthropicTransport({
     apiKey: options.apiKey,
     finance: options.finance,
     transport: options.transport,
@@ -44,7 +44,7 @@ export function createFinalEditorOpenAIRuntime(options: {
   return {
     createProvider(input) {
       if (digest(input.context) !== expected) throw new Error('EDITORIAL_CONTEXT_CHANGED');
-      const provider = new OpenAIAgentProvider({
+      const provider = new AnthropicMessagesAgentProvider({
         apiKey: options.apiKey,
         model: COMMERCIAL_MODEL,
         fetch: fetchFor(options.executionId),

@@ -1,7 +1,7 @@
 import { structuredLog } from './observability.js';
 
 /**
- * Verificação leve da chave do provedor comercial (OpenAI), sem gastar crédito.
+ * Verificação leve da chave do provedor comercial (Anthropic), sem gastar crédito.
  *
  * Em 09/11/2026 a chave ficou inválida e ninguém soube até um cliente tentar uma peça (HTTP 401 na chamada comercial).
  * Este monitor consulta `GET /v1/models`, que não consome crédito, no máximo a cada `ttlMs`, e grava um log estruturado
@@ -13,7 +13,8 @@ import { structuredLog } from './observability.js';
  * - A chave só sai do processo no cabeçalho da requisição; nunca entra em log.
  * - O destino é fixo, como no provedor comercial.
  */
-export const PROVIDER_KEY_CHECK_URL = 'https://api.openai.com/v1/models?limit=1';
+export const PROVIDER_KEY_CHECK_URL = 'https://api.anthropic.com/v1/models?limit=1';
+export const PROVIDER_KEY_CHECK_ANTHROPIC_VERSION = '2023-06-01';
 
 export type ProviderKeyStatus = 'valid' | 'invalid' | 'unverifiable' | 'unreachable' | 'unknown';
 
@@ -84,7 +85,7 @@ export class ProviderKeyMonitor {
     try {
       const response = await this.fetchImpl(PROVIDER_KEY_CHECK_URL, {
         method: 'GET',
-        headers: { authorization: `Bearer ${this.apiKey}` },
+        headers: { 'x-api-key': this.apiKey, 'anthropic-version': PROVIDER_KEY_CHECK_ANTHROPIC_VERSION },
         signal: AbortSignal.timeout(this.timeoutMs),
       });
       httpStatus = response.status;
@@ -108,14 +109,14 @@ export class ProviderKeyMonitor {
   /** Falha de verdade (401) grava a cada consulta, para o alerta não depender de uma única linha; o resto, só ao mudar. */
   private report(previous: ProviderKeyStatus, next: ProviderKeyStatus, httpStatus?: number): void {
     if (next === 'invalid') {
-      structuredLog('error', 'provider.key_invalid', { provider: 'openai', httpStatus });
+      structuredLog('error', 'provider.key_invalid', { provider: 'anthropic', httpStatus });
     } else if (next !== previous) {
       if (next === 'valid' && previous === 'invalid')
-        structuredLog('info', 'provider.key_recovered', { provider: 'openai' });
+        structuredLog('info', 'provider.key_recovered', { provider: 'anthropic' });
       else if (next === 'unverifiable')
-        structuredLog('warn', 'provider.key_unverifiable', { provider: 'openai', httpStatus });
+        structuredLog('warn', 'provider.key_unverifiable', { provider: 'anthropic', httpStatus });
       else if (next === 'unreachable')
-        structuredLog('warn', 'provider.key_check_unreachable', { provider: 'openai', httpStatus });
+        structuredLog('warn', 'provider.key_check_unreachable', { provider: 'anthropic', httpStatus });
     }
   }
 }

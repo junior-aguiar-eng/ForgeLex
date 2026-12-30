@@ -1,5 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { PROVIDER_KEY_CHECK_URL, ProviderKeyMonitor } from './provider-key-monitor.js';
+import {
+  PROVIDER_KEY_CHECK_ANTHROPIC_VERSION,
+  PROVIDER_KEY_CHECK_URL,
+  ProviderKeyMonitor,
+} from './provider-key-monitor.js';
 
 const SECRET = 'sk-proj-segredo-que-nunca-pode-aparecer';
 let raw = '';
@@ -25,9 +29,10 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks());
 
 function build(respond: () => Response | Promise<Response>, clock = { t: 0 }) {
-  const calls: { url: string; auth: string | null }[] = [];
+  const calls: { url: string; apiKey: string | null; version: string | null }[] = [];
   const fetchImpl = (async (url: string, init?: RequestInit) => {
-    calls.push({ url: String(url), auth: new Headers(init?.headers).get('authorization') });
+    const h = new Headers(init?.headers);
+    calls.push({ url: String(url), apiKey: h.get('x-api-key'), version: h.get('anthropic-version') });
     return respond();
   }) as unknown as typeof fetch;
   return {
@@ -41,7 +46,9 @@ describe('ProviderKeyMonitor', () => {
   it('chave boa: valid, sem log, consulta só o destino fixo e usa a chave apenas no cabeçalho', async () => {
     const { monitor, calls } = build(() => new Response('{}', { status: 200 }));
     expect(await monitor.check()).toBe('valid');
-    expect(calls).toEqual([{ url: PROVIDER_KEY_CHECK_URL, auth: `Bearer ${SECRET}` }]);
+    expect(calls).toEqual([
+      { url: PROVIDER_KEY_CHECK_URL, apiKey: SECRET, version: PROVIDER_KEY_CHECK_ANTHROPIC_VERSION },
+    ]);
     expect(lines()).toEqual([]);
   });
 
@@ -61,7 +68,7 @@ describe('ProviderKeyMonitor', () => {
       ['error', 'provider.key_invalid'],
       ['info', 'provider.key_recovered'],
     ]);
-    expect(lines()[0]).toMatchObject({ provider: 'openai', httpStatus: 401 });
+    expect(lines()[0]).toMatchObject({ provider: 'anthropic', httpStatus: 401 });
     expect(raw).not.toContain(SECRET);
     expect(raw).not.toContain('Incorrect API key');
   });

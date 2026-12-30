@@ -197,7 +197,7 @@ it.each([
       callId: 'http',
       inputTokens: 1000,
       maxOutputTokens: 1000,
-      upperBoundMicroUsd: 12000,
+      upperBoundMicroUsd: 12500,
     });
     await f.commercial.finance.settleCall(owner, run.id, 'http', { inputTokens: 1000, outputTokens: 1000 });
     const native = new NativeCaseContextService(f.db, async () => {});
@@ -318,7 +318,7 @@ it.each(['question', 'reconciliation', 'held-question'] as const)(
         callId: 'http',
         inputTokens: 1000,
         maxOutputTokens: 1000,
-        upperBoundMicroUsd: 12000,
+        upperBoundMicroUsd: 12500,
       });
       await f.commercial.service.failLease(lease);
     }
@@ -374,7 +374,7 @@ it('closure leaves a leased commercial job with terminal finance untouched until
     callId: 'http',
     inputTokens: 1000,
     maxOutputTokens: 1000,
-    upperBoundMicroUsd: 12000,
+    upperBoundMicroUsd: 12500,
   });
   await f.commercial.finance.finalize(owner, run.id, { usableDelivery: false, outcome: 'CANCELLED' });
   await expect(
@@ -577,8 +577,8 @@ it('the admission deadline column follows the job: set while admitting, null onc
     ).rows[0].d;
   const approval = {
     authorizationId: `commercial:${COMMERCIAL_POLICY_VERSION}`,
-    provider: 'openai',
-    model: 'gpt-6.1-sol',
+    provider: 'anthropic',
+    model: 'claude-sonnet-5-6',
   };
   const pending = await f.commercial.service.startExecution(owner, 'deadline', { objective: 'x' }, approval);
   expect(await deadline(pending.id)).toEqual(expect.any(String));
@@ -589,8 +589,8 @@ it('sweep ignores jobs that are admitted or waiting for a person and still expir
   const f = await fixture();
   const approval = {
     authorizationId: `commercial:${COMMERCIAL_POLICY_VERSION}`,
-    provider: 'openai',
-    model: 'gpt-6.1-sol',
+    provider: 'anthropic',
+    model: 'claude-sonnet-5-6',
   };
   const overdue = await f.commercial.service.startExecution(owner, 'overdue', { objective: 'x' }, approval);
   await f.client.execute({
@@ -736,7 +736,7 @@ it('restart never replays an uncertain dispatched step and releases a no-deliver
     callId: 'lost-http',
     inputTokens: 1000,
     maxOutputTokens: 2048,
-    upperBoundMicroUsd: 22480,
+    upperBoundMicroUsd: 22980,
   });
   await f.commercial.service.store.atomic(owner, async (store) => {
     const job = await store.getJob(owner, run.id);
@@ -747,7 +747,7 @@ it('restart never replays an uncertain dispatched step and releases a no-deliver
     status: 'FAILED',
     chargedCents: 0,
     releasedCents: 1150,
-    uncertainMicroUsd: 22480,
+    uncertainMicroUsd: 22980,
   });
   const next = await f.app.inject({
     method: 'POST',
@@ -895,7 +895,7 @@ function inFlightWorker(
           callId: 'http-1',
           inputTokens: 1000,
           maxOutputTokens: 2048,
-          upperBoundMicroUsd: 22480,
+          upperBoundMicroUsd: 22980,
         });
         await whileInFlight(() =>
           f.commercial.finance.settleCall(owner, runId, 'http-1', {
@@ -1010,15 +1010,15 @@ const priorPolicy = 'commercial-brl-2026-11-10-v2';
 type Fixture = Awaited<ReturnType<typeof fixture>>;
 
 // Reproduce the persisted version and limits of an earlier reservation, never its authorization for new spending.
-async function usePriorPolicy(f: Fixture, id: string) {
+async function usePriorPolicy(f: Fixture, id: string, policy = priorPolicy) {
   await f.client.execute({
-    sql: "UPDATE agentic_executions SET payload_json=json_set(payload_json, '$.authorizationId', ?) WHERE id=?",
-    args: ['commercial:' + priorPolicy, id],
+    sql: "UPDATE agentic_executions SET payload_json=json_set(payload_json, '$.authorizationId', ?, '$.provider', 'openai', '$.model', 'gpt-6.1-sol') WHERE id=?",
+    args: ['commercial:' + policy, id],
   });
   await f.client.execute({
     sql: `UPDATE commercial_executions SET payload_json=json_set(payload_json,
-      '$.policyVersion', ?, '$.policy.version', ?, '$.policy.maxOutputTokens', 2048) WHERE execution_id=?`,
-    args: [priorPolicy, priorPolicy, id],
+      '$.policyVersion', ?, '$.policy.version', ?, '$.policy.provider', 'openai', '$.policy.model', 'gpt-6.1-sol', '$.policy.maxOutputTokens', 2048) WHERE execution_id=?`,
+    args: [policy, policy, id],
   });
 }
 
@@ -1121,9 +1121,22 @@ it('não inclui piloto, revisão editorial, política desconhecida ou outro mode
   const f = await fixture();
   const run = await f.commercial.start(owner, 'history-boundary', input);
   const execution = (await f.commercial.service.store.workspace.getExecution(owner, run.id))!;
-  const previous = { ...execution, authorizationId: 'commercial:' + priorPolicy };
+  const previous = {
+    ...execution,
+    authorizationId: 'commercial:' + priorPolicy,
+    provider: 'openai',
+    model: 'gpt-6.1-sol',
+  };
+  const previousV3 = {
+    ...execution,
+    authorizationId: 'commercial:commercial-brl-2026-12-05-v3',
+    provider: 'openai',
+    model: 'gpt-6.1-sol',
+  };
   expect(f.commercial.canReadHistory(previous)).toBe(true);
+  expect(f.commercial.canReadHistory(previousV3)).toBe(true);
   expect(f.commercial.canManageExecution(previous)).toBe(false);
+  expect(f.commercial.canManageExecution(previousV3)).toBe(false);
   for (const authorizationId of ['pilot', 'editorial:' + priorPolicy, 'commercial:unknown']) {
     expect(f.commercial.canReadHistory({ ...execution, authorizationId })).toBe(false);
   }
@@ -1140,7 +1153,7 @@ it('libera a exclusão da conversa após a conciliação da última chamada ince
     callId: 'lost-http',
     inputTokens: 1000,
     maxOutputTokens: 2048,
-    upperBoundMicroUsd: 22480,
+    upperBoundMicroUsd: 22980,
   });
   await f.commercial.service.store.atomic(owner, async (store) => {
     const job = await store.getJob(owner, run.id);
@@ -1151,7 +1164,7 @@ it('libera a exclusão da conversa após a conciliação da última chamada ince
     status: 'FAILED',
     chargedCents: 0,
     releasedCents: 1150,
-    uncertainMicroUsd: 22480,
+    uncertainMicroUsd: 22980,
   });
   await f.commercial.finance.reconcileCall(owner, run.id, 'lost-http', {
     evidenceRef: 'synthetic-evidence',

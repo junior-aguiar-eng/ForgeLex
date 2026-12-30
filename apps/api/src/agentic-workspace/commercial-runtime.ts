@@ -7,7 +7,7 @@ import {
   type ForgeLexDatabase,
   type Client,
 } from '@forgelex/persistence';
-import { CommercialInferenceService, COMMERCIAL_POLICY_VERSION } from '@forgelex/billing-ledger';
+import { CommercialInferenceService, COMMERCIAL_POLICY, COMMERCIAL_POLICY_VERSION } from '@forgelex/billing-ledger';
 import { NativeCaseContextService, type AuthorizeNativeTask, type ResearchService } from '@forgelex/legal-tools';
 import { FinalEditorService } from '@forgelex/legal-workflows';
 import { createEditorialCommercialRuntime } from './editorial-commercial-runtime.js';
@@ -22,7 +22,7 @@ import {
 } from '@forgelex/domain';
 import { ExecutionService, StartExecutionSchema } from './execution-service.js';
 import { digest } from './execution-store.js';
-import { createCommercialOpenAIRuntime, COMMERCIAL_MODEL } from './commercial-provider.js';
+import { createCommercialAnthropicRuntime, COMMERCIAL_MODEL } from './commercial-provider.js';
 import type { NativeCaseTaskOptions } from './case-task-driver.js';
 import { CASE_HISTORY_SOURCE_PREFIX } from './case-history-source.js';
 import { STRUCTURE_CONTEXT_SOURCE_PREFIX, type TaskSource } from '@forgelex/domain';
@@ -105,13 +105,13 @@ export async function createCommercialRuntime(
     databaseUrl.includes(':memory:')
   )
     throw new Error('COMMERCIAL_CONFIGURATION_REQUIRED');
-  const apiKey = dependencies.apiKey ?? environment.OPENAI_API_KEY;
+  const apiKey = dependencies.apiKey ?? environment.ANTHROPIC_API_KEY;
   if (!apiKey?.trim()) throw new Error('COMMERCIAL_KEY_REQUIRED');
   const finance = new CommercialInferenceService(db, client);
   await finance.verifyReady(); // Startup never implicitly migrates a commercial ledger.
   const repo = new AgenticWorkspaceRepository(db);
   const authorizationId = `commercial:${COMMERCIAL_POLICY_VERSION}`;
-  const approval = { authorizationId, provider: 'openai', model: COMMERCIAL_MODEL };
+  const approval = { authorizationId, provider: COMMERCIAL_POLICY.provider, model: COMMERCIAL_MODEL };
   // Only the current policy may admit, dispatch or settle work. Older conversations
   // remain visible to their owner without changing the authorization stored on them.
   const canManageExecution = (execution: AgenticExecution | undefined) =>
@@ -208,7 +208,7 @@ export async function createCommercialRuntime(
       throw new Error('CONTEXT_CONFLICT');
     return owner;
   };
-  const providerRuntime = createCommercialOpenAIRuntime({
+  const providerRuntime = createCommercialAnthropicRuntime({
     apiKey,
     finance,
     transport: dependencies.transport,

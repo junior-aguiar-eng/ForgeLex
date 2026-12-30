@@ -14,7 +14,7 @@ import { FinalEditorialProposalSchema } from '@forgelex/legal-workflows';
 import { ExecutionService } from './execution-service.js';
 import { ExecutionWorker, type ExecutionDriver } from './execution-worker.js';
 import { digest } from './execution-store.js';
-import { createFinalEditorOpenAIRuntime } from './final-editor-provider.js';
+import { createFinalEditorAnthropicRuntime } from './final-editor-provider.js';
 
 const identifier = z.string().trim().min(1).max(200);
 export const EditorialCommercialTarget = z.strictObject({
@@ -101,7 +101,7 @@ export async function createEditorialCommercialRuntime(
             },
           };
           const context = await editor.load(owner, binding.deliveryId, binding);
-          const generation = createFinalEditorOpenAIRuntime({
+          const generation = createFinalEditorAnthropicRuntime({
             apiKey: options.apiKey,
             executionId: current.id,
             owner,

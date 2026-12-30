@@ -1,19 +1,24 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { OpenAIAgentProvider, openAIWireToolNames } from '@forgelex/agent-provider-openai';
+import {
+  ANTHROPIC_MESSAGES_URL,
+  AnthropicMessagesAgentProvider,
+  anthropicWireToolNames,
+} from '@forgelex/agent-provider-anthropic';
 import { structuredLog } from '../observability.js';
 import { safeAgentFailure, type AgentFailureDiagnostic } from '@forgelex/agent-core';
 import type { AgentProvider } from '@forgelex/agent-core';
 import { MAX_COMMERCIAL_REQUEST_BYTES, type AgenticOwner, type TaskBinding } from '@forgelex/domain';
 import { COMMERCIAL_POLICY, commercialCallUpperBound, type CommercialInferenceService } from '@forgelex/billing-ledger';
 import { CASE_TASK_POLICY, type CaseTaskProviderInput } from '@forgelex/legal-workflows';
-import { AGENT_TOOL_NAMES, readBounded, responseUsage, sdkCompatibleSse } from './provider-transport.js';
+import { AGENT_TOOL_NAMES, anthropicResponseUsage, readBounded } from './provider-transport.js';
 
 /** The commercial policy is the single source of truth for the model, its rates and its output ceiling. */
 export const COMMERCIAL_MODEL = COMMERCIAL_POLICY.model;
 /** Every role but the drafter, which writes the whole piece in one answer. */
 const ROLE_OUTPUT_TOKENS = 2048;
-/** The model writes about 64 tokens per second: a full draft takes over a minute. */
+/** Full petition drafts can take over a minute to stream completely. */
 const CALL_TIMEOUT_MS = 90_000;
+
 export interface CommercialCallRecord {
   phase: 'RESERVED' | 'RESPONSE' | 'USAGE' | 'SETTLED' | 'FAILED';
   executionId: string;
@@ -24,11 +29,17 @@ export interface CommercialCallRecord {
   httpStatus?: number;
   requestId?: string;
   responseId?: string;
-  usage?: { inputTokens: number; outputTokens: number; cachedInputTokens: number };
+  usage?: {
+    inputTokens: number;
+    outputTokens: number;
+    cachedInputTokens: number;
+    cacheWriteInputTokens?: number;
+  };
   diagnostic?: AgentFailureDiagnostic;
   costState?: 'SETTLED' | 'UNCERTAIN' | 'NOT_DISPATCHED';
   accountingUpdateFailed?: boolean;
 }
+
 export interface CommercialProviderOptions {
   /** Awaited before dispatch and settlement. Campaigns must supply a durable sink. */
   recordCall?: (event: CommercialCallRecord) => Promise<void>;
@@ -39,17 +50,33 @@ export interface CommercialProviderOptions {
   assertContext: (executionId: string, packet?: CaseTaskProviderInput['selectedPacket']) => Promise<AgenticOwner>;
   transport?: typeof globalThis.fetch;
 }
+
 const editorialCallId = (id: string) => `editorial:${createHash('sha256').update(id).digest('hex')}`;
-export function createCommercialOpenAIRuntime(options: CommercialProviderOptions) {
-  return createBudgetedOpenAIRuntime(options, AGENT_TOOL_NAMES, () => randomUUID());
+
+export function createCommercialAnthropicRuntime(options: CommercialProviderOptions) {
+  return createBudgetedAnthropicRuntime(options, AGENT_TOOL_NAMES, () => randomUUID());
 }
 
 /** Same financial transport, but only a single durable call to the editorial submission tool. */
-export function createEditorialOpenAITransport(options: CommercialProviderOptions) {
-  return createBudgetedOpenAIRuntime(options, ['forgelex_editorial_submit'], editorialCallId).fetchFor;
+export function createEditorialAnthropicTransport(options: CommercialProviderOptions) {
+  return createBudgetedAnthropicRuntime(options, ['forgelex_editorial_submit'], editorialCallId).fetchFor;
 }
 
-function createBudgetedOpenAIRuntime(
+function countToolResults(messages: unknown): number {
+  if (!Array.isArray(messages)) return 0;
+  let count = 0;
+  for (const message of messages) {
+    if (!message || typeof message !== 'object' || !Array.isArray((message as { content?: unknown }).content)) continue;
+    for (const block of (message as { content: unknown[] }).content) {
+      if (block && typeof block === 'object' && (block as { type?: unknown }).type === 'tool_result') {
+        count += 1;
+      }
+    }
+  }
+  return count;
+}
+
+function createBudgetedAnthropicRuntime(
   options: CommercialProviderOptions,
   toolNames: readonly string[],
   callIdFor: (executionId: string) => string,
@@ -64,8 +91,8 @@ function createBudgetedOpenAIRuntime(
       maxOutputTokens = ROLE_OUTPUT_TOKENS,
     ): typeof globalThis.fetch =>
     async (url, init) => {
-      const settings = { ...COMMERCIAL_POLICY, maxOutputTokens, effort: 'low' };
-      if (String(url) !== 'https://api.openai.com/v1/responses') throw new Error('COMMERCIAL_DESTINATION_INVALID');
+      const settings = { ...COMMERCIAL_POLICY, maxOutputTokens };
+      if (String(url) !== ANTHROPIC_MESSAGES_URL) throw new Error('COMMERCIAL_DESTINATION_INVALID');
       if (init?.signal?.aborted) throw new Error('SESSION_CANCELLED');
       let body: any;
       try {
@@ -78,35 +105,37 @@ function createBudgetedOpenAIRuntime(
         init?.method !== 'POST' ||
         body.model !== settings.model ||
         body.stream !== true ||
-        body.previous_response_id ||
-        body.conversation ||
-        body.background ||
-        body.prompt ||
-        body.context_management ||
-        body.prompt_cache_key ||
-        JSON.stringify(body).includes('prompt_cache_breakpoint') ||
+        !Array.isArray(body.messages) ||
+        body.messages.length === 0 ||
+        body.mcp_servers ||
+        body.container ||
         !Array.isArray(body.tools ?? []) ||
-        (body.tools ?? []).some((t: any) => t.type !== 'function' || !allowedTools.includes(t.name))
+        (body.tools ?? []).some(
+          (t: any) =>
+            !t ||
+            typeof t !== 'object' ||
+            (t.type !== undefined && t.type !== 'custom') ||
+            typeof t.name !== 'string' ||
+            !allowedTools.includes(t.name),
+        )
       )
         throw new Error('COMMERCIAL_REQUEST_INVALID');
-      Object.assign(body, {
-        max_output_tokens: settings.maxOutputTokens,
-        reasoning: { effort: settings.effort },
-        service_tier: 'default',
-        store: false,
-        parallel_tool_calls: false,
-        prompt_cache_options: { mode: 'explicit' },
-      });
+
+      body.max_tokens = settings.maxOutputTokens;
+      if ((body.tools ?? []).length > 0) {
+        const baseChoice =
+          body.tool_choice && typeof body.tool_choice === 'object' ? { ...body.tool_choice } : { type: 'auto' };
+        body.tool_choice = { ...baseChoice, disable_parallel_tool_use: true };
+      }
       // One tool per round. Another lookup on the last round would leave no turn
       // for task.submit. The normal schema and source checks still gate acceptance.
       if (
         body.tools?.some((tool: { name: string }) => tool.name === 'forgelex_task_submit') &&
-        Array.isArray(body.input) &&
-        body.input.filter((item: { type?: string }) => item?.type === 'function_call_output').length ===
-          CASE_TASK_POLICY.maxTurns - 1
+        countToolResults(body.messages) === CASE_TASK_POLICY.maxTurns - 1
       ) {
-        body.tool_choice = { type: 'function', name: 'forgelex_task_submit' };
+        body.tool_choice = { type: 'tool', name: 'forgelex_task_submit', disable_parallel_tool_use: true };
       }
+
       const serialized = JSON.stringify(body),
         bytes = Buffer.byteLength(serialized);
       if (bytes > MAX_COMMERCIAL_REQUEST_BYTES) {
@@ -121,7 +150,7 @@ function createBudgetedOpenAIRuntime(
       const owner = await options.assertContext(executionId, packet);
       // A token is at least one byte, so the serialized size bounds the input tokens; 8192 covers the provider's own framing.
       const inputTokens = bytes + 8192;
-      // Micro-USD from the policy rates. No cache discount is assumed for authorization.
+      // Micro-USD from the policy rates. Conservative upper bound covers 5-min cache writes (1.25x).
       const upperBoundMicroUsd = commercialCallUpperBound(settings, inputTokens, settings.maxOutputTokens);
       if (upperBoundMicroUsd > COMMERCIAL_POLICY.maxInferenceMicroUsd) throw new Error('BUDGET_EXCEEDED');
       const callId = callIdFor(executionId);
@@ -159,6 +188,9 @@ function createBudgetedOpenAIRuntime(
                     input: event.usage.inputTokens,
                     output: event.usage.outputTokens,
                     cachedInput: event.usage.cachedInputTokens,
+                    ...(event.usage.cacheWriteInputTokens
+                      ? { cacheWriteInput: event.usage.cacheWriteInputTokens }
+                      : {}),
                   },
                 }
               : {}),
@@ -183,7 +215,7 @@ function createBudgetedOpenAIRuntime(
           signal: AbortSignal.any([...(init?.signal ? [init.signal] : []), AbortSignal.timeout(CALL_TIMEOUT_MS)]),
         });
         httpStatus = response.status;
-        const receivedId = response.headers.get('x-request-id');
+        const receivedId = response.headers.get('request-id') ?? response.headers.get('x-request-id');
         if (receivedId && /^req_[A-Za-z0-9_-]{1,120}$/.test(receivedId)) requestId = receivedId;
         await record('RESPONSE');
         if (!response.ok)
@@ -194,27 +226,27 @@ function createBudgetedOpenAIRuntime(
         stage = 'READ_RESPONSE';
         const wire = await readBounded(response);
         stage = 'PARSE_USAGE';
-        const usage = responseUsage(wire, settings.model);
+        const usage = anthropicResponseUsage(wire, settings.model);
         if (usage.inputTokens > inputTokens || usage.outputTokens > settings.maxOutputTokens)
           throw new Error('COMMERCIAL_RESPONSE_INVALID');
         const measured = {
           inputTokens: usage.inputTokens,
           outputTokens: usage.outputTokens,
           cachedInputTokens: usage.cachedInputTokens,
+          ...(usage.cacheWriteInputTokens ? { cacheWriteInputTokens: usage.cacheWriteInputTokens } : {}),
         };
         await record('USAGE', {
           usage: measured,
-          ...(usage.requestId && /^resp_[A-Za-z0-9_-]{1,160}$/.test(usage.requestId)
+          ...(usage.requestId && /^msg_[A-Za-z0-9_-]{1,160}$/.test(usage.requestId)
             ? { responseId: usage.requestId }
             : {}),
         });
-        stage = 'ADAPT_RESPONSE';
-        const compatible = sdkCompatibleSse(wire);
         stage = 'SETTLE_USAGE';
         const settled = await options.finance.settleCall(owner, executionId, callId, {
           inputTokens: usage.inputTokens,
           outputTokens: usage.outputTokens,
           cachedInputTokens: usage.cachedInputTokens,
+          ...(usage.cacheWriteInputTokens ? { cacheWriteInputTokens: usage.cacheWriteInputTokens } : {}),
         });
         if (settled.status !== 'SETTLED') throw new Error('COMMERCIAL_RESPONSE_INVALID');
         usageSettled = true;
@@ -223,7 +255,7 @@ function createBudgetedOpenAIRuntime(
           costState: 'SETTLED',
         });
         if (usage.failureCode) throw new Error(usage.failureCode);
-        return new Response(compatible, { status: response.status, headers: { 'content-type': 'text/event-stream' } });
+        return new Response(wire, { status: response.status, headers: { 'content-type': 'text/event-stream' } });
       } catch (error) {
         const failure = Object.assign(new Error('COMMERCIAL_CALL_FAILED', { cause: error }), {
           status: httpStatus,
@@ -252,14 +284,16 @@ function createBudgetedOpenAIRuntime(
   return {
     fetchFor: (executionId: string, packet?: CaseTaskProviderInput['selectedPacket']) => fetchFor(executionId, packet),
     createProvider(input: CaseTaskProviderInput) {
-      const provider = new OpenAIAgentProvider({
+      const maxTokens = input.role === 'legal-drafter' ? COMMERCIAL_POLICY.maxOutputTokens : ROLE_OUTPUT_TOKENS;
+      const provider = new AnthropicMessagesAgentProvider({
         apiKey: options.apiKey,
         model: COMMERCIAL_MODEL,
+        maxTokens,
         fetch: fetchFor(
           input.binding.executionId,
           input.selectedPacket,
-          openAIWireToolNames(input.registry.list()),
-          input.role === 'legal-drafter' ? COMMERCIAL_POLICY.maxOutputTokens : ROLE_OUTPUT_TOKENS,
+          anthropicWireToolNames(input.registry.list()),
+          maxTokens,
         ),
       });
       providers.add(provider);
