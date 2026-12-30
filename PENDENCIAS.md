@@ -4,22 +4,29 @@
 
 ## Estado publicado atual
 
-**Último recibo registrado — 16/12/2026 às 23h25 UTC (PR #243, SHA `80de4a5`).**
+**Último recibo registrado — 29/12/2026 às 23h40 UTC (PR #246, SHA `4f1ed72`).**
+Boni autorizou a publicação após a integração da [#246](https://github.com/junior-aguiar-eng/ForgeLex/pull/246)
+(Etapa 03 / V7 — tema único `gelo`, tokens semânticos e remoção do clássico, levando também as PRs
+[#244](https://github.com/junior-aguiar-eng/ForgeLex/pull/244) e
+[#245](https://github.com/junior-aguiar-eng/ForgeLex/pull/245)), com os sete checks aprovados na PR e na
+[main](https://github.com/junior-aguiar-eng/ForgeLex/actions/runs/52635669749) e simulação (`-DryRun`) sem
+impedimentos. O [recibo](docs/operations/deploy-receipts/2026-12-29-2340Z-4f1ed72-publicado.md) registra o Cloud Build
+`7e834583-3828-415f-8267-6f2c0f500b61` (`sha256:a4a5c72e1cbada6cd84ba992d039d61623e8630cd7257bef792788311e7e41ff`) e
+a troca de `80de4a5-bbe28305` para `4f1ed72-7e834583` com 100% de tráfego nos dois serviços (`forgelex-api-prod` e
+`forgelex-closure-hml-private`), mantendo Mesa jurídica 21.2.6, marca oficial, tema único `gelo` e fichas ligadas.
+
+`/health`, `/readyz`, `/mcp` (401 sem token) e ausência de 5xx foram aprovados pelo roteiro em `https://nexojuris.ia.br`.
+Boni inspecionou o ambiente publicado em 29/12/2026 e confirmou o funcionamento visual. Nenhuma alteração em
+`packages/persistence/`, nenhuma migração executada e nenhum pedido pago ou reembolso real.
+
+### Publicação anterior — 16/12/2026 às 23h25 UTC: PR #243, SHA `80de4a5` (clipe único)
+
 Boni autorizou commit, PR, integração e publicação do clipe único após os testes e a CI verde. A
 [#243](https://github.com/junior-aguiar-eng/ForgeLex/pull/243) foi integrada em `80de4a5`, com os sete checks
 aprovados na PR e na [main](https://github.com/junior-aguiar-eng/ForgeLex/actions/runs/49928024742). O
 [recibo](docs/operations/deploy-receipts/2026-12-16-2325Z-80de4a5-publicado.md) registra a troca de
 `61167a6-2400dc8a` para `80de4a5-bbe28305` com 100% de tráfego nos dois serviços (`forgelex-api-prod` e
 `forgelex-closure-hml-private`), tema gelo, Mesa jurídica 21.2.6, marca oficial e fichas ligadas.
-
-Site, Mesa com HTML, saúde e prontidão responderam 200. O módulo público contém o controle de materiais unificado.
-Tema gelo e arquivos oficiais da marca conferidos. Fluxo de anexo testado com dados sintéticos localmente. Nenhum
-pedido pago, cancelamento ou migração.
-
-**Código em `main` hoje (`e5db78b`, 26/12/2026):** inclui a
-[PR #244](https://github.com/junior-aguiar-eng/ForgeLex/pull/244) (recuperação de conversas após
-`TURN_LIMIT_EXCEEDED` e conferência/seleção de páginas em PDFs extensos), ainda **sem recibo de publicação**
-registrado. A confirmação da revisão em tráfego hoje requer consulta ao Cloud Run.
 
 ### Publicação anterior — 16/12/2026 às 22h43 UTC: PR #242, SHA `61167a6` (Mesa jurídica 21.2.6)
 
